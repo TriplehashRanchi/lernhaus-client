@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/components/auth-provider";
 
 const tabs = [
   { href: "/dashboard", label: "Dashboard", match: (p) => p.startsWith("/dashboard") && !p.startsWith("/dashboard/courses") },
@@ -29,8 +30,10 @@ function initials(name) {
     .toUpperCase();
 }
 
-export function DashboardTopbar({ name, email, avatarUrl, slug }) {
+export function DashboardTopbar() {
   const pathname = usePathname();
+  const { user } = useAuth();
+  const { name, email, avatarUrl, slug } = user ?? {};
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background">

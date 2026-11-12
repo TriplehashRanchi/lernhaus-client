@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { db } from "@/lib/db";
 import { nameSchema, phoneSchema } from "@/lib/validation";
@@ -35,6 +36,10 @@ export async function syncUser(authUser) {
 
 // For the dashboard: returns { user, creator } or redirects to login / onboarding.
 export async function requireCreator(path = "/dashboard") {
+  // The session check reads the current time, so this must run at request time and
+  // never while Next prerenders a page shell. Pages render in parallel with their
+  // layout, so every caller needs this, not just the layout.
+  await connection();
   const user = await requireUser(path);
   const creator = await db.creator.findUnique({ where: { userId: user.id } });
   if (!creator) redirect("/onboarding");

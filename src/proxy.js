@@ -26,6 +26,13 @@ export async function proxy(request) {
     data: { user },
   } = await supabase.auth.getUser();
 
+  // A redirect must carry any refreshed session cookies set above.
+  const redirectTo = (url) => {
+    const res = NextResponse.redirect(url);
+    response.cookies.getAll().forEach((c) => res.cookies.set(c));
+    return res;
+  };
+
   const path = request.nextUrl.pathname;
   const isPrivate =
     path.startsWith("/dashboard") ||
@@ -34,8 +41,24 @@ export async function proxy(request) {
   if (isPrivate && !user) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
+    url.search = "";
     url.searchParams.set("next", path);
-    return NextResponse.redirect(url);
+    return redirectTo(url);
+  }
+
+  // Already logged in: skip the login and signup pages. Only for page visits (GET):
+  // the login form's server action is a POST to this same path and must pass through.
+  if (
+    user &&
+    request.method === "GET" &&
+    (path === "/login" || path === "/signup")
+  ) {
+    const next = request.nextUrl.searchParams.get("next");
+    const safe =
+      next && next.startsWith("/") && !next.startsWith("//") && !next.includes("\\")
+        ? next
+        : "/dashboard";
+    return redirectTo(new URL(safe, request.url));
   }
 
   return response;

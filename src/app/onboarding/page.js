@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import OnboardingForm from "./onboarding-form";
@@ -7,6 +8,7 @@ import OnboardingForm from "./onboarding-form";
 export const metadata = { title: "Set up your creator page" };
 
 async function Content() {
+  await connection(); // session checks use the current time: render at request time
   const user = await requireUser("/onboarding");
   if (await db.creator.findUnique({ where: { userId: user.id } })) redirect("/dashboard");
   return <OnboardingForm defaultName={user.name ?? ""} />;

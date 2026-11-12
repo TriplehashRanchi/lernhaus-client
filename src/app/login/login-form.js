@@ -1,8 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Eye, EyeOff, Loader2, Mail } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { IndiaFlag } from "@/components/icons/india-flag";
@@ -65,7 +64,6 @@ function Field({ id, label, error, children }) {
 }
 
 export default function LoginForm({ next, mode }) {
-  const router = useRouter();
   const c = copy[mode];
   const isSignup = mode === "signup";
 
@@ -73,6 +71,9 @@ export default function LoginForm({ next, mode }) {
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState("");
   const [busy, setBusy] = useState(false);
+  // false on the server and during hydration, true once React has attached to the page.
+  // Stops a click before hydration from falling back to a native form submit.
+  const hydrated = useSyncExternalStore(() => () => {}, () => true, () => false);
   const [showPassword, setShowPassword] = useState(false);
   const [confirmEmail, setConfirmEmail] = useState(false);
 
@@ -109,25 +110,38 @@ export default function LoginForm({ next, mode }) {
       setFormError(res.error);
       return;
     }
-    router.replace(res.next);
-    router.refresh();
+    // Full page load, not a client-side navigation: the session cookies just changed,
+    // so the next page must be rendered fresh by the server, never from the router cache.
+    window.location.assign(res.next);
   }
 
   async function submit(e) {
     e.preventDefault();
     setFormError("");
 
+    // Read from the form itself, not React state: text typed before the page finished
+    // hydrating lives only in the DOM, and state would still be empty.
+    const fd = new FormData(e.currentTarget);
+    const v = {
+      name: String(fd.get("name") ?? ""),
+      phone: String(fd.get("phone") ?? ""),
+      email: String(fd.get("email") ?? ""),
+      password: String(fd.get("password") ?? ""),
+    };
+    setValues(v);
+    const strengthNow = checkPassword(v.password, { email: v.email, name: v.name });
+
     const checks = {
-      email: emailSchema.safeParse(values.email),
-      password: values.password
-        ? { success: true, data: values.password }
+      email: emailSchema.safeParse(v.email),
+      password: v.password
+        ? { success: true, data: v.password }
         : { success: false, error: { issues: [{ message: "Enter your password" }] } },
     };
     if (isSignup) {
-      checks.name = nameSchema.safeParse(values.name);
-      checks.phone = phoneSchema.safeParse(values.phone);
-      if (values.password && !strength.ok) {
-        checks.password = { success: false, error: { issues: [{ message: strength.message }] } };
+      checks.name = nameSchema.safeParse(v.name);
+      checks.phone = phoneSchema.safeParse(v.phone);
+      if (v.password && !strengthNow.ok) {
+        checks.password = { success: false, error: { issues: [{ message: strengthNow.message }] } };
       }
     }
     const fieldErrors = {};
@@ -241,7 +255,7 @@ export default function LoginForm({ next, mode }) {
                 id="name"
                 autoComplete="name"
                 placeholder="Your name"
-                value={values.name}
+                name="name"
                 onChange={set("name")}
                 aria-invalid={Boolean(errors.name)}
                 aria-describedby={errors.name ? "name-error" : undefined}
@@ -262,7 +276,7 @@ export default function LoginForm({ next, mode }) {
                   inputMode="numeric"
                   autoComplete="tel-national"
                   placeholder="Enter your phone number"
-                  value={values.phone}
+                  name="phone"
                   onChange={set("phone")}
                   aria-invalid={Boolean(errors.phone)}
                   aria-describedby={errors.phone ? "phone-error" : undefined}
@@ -280,7 +294,7 @@ export default function LoginForm({ next, mode }) {
             autoComplete="email"
             inputMode="email"
             placeholder="you@example.com"
-            value={values.email}
+            name="email"
             onChange={set("email")}
             aria-invalid={Boolean(errors.email)}
             aria-describedby={errors.email ? "email-error" : undefined}
@@ -295,7 +309,7 @@ export default function LoginForm({ next, mode }) {
               type={showPassword ? "text" : "password"}
               autoComplete={isSignup ? "new-password" : "current-password"}
               placeholder={isSignup ? "At least 8 characters" : "Your password"}
-              value={values.password}
+              name="password"
               onChange={set("password")}
               aria-invalid={Boolean(errors.password)}
               aria-describedby={errors.password ? "password-error" : undefined}
@@ -343,7 +357,7 @@ export default function LoginForm({ next, mode }) {
           )}
         </Field>
 
-        <button type="submit" disabled={busy} className={primaryBtn}>
+        <button type="submit" disabled={busy || !hydrated} className={primaryBtn}>
           {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
           {busy ? c.busy : c.submit}
         </button>
