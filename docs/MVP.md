@@ -1,20 +1,25 @@
 # Creator Platform: Production-Ready MVP Specification
 
-Status: Draft v1 · Owner: Solo developer · Market: India (INR) · Stack: Next.js (JavaScript), Supabase (Postgres + Auth), Prisma, Razorpay, Cloudflare Stream
+Status: Draft v2 (adds the Offer model and guest checkout) · Owner: Solo developer · Market: India (INR) · Stack: Next.js (JavaScript), Supabase (Postgres + Auth), Prisma, Razorpay, Cloudflare Stream
 
-> The product name is a placeholder. The UI uses its own brand, palette and copy. It follows common creator-platform layout patterns (hero, feature grid, pricing, dashboards) but does not copy any other product's branding, assets or text.
+> The product name is a placeholder. The UI uses its own brand, palette and copy. It follows common creator-platform layout patterns (hero, feature grid, pricing, dashboards, an offers list with a live-preview editor, a two-column checkout) but does not copy any other product's branding, assets or text.
+
+### Changes in v2
+- **Offer** is now the sellable product. A **Course** is content only. One offer can include several courses (bundles), and a course can belong to several offers.
+- **Guest checkout:** a buyer pays with name, email and phone and does not need to log in first. The account is created from those details after payment.
+- Sign-in uses email and password (with name and phone at sign-up). Google and OTP are deferred (section 4.1).
 
 ---
 
 ## 1. Product overview
 
-A platform where Indian creators, coaches and educators sell online courses to students and get paid directly. Creators build a course, set a price and share a link. Students pay with UPI, cards or net banking and get instant access to a video player with progress tracking.
+A platform where Indian creators, coaches and educators sell online courses to students and get paid directly. Creators build courses, package them into an offer with a price, and share the offer link. Students pay with UPI, cards or net banking and get instant access to a video player with progress tracking.
 
 ### The core loop
-1. A creator signs up and builds a course.
-2. The creator publishes it and shares the link.
-3. A student opens the link and pays through Razorpay.
-4. A webhook confirms the payment and grants access.
+1. A creator signs up, builds a course and creates an offer that includes it.
+2. The creator publishes the offer and shares the link.
+3. A buyer opens the link, enters name, email and phone, and pays through Razorpay.
+4. A webhook confirms the payment, creates the buyer's account if needed and grants access to every course in the offer.
 5. The student learns and the creator sees sales and students.
 
 If this loop is reliable, the MVP works. Everything else is secondary.
@@ -27,14 +32,14 @@ Each creator connects their **own Razorpay account**. Student payments go straig
 ## 2. Goals and non-goals
 
 ### Goals
-- A creator can go from sign-up to a live, purchasable course in under 30 minutes.
-- A student can go from the course link to watching a lesson in under 2 minutes.
+- A creator can go from sign-up to a live, purchasable offer in under 30 minutes.
+- A buyer can go from the offer link to watching a lesson in under 2 minutes.
 - Payment confirmation and access granting are correct and idempotent: no double charges and no paid-but-no-access cases.
 - Videos are not trivially downloadable or shareable.
 - The product is secure and observable enough to run with real money from day one.
 
 ### Non-goals for the MVP
-Community and chat, live sessions, WhatsApp automations, affiliates, mobile apps, AI tools, custom domains, quizzes and certificates, multi-language UI, international payments, and platform-held payouts. See section 12.
+Community and chat, live sessions, WhatsApp automations, affiliates, mobile apps, AI tools, custom domains, quizzes and certificates, multi-language UI, international payments, and platform-held payouts. Also deferred: subscription-type offers, instalments, coupons, quantity selection, custom checkout fields, Terms and Conditions checkbox, convenience fees, and video covers on offers. See section 12.
 
 ---
 
@@ -42,9 +47,9 @@ Community and chat, live sessions, WhatsApp automations, affiliates, mobile apps
 
 | Role | Description | Can do |
 |---|---|---|
-| Visitor | Not logged in | View storefronts and course sales pages |
-| Student | Logged in | Buy courses, watch purchased lessons, track progress |
-| Creator | Logged in, has a creator profile | Everything a student can, plus build and publish courses, view sales and students, connect Razorpay |
+| Visitor | Not logged in | View storefronts and offer pages, and buy an offer as a guest (an account is created from the billing details) |
+| Student | Logged in | Buy offers, watch purchased lessons, track progress |
+| Creator | Logged in, has a creator profile | Everything a student can, plus build courses, create and publish offers, view sales and students, connect Razorpay |
 | Admin | Platform owner | View all users, courses and orders, suspend creators, handle support |
 
 A user starts as a STUDENT. They become a CREATOR when they complete creator onboarding. The ADMIN role is set manually in the database.
@@ -54,9 +59,11 @@ A user starts as a STUDENT. They become a CREATOR when they complete creator onb
 ## 4. Feature scope
 
 ### 4.1 Authentication (Supabase Auth)
-- Sign in with Google and email OTP (magic link or code).
+- Sign up and log in with email and password. Sign-up also collects name and phone (+91). Rules: password 8-72 characters with a strength meter.
+- Deferred: Google sign-in, email OTP / magic link as a login method, forgot-password, and email confirmation (re-enable together with custom SMTP before launch).
 - Session handled by `@supabase/ssr` cookies and refreshed in `src/proxy.js`.
 - On first login a `User` row is created with the same ID as `auth.users`.
+- Guest buyers get an account created by the server after payment (section 4.6).
 - Protected areas are `/dashboard/*` and `/learn/*`.
 - Acceptance: a logged-out user is redirected to `/login?next=...` and returned after login.
 
@@ -71,39 +78,73 @@ A user starts as a STUDENT. They become a CREATOR when they complete creator onb
 - The Key Secret and Webhook Secret are encrypted with AES-256-GCM (`src/lib/crypto.js`) before storage. They are never returned to the browser after saving.
 - The app shows the creator a webhook URL to paste into their Razorpay dashboard: `/api/webhooks/razorpay/[creatorId]`.
 - A "Test connection" button makes a harmless API call to verify the keys.
-- Publishing a paid course is blocked until the connection is verified.
+- Publishing a paid offer is blocked until the connection is verified.
 - Known tradeoff: asking creators to paste secret keys is a trust and security burden. The upgrade path is Razorpay Partner OAuth or Route (section 12).
 
-### 4.4 Course builder
-- Course fields: title, subtitle, description, thumbnail, promo video, price (INR, 0 = free), slug, status (DRAFT, PUBLISHED, ARCHIVED).
-- Structure: Course → Modules → Lessons, with drag-to-reorder (position field).
-- Lesson fields: title, video, text content (Markdown), optional free-preview flag, optional drip delay (unlock N days after enrollment), duration.
+### 4.4 Offers (the sellable product)
+An offer is what a buyer purchases. It owns the price, the sales page and the checkout. Courses are the content that an offer unlocks.
+
+- Offer list (`/dashboard/offers`): title, price and type, number of active students, start date, status, actions (edit, copy share link, more). Search by title and a toggle to show free offers.
+- Offer editor: a full-page editor with a live phone preview of the buyer page, in three tabs:
+  - **Details:** title (up to 100 characters), cover image (horizontal, at least 1280x720), description (Markdown with Write and Preview tabs, required), type (ONE_TIME or FREE), price in INR with an optional discounted price (the original price is shown struck through), slug.
+  - **Content:** choose the courses included in the offer, and their order.
+  - **After purchase:** a success message shown after payment, plus a "Start learning" button.
+- Status: DRAFT, PUBLISHED (shown as Active) or ARCHIVED. Publishing needs a title, a description, at least one published course and, for a paid offer, a verified Razorpay connection.
+- Courses and offers: a course can belong to several offers, and **every course must be linked to at least one offer** (the same rule as TagMango: no offer, no course). A creator therefore creates an offer first. The Courses page shows an empty state "No offer, no course" with a "Create offer" button when no offer exists. Offers can be linked from the course side (Information tab) or from the offer's Content tab.
+- Rules: when a course is added to an offer that already has buyers, the existing buyers also get access. Removing a course never removes access that a buyer already has. An offer with orders cannot be deleted, only archived.
+- Deferred to later phases: SUBSCRIPTION type, instalments and other advanced payment options, coupons, quantity, custom checkout fields, Terms and Conditions checkbox, convenience fee, video covers.
+
+### 4.4b Course builder
+**Courses page** (`/dashboard/courses`): a card grid with cover, status badge (DRAFT, PUBLISHED, ARCHIVED), title, "N sections, N lessons", an "Edit course" button and a more menu (archive, delete if allowed). Search by title or description, a status filter, and a "Create" button. When there are no offers, an empty state explains "Create an offer first" with a button to `/dashboard/offers/new`.
+
+**Create dialog:** a working title (required, up to 100 characters, editable later) and a required picker "Link offers to this course" (multi-select of the creator's non-archived offers). Continue stays disabled until both are set. The course is created as a DRAFT and the editor opens.
+
+**Course editor** (`/dashboard/courses/[id]`): a full-page editor. The top bar has a back arrow, the course title, "Preview changes" and "Publish" (or "Unpublish"). A left menu has three tabs:
+- **Curriculum:** Sections, each with Lessons. Buttons: "Add new section", "Add lesson", rename, delete, and up and down arrows to reorder (drag-and-drop later). Each lesson has a "Free preview" toggle ("make this lesson free for people who have not bought"). "+ Content" opens a type picker. MVP types: **Video** (YouTube or Vimeo link now, Cloudflare Stream upload in M4), **Text** (Markdown with Write and Preview tabs) and **Link**. Later: PDF, audio, image, quiz, assignment, and files as resources.
+- **Information:** title, linked offers (required, at least one, add or remove), description (Markdown with Preview), optional total duration (hours and minutes), cover image (recommended 750x422, jpg, png or webp, 2 MB, stored in Supabase Storage).
+- **Drip:** a list of lessons with an optional "unlock N days after enrollment" value. Enforced in the player in M6.
+
+Rules:
+- Publishing a course needs a title, a description, at least one lesson and at least one linked offer.
+- Unlinking the last offer is blocked. A course with students or orders cannot be deleted, only archived.
+- Deferred: instructor field, validity (access expiry), "show as locked" upsell, disable QnA or comments, default video thumbnail, and the Report, Comments, QnA, Assignments, Reviews and Chatbot tabs.
+
+Data fields:
+- Course fields: title, description, cover image, optional duration in minutes, promo video (optional), slug, status. Price is not set on the course; it is set on the offer.
+- Structure: Course → Modules (shown in the UI as Sections) → Lessons, with reordering (position field).
+- Lesson fields: title, content type, video, text content (Markdown), link, free-preview flag, optional drip delay (unlock N days after enrollment), duration.
 - Video sources (pluggable):
   - **Cloudflare Stream**: direct upload from the browser (direct creator upload URL). Signed playback.
   - **YouTube or Vimeo**: paste a link. This is quick, but the creator is responsible for privacy.
 - Draft vs published: only PUBLISHED courses are visible to the public.
 - Acceptance: a creator can create, edit, reorder, publish and unpublish a course without developer help.
+- A course with students or orders cannot be deleted, only archived.
 
 ### 4.5 Public pages
-- **Storefront** `/c/[slug]`: creator profile and their published courses.
-- **Course sales page** `/c/[slug]/[courseSlug]`: hero, description, curriculum (titles only; free-preview lessons playable), price, "Buy now" button, creator bio, FAQ. Server-rendered with SEO metadata and Open Graph tags so shared links look good.
+- **Storefront** `/c/[slug]`: creator profile and their published offers.
+- **Offer page and checkout** `/c/[slug]/[offerSlug]`: a two-column layout. The left column has the title, "By creator", price (with the original price struck through), cover, description, the included courses with curriculum titles (free-preview lessons playable) and the creator bio. The right column is the checkout (section 4.6). On mobile the checkout sits below the content with a sticky "Buy now" bar. Server-rendered with SEO metadata and Open Graph tags so shared links look good.
 - **Landing page** `/`: platform marketing (hero, features, how it works, pricing for creators, FAQ, CTA).
 
 ### 4.6 Checkout and payments (Razorpay)
-Flow:
-1. The student clicks Buy. If logged out, they log in first and return.
-2. The server creates a Razorpay Order using the **course's creator's** decrypted keys, with the amount read from the database (never from the client). It stores an `Order` with status CREATED.
+Guest checkout flow:
+1. The buyer opens the offer page. No login is needed. The checkout card asks for name, email and phone (+91), and shows an order summary and the total. A logged-in buyer has these fields pre-filled.
+2. On "Proceed to pay", the server validates the details with Zod and creates a Razorpay Order using the **offer's creator's** decrypted keys, with the amount read from the database (never from the client). It stores an `Order` with status CREATED, with the buyer's name, email and phone, and with `userId` empty (or set if the buyer is logged in).
 3. The browser opens Razorpay Checkout with the order ID.
 4. On success, the browser sends the payment ID and signature to `/api/checkout/verify`. The server verifies the signature and returns a "processing" state. Access is granted only by the webhook or by a verified signature check, both going through the same idempotent function.
 5. The webhook `payment.captured` (and `order.paid`) arrives at `/api/webhooks/razorpay/[creatorId]`. The server verifies the HMAC signature on the raw body with that creator's webhook secret.
-6. In one DB transaction: mark the Order PAID, then `upsert` the Enrollment on `(userId, courseId)`. Retries are safe because of the unique constraint.
-7. The student is redirected to `/learn/[courseId]` and receives a receipt email.
+6. In one DB transaction: mark the Order PAID, find or create the buyer's account by email (see below), set `Order.userId`, then `upsert` one Enrollment per course in the offer on `(userId, courseId)`. Retries are safe because of the unique constraint.
+7. The success page shows the offer's success message and a "Start learning" button. The buyer gets a receipt and access email.
+
+Account handling for guests:
+- **New email:** the server creates the account with the Supabase admin API (service-role key, server only). The success page signs the buyer in automatically and asks them to set a password. The access email contains a link as a backup.
+- **Email that already has an account:** the buyer is **never** signed in automatically, because anyone can type someone else's email. The purchase is attached to that account, and the buyer is told to log in or is sent a login link by email.
+- The `User` row is created together with the auth user, with the name and phone from the billing details.
 
 Rules:
 - The price always comes from the database.
-- Free courses skip Razorpay and create the Enrollment directly.
-- A student who already owns the course cannot buy it again.
-- Refunds are done by the creator in Razorpay. The `refund.processed` webhook marks the Order REFUNDED and removes the Enrollment.
+- Free offers skip Razorpay and create the Enrollments directly, after the same name, email and phone step.
+- A buyer who already owns every course in the offer cannot buy it again.
+- Refunds are done by the creator in Razorpay. The `refund.processed` webhook marks the Order REFUNDED and removes only the Enrollments that this order granted. Access that another paid order also grants stays.
 
 ### 4.7 Student learning area
 - `/learn`: "My courses" with progress bars.
@@ -112,8 +153,10 @@ Rules:
 - Video playback uses short-lived signed tokens generated server-side after the access check.
 
 ### 4.8 Creator dashboard
-- Overview: revenue (from paid Orders), number of students, recent sales.
-- Courses list with status, price and student count.
+- Layout: a top bar (Dashboard, Offers, Courses, My learning) with a profile menu, and a sidebar with a search box.
+- Overview: a welcome header, a setup checklist (create an offer, create a course, publish, connect Razorpay), revenue (from paid Orders), number of students, recent sales.
+- Offers list with status, price and active students (section 4.4).
+- Courses list with status and student count.
 - Students list (name, email, enrolled date, progress).
 - Orders list with status.
 - Settings: profile, Razorpay connection.
@@ -163,14 +206,16 @@ Defined in `prisma/schema.prisma`.
 |---|---|
 | User | Mirrors the Supabase auth user (same UUID), with role |
 | Creator | Storefront profile and encrypted Razorpay credentials |
-| Course | Sellable product with price in paise and status |
+| Offer | Sellable product: title, cover, description, type, price and optional discounted price in paise, slug, success message, status |
+| OfferItem | Links an offer to a course, with position. Unique per `(offerId, courseId)`. Every course must have at least one |
+| Course | Content: title, thumbnail, description, status. No price |
 | Module | Ordered section of a course |
 | Lesson | Ordered item with video provider and ID, Markdown, preview flag, drip delay |
-| Order | One payment attempt, with Razorpay order and payment IDs |
-| Enrollment | Proof of access, unique per `(userId, courseId)` |
+| Order | One payment attempt for an offer: amount paid, buyer name, email and phone, optional `userId`, Razorpay order and payment IDs |
+| Enrollment | Proof of access, unique per `(userId, courseId)`, with the order that granted it |
 | LessonProgress | Completed lessons per user |
 
-Important constraints: `Order.razorpayOrderId` and `razorpayPaymentId` are unique; `Enrollment(userId, courseId)` is unique; `Creator.slug` is unique; `Course(creatorId, slug)` is unique. Money is stored as integer paise.
+Important constraints: `Order.razorpayOrderId` and `razorpayPaymentId` are unique; `Enrollment(userId, courseId)` is unique; `Creator.slug` is unique; `Course(creatorId, slug)` and `Offer(creatorId, slug)` are unique. `Order.userId` is nullable until the payment is confirmed. The order stores the price actually paid, so later price changes do not affect old orders. Money is stored as integer paise.
 
 Additions needed before launch: a `WebhookEvent` table (event ID, creator, payload, processed-at) for audit and deduplication, and a `Subscription` table for creator billing.
 
@@ -183,15 +228,16 @@ Additions needed before launch: a `WebhookEvent` table (event ID, creator, paylo
 | `/` | Public | Platform landing page |
 | `/login`, `/signup` | Public | Authentication |
 | `/c/[slug]` | Public | Creator storefront |
-| `/c/[slug]/[courseSlug]` | Public | Course sales page and checkout |
+| `/c/[slug]/[offerSlug]` | Public | Offer page and guest checkout |
 | `/learn` | Student | My courses |
 | `/learn/[courseId]` | Enrolled student | Player |
 | `/dashboard` | Creator | Overview |
-| `/dashboard/courses`, `/dashboard/courses/[id]` | Creator | Course list and builder |
+| `/dashboard/offers`, `/dashboard/offers/new`, `/dashboard/offers/[id]` | Creator | Offer list and editor |
+| `/dashboard/courses`, `/dashboard/courses/new`, `/dashboard/courses/[id]` | Creator | Course list and builder |
 | `/dashboard/students`, `/dashboard/orders` | Creator | Reports |
 | `/dashboard/settings` | Creator | Profile and Razorpay connection |
 | `/admin` | Admin | Platform administration |
-| `/api/checkout/create`, `/api/checkout/verify` | Student | Order creation and signature verification |
+| `/api/checkout/create`, `/api/checkout/verify` | Public (rate limited) | Order creation from guest details, and signature verification |
 | `/api/webhooks/razorpay/[creatorId]` | Razorpay | Payment events (excluded from the auth proxy) |
 | `/api/video/upload-url`, `/api/video/token` | Creator / Enrolled | Upload and signed playback |
 
@@ -201,7 +247,8 @@ Additions needed before launch: a `WebhookEvent` table (event ID, creator, paylo
 
 - **Secrets:** Razorpay secrets are encrypted at rest; `ENCRYPTION_KEY` lives only in environment variables; secrets never reach the client or logs.
 - **Webhooks:** verify HMAC-SHA256 on the raw request body; reject on mismatch; deduplicate by event ID; return 200 quickly.
-- **Authorization:** every server action and route handler checks the session and then ownership (a creator can only touch their own courses; a student only their own enrollments).
+- **Authorization:** every server action and route handler checks the session and then ownership (a creator can only touch their own courses and offers; a student only their own enrollments).
+- **Guest checkout:** the Supabase service-role key is used only in server code and never reaches the client or logs. A guest is never signed in to an account that already exists for that email. Order creation is rate limited per IP and per email. Fulfilment is idempotent, so the webhook and the success page can both run it safely.
 - **Input validation:** all inputs validated with Zod on the server.
 - **Rate limiting:** login, checkout creation and webhook endpoints.
 - **Video protection:** Cloudflare Stream signed URLs with short expiry, domain restrictions, and no public download.
@@ -261,8 +308,9 @@ Needs review by a lawyer or CA before launch:
 - Placeholder brand: a primary color, a neutral gray scale, one accent. Stored as CSS variables so rebranding is a one-file change.
 - A font pair via `next/font` (for example Inter plus a display font).
 - Reusable components: Button, Input, Card, Dialog, Tabs, Table, Toast, Badge, Skeleton, EmptyState.
-- Layouts: marketing layout, creator dashboard layout (sidebar), student learning layout (video plus lesson list).
+- Layouts: marketing layout, creator dashboard layout (top bar plus search sidebar), offer editor (form plus live phone preview), offer page with a two-column checkout, student learning layout (video plus lesson list).
 - Page patterns follow what creators and students expect: a clear value-proposition hero, social proof, a pricing section, and a focused checkout.
+- **Design reference:** the dashboard, offers list, offer editor and checkout follow the layout patterns of established creator platforms such as TagMango. Colors, logo, copy, icons and images are our own and must not be copied.
 
 ---
 
@@ -270,7 +318,7 @@ Needs review by a lawyer or CA before launch:
 
 | Phase | Features |
 |---|---|
-| 1.1 | Creator subscription billing (Razorpay Subscriptions), coupons, GST invoices |
+| 1.1 | Creator subscription billing (Razorpay Subscriptions), coupons, GST invoices, subscription-type offers, checkout custom fields, Terms and Conditions checkbox, quantity |
 | 1.2 | Quizzes, certificates, course reviews, email automations |
 | 2 | Live sessions (Zoom or Meet), community, WhatsApp automations, affiliates |
 | 2.5 | Razorpay Route or Partner OAuth for automatic commission and no pasted keys, instalments |
@@ -285,14 +333,16 @@ Needs review by a lawyer or CA before launch:
 | M0 | Scaffold, schema, auth plumbing (done) | done |
 | M1 | Env and Supabase setup, first migration, login and sign-up | 2-3 days |
 | M2 | Design system and marketing landing page | 4-5 days |
-| M3 | Creator onboarding, dashboard shell, course builder | 7-10 days |
+| M3a | Creator onboarding, dashboard shell and redesign (done) | done |
+| M3b | Offers: schema, list page and editor with live preview | 4-5 days |
+| M3c | Course builder: courses page, create dialog with required offer link, editor (Curriculum, Information, Drip), publish rules | 5-7 days |
 | M4 | Video: Cloudflare Stream upload and signed playback | 3-4 days |
-| M5 | Public pages, Razorpay connection, checkout and webhook | 7-10 days |
+| M5 | Public offer pages, Razorpay connection, guest checkout (service-role key, custom SMTP) and webhook | 9-12 days |
 | M6 | Student player, progress, drip | 4-5 days |
 | M7 | Email, admin panel, creator reports | 4-5 days |
 | M8 | Security hardening, tests, CI, staging, launch checklist | 5-7 days |
 
-About 8-10 weeks of solo work. Order matters: payments (M5) should be built and tested thoroughly before polish.
+About 9-11 weeks of solo work. Order matters: payments (M5) should be built and tested thoroughly before polish.
 
 ---
 
@@ -306,6 +356,8 @@ About 8-10 weeks of solo work. Order matters: payments (M5) should be built and 
 | Creators bypass platform fees | Subscription model (not commission) in the MVP, so there is nothing to bypass |
 | Regulatory or tax mistakes | Legal and CA review before launch |
 | Solo-developer bandwidth | Strict MVP scope; defer everything in section 12 |
+| Guest checkout lets someone buy with another person's email | Never auto-login an existing account; attach the purchase and send a login link; rate limit order creation |
+| Guest accounts need reliable email (access links) | Custom SMTP (Resend or SES) is required before launch, not optional |
 
 ---
 
@@ -324,5 +376,5 @@ About 8-10 weeks of solo work. Order matters: payments (M5) should be built and 
 
 1. Final product name, domain and brand palette.
 2. Creator subscription price and free-trial policy.
-3. Whether creators may sell without a verified Razorpay account (free courses only) at launch.
+3. Whether creators may sell without a verified Razorpay account (free offers only) at launch.
 4. Whether to host the app in an India region (lower latency) or use Vercel's default.
