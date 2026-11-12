@@ -72,6 +72,20 @@
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
 
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-float-slow: float 9s ease-in-out infinite;
+  --animate-blob: blob 14s ease-in-out infinite;
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-12px); }
+  }
+  @keyframes blob {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    33% { transform: translate(30px, -20px) scale(1.08); }
+    66% { transform: translate(-20px, 20px) scale(0.95); }
+  }
+
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -91,6 +105,15 @@
   html {
     scroll-behavior: smooth;
   }
+}
+
+/* Scroll reveal (see components/marketing/reveal.js) */
+[data-reveal] {
+  transition: opacity 700ms ease-out, transform 700ms ease-out;
+}
+[data-reveal="pending"] {
+  opacity: 0;
+  transform: translateY(24px);
 }
 
 @media (prefers-reduced-motion: reduce) {
