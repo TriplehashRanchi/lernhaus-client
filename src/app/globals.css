@@ -121,3 +121,18 @@
     scroll-behavior: auto;
   }
 }
+
+/* Styles for sanitised rich-text content (offer descriptions) and the editor. */
+.rich-text > * + * { margin-top: 0.75em; }
+.rich-text h2 { font-size: 1.25em; font-weight: 600; line-height: 1.3; }
+.rich-text h3 { font-size: 1.1em; font-weight: 600; line-height: 1.3; }
+.rich-text ul { list-style: disc; padding-left: 1.4em; }
+.rich-text ol { list-style: decimal; padding-left: 1.4em; }
+.rich-text a { color: var(--color-brand-600); text-decoration: underline; text-underline-offset: 2px; }
+.rich-text p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  color: var(--muted-foreground);
+}

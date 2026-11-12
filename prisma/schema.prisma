@@ -20,6 +20,17 @@ enum CourseStatus {
   ARCHIVED
 }
 
+enum OfferType {
+  ONE_TIME
+  FREE
+}
+
+enum OfferStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
 enum VideoProvider {
   CLOUDFLARE_STREAM
   YOUTUBE
@@ -67,6 +78,44 @@ model Creator {
 
   user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   courses Course[]
+  offers  Offer[]
+}
+
+// The sellable product. Price, sales page and checkout live here; courses are the
+// content an offer unlocks (see docs/MVP.md section 4.4).
+model Offer {
+  id                String      @id @default(cuid())
+  creatorId         String
+  slug              String
+  title             String
+  description       String?     @db.Text // sanitized HTML from the rich-text editor
+  coverUrl          String?
+  type              OfferType   @default(ONE_TIME)
+  priceInr          Int         @default(0) // paise, 0 for FREE
+  compareAtPriceInr Int? // paise, original price shown struck through
+  successMessage    String?
+  status            OfferStatus @default(DRAFT)
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  creator Creator     @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  items   OfferItem[]
+  orders  Order[]
+
+  @@unique([creatorId, slug])
+  @@index([creatorId, status])
+}
+
+model OfferItem {
+  offerId  String
+  courseId String
+  position Int    @default(0)
+
+  offer  Offer  @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@id([offerId, courseId])
+  @@index([courseId])
 }
 
 model Course {
@@ -78,7 +127,7 @@ model Course {
   description String?
   thumbnail   String?
   promoVideo  String?
-  priceInr    Int // in paise, 0 = free
+  durationMin Int? // optional total duration shown on course cards
   status      CourseStatus @default(DRAFT)
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
@@ -86,7 +135,7 @@ model Course {
   creator     Creator      @relation(fields: [creatorId], references: [id], onDelete: Cascade)
   modules     Module[]
   enrollments Enrollment[]
-  orders      Order[]
+  offerItems  OfferItem[]
 
   @@unique([creatorId, slug])
   @@index([status])
@@ -125,32 +174,40 @@ model Lesson {
 
 model Order {
   id                String      @id @default(cuid())
-  userId            String      @db.Uuid
-  courseId          String
-  amountInr         Int // paise
+  offerId           String
+  // Null until the payment is confirmed and the buyer's account exists (guest checkout).
+  userId            String?     @db.Uuid
+  buyerName         String
+  buyerEmail        String
+  buyerPhone        String
+  amountInr         Int // paise actually charged, so later price changes do not matter
   status            OrderStatus @default(CREATED)
-  razorpayOrderId   String      @unique
+  razorpayOrderId   String?     @unique // null for free offers
   razorpayPaymentId String?     @unique
   createdAt         DateTime    @default(now())
   paidAt            DateTime?
 
-  user   User   @relation(fields: [userId], references: [id])
-  course Course @relation(fields: [courseId], references: [id])
+  user        User?        @relation(fields: [userId], references: [id])
+  offer       Offer        @relation(fields: [offerId], references: [id])
+  enrollments Enrollment[]
 
   @@index([userId])
-  @@index([courseId])
+  @@index([offerId])
+  @@index([buyerEmail])
 }
 
 model Enrollment {
   id        String   @id @default(cuid())
   userId    String   @db.Uuid
   courseId  String
-  orderId   String?  @unique
+  orderId   String? // the order that granted access (one order can grant several courses)
   createdAt DateTime @default(now())
 
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  order  Order? @relation(fields: [orderId], references: [id], onDelete: SetNull)
 
+  @@index([orderId])
   // One enrollment per user per course makes webhook retries idempotent.
   @@unique([userId, courseId])
 }

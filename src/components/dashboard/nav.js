@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, Receipt, Rocket, Settings, Users } from "lucide-react";
+import { BookOpen, Receipt, Rocket, Settings, Tag, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const items = [
   { href: "/dashboard", label: "Get started", icon: Rocket, exact: true },
+  { href: "/dashboard/offers", label: "Offers", icon: Tag },
   { href: "/dashboard/courses", label: "Courses", icon: BookOpen },
   { href: "/dashboard/students", label: "Students", icon: Users },
   { href: "/dashboard/orders", label: "Orders", icon: Receipt },

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Check, IndianRupee, Users, BookOpen, TriangleAlert } from "lucide-react";
+import { ArrowRight, Check, IndianRupee, Users, BookOpen, Tag, TriangleAlert } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireCreator } from "@/lib/auth";
 import { formatInr } from "@/lib/money";
@@ -13,12 +13,14 @@ export const metadata = { title: "Get started" };
 export default async function DashboardOverview() {
   const { user, creator } = await requireCreator("/dashboard");
 
-  const [revenue, students, courses, published] = await Promise.all([
+  const [revenue, students, offers, publishedOffers, courses, published] = await Promise.all([
     db.order.aggregate({
-      where: { status: "PAID", course: { creatorId: creator.id } },
+      where: { status: "PAID", offer: { creatorId: creator.id } },
       _sum: { amountInr: true },
     }),
     db.enrollment.count({ where: { course: { creatorId: creator.id } } }),
+    db.offer.count({ where: { creatorId: creator.id } }),
+    db.offer.count({ where: { creatorId: creator.id, status: "PUBLISHED" } }),
     db.course.count({ where: { creatorId: creator.id } }),
     db.course.count({ where: { creatorId: creator.id, status: "PUBLISHED" } }),
   ]);
@@ -28,8 +30,9 @@ export default async function DashboardOverview() {
   const steps = [
     { label: "Create your account", done: true },
     { label: "Set up your creator page", done: true, href: "/dashboard/settings" },
-    { label: "Create your first course", done: courses > 0, href: "/dashboard/courses/new" },
-    { label: "Publish a course", done: published > 0, href: "/dashboard/courses" },
+    { label: "Create your first offer", done: offers > 0, href: "/dashboard/offers/new" },
+    { label: "Create your first course", done: courses > 0, href: offers > 0 ? "/dashboard/courses/new" : "/dashboard/offers/new" },
+    { label: "Publish your offer", done: publishedOffers > 0 && published > 0, href: "/dashboard/offers" },
     { label: "Connect Razorpay to get paid", done: razorpayConnected, href: "/dashboard/settings" },
   ];
   const completed = steps.filter((s) => s.done).length;
@@ -38,6 +41,7 @@ export default async function DashboardOverview() {
   const stats = [
     { label: "Revenue", value: formatInr(revenue._sum.amountInr ?? 0), icon: IndianRupee },
     { label: "Students", value: students, icon: Users },
+    { label: "Offers", value: offers, icon: Tag },
     { label: "Courses", value: courses, icon: BookOpen },
   ];
 
@@ -56,8 +60,8 @@ export default async function DashboardOverview() {
             <div className="flex-1">
               <h2 id="razorpay-alert" className="text-xl font-semibold">Important</h2>
               <p className="mt-1 text-brand-100">
-                Your Razorpay account is not connected yet. You can build courses now, but you need it to
-                publish paid courses and receive payments.
+                Your Razorpay account is not connected yet. You can build offers and courses now, but you
+                need it to publish paid offers and receive payments.
               </p>
             </div>
             <Link href="/dashboard/settings" className={cn(buttonVariants({ variant: "secondary" }), "h-11 px-5 text-base")}>
@@ -128,7 +132,7 @@ export default async function DashboardOverview() {
         </CardContent>
       </Card>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-3">
+      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map(({ label, value, icon: Icon }) => (
           <Card key={label}>
             <CardHeader>
@@ -148,7 +152,7 @@ export default async function DashboardOverview() {
       <EmptyState
         icon={IndianRupee}
         title="No sales yet"
-        description="When a student buys one of your courses, it will show up here."
+        description="When someone buys one of your offers, it will show up here."
       />
     </div>
   );

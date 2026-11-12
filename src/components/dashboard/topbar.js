@@ -16,7 +16,8 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/components/auth-provider";
 
 const tabs = [
-  { href: "/dashboard", label: "Dashboard", match: (p) => p.startsWith("/dashboard") && !p.startsWith("/dashboard/courses") },
+  { href: "/dashboard", label: "Dashboard", match: (p) => p.startsWith("/dashboard") && !p.startsWith("/dashboard/courses") && !p.startsWith("/dashboard/offers") },
+  { href: "/dashboard/offers", label: "Offers", match: (p) => p.startsWith("/dashboard/offers") },
   { href: "/dashboard/courses", label: "Courses", match: (p) => p.startsWith("/dashboard/courses") },
   { href: "/learn", label: "My learning", match: (p) => p.startsWith("/learn") },
 ];

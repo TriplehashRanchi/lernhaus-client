@@ -2,7 +2,6 @@ import Link from "next/link";
 import { BookOpen, Plus } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireCreator } from "@/lib/auth";
-import { formatInr } from "@/lib/money";
 import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/empty-state";
@@ -61,7 +60,7 @@ export default async function CoursesPage({ searchParams }) {
           <EmptyState
             icon={BookOpen}
             title="Create your first course"
-            description="Add a title and price, then build modules and lessons."
+            description="Add a title, then build sections and lessons. Courses are sold through offers."
             action={newButton}
           />
         ) : (
@@ -71,7 +70,6 @@ export default async function CoursesPage({ searchParams }) {
                 <TableRow>
                   <TableHead>Title</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead>Price</TableHead>
                   <TableHead className="text-right">Students</TableHead>
                 </TableRow>
               </TableHeader>
@@ -89,7 +87,6 @@ export default async function CoursesPage({ searchParams }) {
                     <TableCell>
                       <Badge variant={statusVariant[c.status]}>{c.status.toLowerCase()}</Badge>
                     </TableCell>
-                    <TableCell>{c.priceInr === 0 ? "Free" : formatInr(c.priceInr)}</TableCell>
                     <TableCell className="text-right">{c._count.enrollments}</TableCell>
                   </TableRow>
                 ))}
