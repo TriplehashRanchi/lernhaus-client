@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, Loader2, Mail } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { IndiaFlag } from "@/components/icons/india-flag";
 import { completeSignIn } from "./actions";
 import { checkPassword, emailSchema, nameSchema, phoneSchema } from "@/lib/validation";
 
@@ -195,7 +196,7 @@ export default function LoginForm({ next, mode }) {
           <Mail className="h-7 w-7" aria-hidden />
         </div>
         <h1 className="mt-6 text-2xl font-semibold tracking-tight">Confirm your email</h1>
-        <p className="mt-2 text-muted">
+        <p className="mt-2 text-muted-foreground">
           We sent a confirmation link to{" "}
           <span className="font-medium text-foreground">{values.email}</span>.
           Open it on this device, then log in.
@@ -213,7 +214,7 @@ export default function LoginForm({ next, mode }) {
   return (
     <div>
       <h1 className="text-3xl font-semibold tracking-tight">{c.title}</h1>
-      <p className="mt-2 text-muted">{c.subtitle}</p>
+      <p className="mt-2 text-muted-foreground">{c.subtitle}</p>
 
       {googleEnabled && (
         <>
@@ -224,7 +225,7 @@ export default function LoginForm({ next, mode }) {
           >
             Continue with Google
           </button>
-          <div className="my-6 flex items-center gap-3 text-xs uppercase tracking-wide text-muted">
+          <div className="my-6 flex items-center gap-3 text-xs uppercase tracking-wide text-muted-foreground">
             <span className="h-px flex-1 bg-border" />
             or
             <span className="h-px flex-1 bg-border" />
@@ -247,9 +248,12 @@ export default function LoginForm({ next, mode }) {
                 className={inputClass}
               />
             </Field>
-            <Field id="phone" label="Mobile number" error={errors.phone}>
-              <div className="relative">
-                <span className="pointer-events-none absolute left-3.5 top-1/2 mt-0.75 -translate-y-1/2 text-base text-muted">
+            <Field id="phone" label="Phone number" error={errors.phone}>
+              <div
+                className="mt-1.5 flex overflow-hidden rounded-lg border border-border bg-background transition focus-within:border-brand-500 focus-within:ring-4 focus-within:ring-brand-100 has-[input[aria-invalid=true]]:border-red-500"
+              >
+                <span className="flex shrink-0 items-center gap-2 border-r border-border px-3.5 text-base text-foreground">
+                  <IndiaFlag title="India" className="h-4 w-6" />
                   +91
                 </span>
                 <input
@@ -257,12 +261,12 @@ export default function LoginForm({ next, mode }) {
                   type="tel"
                   inputMode="numeric"
                   autoComplete="tel-national"
-                  placeholder="98765 43210"
+                  placeholder="Enter your phone number"
                   value={values.phone}
                   onChange={set("phone")}
                   aria-invalid={Boolean(errors.phone)}
                   aria-describedby={errors.phone ? "phone-error" : undefined}
-                  className={`${inputClass} pl-12`}
+                  className="min-w-0 flex-1 bg-transparent px-3.5 py-2.5 text-base outline-none placeholder:text-slate-400"
                 />
               </div>
             </Field>
@@ -301,7 +305,7 @@ export default function LoginForm({ next, mode }) {
               type="button"
               onClick={() => setShowPassword((s) => !s)}
               aria-label={showPassword ? "Hide password" : "Show password"}
-              className="absolute right-2 top-1/2 mt-0.75 -translate-y-1/2 rounded-md p-1.5 text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-brand-600"
+              className="absolute right-2 top-1/2 mt-0.75 -translate-y-1/2 rounded-md p-1.5 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-brand-600"
             >
               {showPassword ? (
                 <EyeOff className="h-5 w-5" aria-hidden />
@@ -330,7 +334,7 @@ export default function LoginForm({ next, mode }) {
                   />
                 ))}
               </div>
-              <p className="mt-1 text-xs text-muted">
+              <p className="mt-1 text-xs text-muted-foreground">
                 {!strength.ok
                   ? strength.message
                   : ["", "Okay", "Good", "Strong"][strength.score]}
@@ -351,7 +355,7 @@ export default function LoginForm({ next, mode }) {
         )}
       </form>
 
-      <p className="mt-8 text-sm text-muted">
+      <p className="mt-8 text-sm text-muted-foreground">
         {c.swap.text}{" "}
         <Link href={swapHref} className="font-medium text-brand-600 hover:text-brand-700">
           {c.swap.label}

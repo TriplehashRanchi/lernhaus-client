@@ -25,7 +25,7 @@ export default function AuthShell({ children }) {
           <ul className="mt-8 space-y-4">
             {points.map(({ icon: Icon, text }) => (
               <li key={text} className="flex items-start gap-3 text-brand-100">
-                <Icon className="mt-0.5 h-5 w-5 shrink-0 text-accent" aria-hidden />
+                <Icon className="mt-0.5 h-5 w-5 shrink-0 text-highlight" aria-hidden />
                 <span>{text}</span>
               </li>
             ))}
