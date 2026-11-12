@@ -81,7 +81,19 @@ export async function createCourse(title, offerIds) {
   try {
     const course = await db.$transaction(async (tx) => {
       const created = await tx.course.create({
-        data: { creatorId: creator.id, title: t.data, slug },
+        data: {
+          creatorId: creator.id,
+          title: t.data,
+          slug,
+          // Every new course starts with one section holding one chapter, ready to fill in.
+          modules: {
+            create: {
+              title: "Introduction",
+              position: 0,
+              lessons: { create: { title: "Introduction", position: 0, type: "TEXT" } },
+            },
+          },
+        },
         select: { id: true },
       });
       for (const offerId of ids) {
