@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { FileText, GripVertical, Pencil, Plus, Trash2 } from "lucide-react";
+import { GripVertical, Pencil, Plus, Trash2 } from "lucide-react";
 import {
   addLesson,
   addSection,
@@ -22,7 +22,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { LessonBody, hasContent, typeIcon } from "@/components/courses/lesson-content";
+import { LessonBody, TypeBadge, hasContent } from "@/components/courses/lesson-content";
 import { useRunner } from "@/components/courses/use-runner";
 import { cn } from "@/lib/utils";
 
@@ -155,7 +155,7 @@ function ChapterForm({ number, colon, initialTitle = "", initialFree = false, pl
 
 function ChapterRow({ lesson, number, index, total, open, onToggle, onClose, run, pending }) {
   const [editing, setEditing] = useState(false);
-  const Icon = hasContent(lesson) ? (typeIcon[lesson.type] ?? FileText) : FileText;
+  const withContent = hasContent(lesson);
 
   function remove() {
     if (window.confirm(`Delete lesson "${lesson.title}"?`)) {
@@ -202,7 +202,7 @@ function ChapterRow({ lesson, number, index, total, open, onToggle, onClose, run
           className="flex min-w-0 items-center gap-3 rounded-md text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <span className="shrink-0 font-semibold">Chapter {number}:</span>
-          <Icon className="h-4 w-4 shrink-0 text-slate-700" aria-hidden />
+          <TypeBadge lesson={lesson} />
           <span className="truncate">{lesson.title}</span>
         </button>
         <div
@@ -223,14 +223,16 @@ function ChapterRow({ lesson, number, index, total, open, onToggle, onClose, run
         {/* Empty space in the row also toggles it. */}
         <button type="button" aria-hidden tabIndex={-1} onClick={onToggle} className="h-8 min-w-0 flex-1" />
         {lesson.isFreePreview && <Badge variant="secondary">Free preview</Badge>}
-        <Button
-          variant="secondary"
-          size="lg"
-          className="h-10 bg-slate-200 px-4 font-semibold text-slate-900 hover:bg-slate-300"
-          onClick={() => !open && onToggle()}
-        >
-          <Plus aria-hidden /> Content
-        </Button>
+        {!withContent && (
+          <Button
+            variant="secondary"
+            size="lg"
+            className="h-10 bg-slate-200 px-4 font-semibold text-slate-900 hover:bg-slate-300"
+            onClick={() => !open && onToggle()}
+          >
+            <Plus aria-hidden /> Content
+          </Button>
+        )}
         <MoreMenu label={`Chapter options for ${lesson.title}`} disabled={pending}>
           <DropdownMenuItem disabled={index === 0} onClick={() => run(() => moveLesson(lesson.id, -1))}>
             Move up

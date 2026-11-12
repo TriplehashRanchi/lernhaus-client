@@ -336,9 +336,10 @@ export async function saveLesson(lessonId, values) {
   const data = {
     title: title.success ? title.data : undefined,
     type,
-    contentHtml: isRichEmpty(contentHtml) ? null : contentHtml,
   };
 
+  // Only text lessons have a written body; other types no longer carry notes.
+  if (type === "TEXT") data.contentHtml = isRichEmpty(contentHtml) ? null : contentHtml;
   if (type === "VIDEO") {
     const raw = String(values?.videoUrl ?? "").trim();
     if (raw === "") {

@@ -9,6 +9,7 @@ import {
   ImageIcon,
   Link2,
   Loader2,
+  Pencil,
   PenLine,
   Play,
   Trash2,
@@ -18,7 +19,6 @@ import {
 import {
   attachLessonFile,
   createLessonUpload,
-  deleteLesson,
   getLessonFileUrl,
   uploadLessonImage,
   removeLessonFile,
@@ -33,8 +33,7 @@ import { FILE_KINDS, LESSON_FILE_BUCKET, checkLessonFile, formatBytes, isFileKin
 import { videoWatchUrl } from "@/lib/video";
 import { cn } from "@/lib/utils";
 
-// The small icon shown next to a chapter title once it has content.
-export const typeIcon = {
+const TYPE_ICONS = {
   VIDEO: Play,
   TEXT: FileText,
   LINK: Link2,
@@ -42,6 +41,18 @@ export const typeIcon = {
   IMAGE: ImageIcon,
   PDF: FileText,
 };
+
+// The small icon shown next to a chapter title: a plain document until it has content,
+// then a filled circle for the content type.
+export function TypeBadge({ lesson }) {
+  if (!hasContent(lesson)) return <FileText className="h-4 w-4 shrink-0 text-slate-700" aria-hidden />;
+  const Icon = TYPE_ICONS[lesson.type] ?? FileText;
+  return (
+    <span aria-hidden className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-700">
+      <Icon className={cn("h-3 w-3 text-white", lesson.type === "VIDEO" && "ml-px fill-white")} />
+    </span>
+  );
+}
 
 export function hasContent(lesson) {
   switch (lesson.type) {
@@ -251,17 +262,114 @@ function FileContent({ lesson, kind }) {
   );
 }
 
-// The body of an opened chapter: the type picker, or the editor for the chosen type.
+function plainText(html) {
+  return String(html ?? "")
+    .replace(/<img\b[^>]*>/gi, " [image] ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+// What the summary card shows for a chapter that already has content.
+function summarize(lesson) {
+  switch (lesson.type) {
+    case "VIDEO":
+      return {
+        primary: videoWatchUrl(lesson.videoProvider, lesson.videoRef) ?? "Video",
+        meta: lesson.videoProvider === "VIMEO" ? "Vimeo video" : "YouTube video",
+      };
+    case "LINK":
+      return { primary: lesson.linkUrl, meta: "Link" };
+    case "TEXT": {
+      const text = plainText(lesson.contentHtml);
+      const words = text ? text.split(" ").length : 0;
+      return { primary: text.length > 110 ? text.slice(0, 110) + "…" : text, meta: `Text • ${words} ${words === 1 ? "word" : "words"}` };
+    }
+    default: {
+      const ext = (lesson.fileName?.split(".").pop() ?? lesson.fileMime?.split("/").pop() ?? "").toUpperCase();
+      return { primary: lesson.fileName, meta: [ext, formatBytes(lesson.fileSize)].filter(Boolean).join(" • ") };
+    }
+  }
+}
+
+function SummaryCard({ lesson, onEdit }) {
+  const { primary, meta } = summarize(lesson);
+  return (
+    <div className="px-6 py-6 sm:px-10">
+      <div className="flex items-center gap-4 rounded-xl bg-background px-5 py-4 shadow-sm">
+        <div className="min-w-0 flex-1">
+          <p className="break-words text-base font-medium">{primary}</p>
+          {meta && <p className="mt-1.5 text-sm text-muted-foreground">{meta}</p>}
+        </div>
+        <button
+          type="button"
+          aria-label="Edit content"
+          title="Edit content"
+          onClick={onEdit}
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-200 text-slate-800 outline-none transition hover:bg-slate-300 focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          <Pencil className="h-4 w-4" aria-hidden />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// The body of an opened chapter:
+//   pick  - choose the main type of content
+//   edit  - fill in that type (video link, link, text, or a file upload)
+//   view  - a summary card with a pencil, once the chapter has content
 export function LessonBody({ lesson, onClose }) {
   const { run, pending } = useRunner();
-  const [type, setType] = useState(hasContent(lesson) ? lesson.type : null);
+  const [mode, setMode] = useState(hasContent(lesson) ? "view" : "pick");
+  const [type, setType] = useState(lesson.type);
   const [videoUrl, setVideoUrl] = useState(videoWatchUrl(lesson.videoProvider, lesson.videoRef) ?? "");
   const [linkUrl, setLinkUrl] = useState(lesson.linkUrl ?? "");
   const [contentHtml, setContentHtml] = useState(lesson.contentHtml ?? "");
   const [errors, setErrors] = useState({});
   const id = lesson.id;
+  const saved = hasContent(lesson);
 
-  if (type === null) return <ContentPicker onPick={setType} onClose={onClose} />;
+  // Right after Save the page data is still refreshing; show a short placeholder, not an empty card.
+  if (mode === "view" && !saved) {
+    return (
+      <p className="flex items-center gap-2 px-6 py-6 text-sm text-muted-foreground sm:px-10">
+        <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Saving…
+      </p>
+    );
+  }
+  if (mode === "view") {
+    return (
+      <SummaryCard
+        lesson={lesson}
+        onEdit={() => {
+          setType(lesson.type);
+          setVideoUrl(videoWatchUrl(lesson.videoProvider, lesson.videoRef) ?? "");
+          setLinkUrl(lesson.linkUrl ?? "");
+          setContentHtml(lesson.contentHtml ?? "");
+          setErrors({});
+          setMode("edit");
+        }}
+      />
+    );
+  }
+  if (mode === "pick") {
+    return (
+      <ContentPicker
+        onPick={(kind) => {
+          setType(kind);
+          setMode("edit");
+        }}
+        onClose={saved ? () => setMode("view") : onClose}
+      />
+    );
+  }
 
   function save() {
     setErrors({});
@@ -271,7 +379,7 @@ export function LessonBody({ lesson, onClose }) {
         if (res?.fieldErrors) setErrors(res.fieldErrors);
         return res;
       },
-      { success: "Lesson saved" }
+      { success: "Content saved", onDone: () => setMode("view") }
     );
   }
 
@@ -284,14 +392,17 @@ export function LessonBody({ lesson, onClose }) {
   }
 
   const label = { VIDEO: "Video link", TEXT: "Text", LINK: "Link", AUDIO: "Audio", IMAGE: "Image", PDF: "PDF" }[type];
+  // Uploaded files are attached the moment they finish uploading, so a file type has nothing to Save.
+  const isFile = isFileKind(type);
+  const fileReady = isFile && lesson.hasFile && lesson.type === type;
 
   return (
-    <div className="space-y-5 px-4 py-5">
+    <div className="space-y-5 px-4 py-5 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">
           Main content: <span className="font-semibold text-foreground">{label}</span>
         </p>
-        <button type="button" onClick={() => setType(null)} className="text-sm font-medium text-sky-600 hover:text-sky-700">
+        <button type="button" onClick={() => setMode("pick")} className="text-sm font-medium text-sky-600 hover:text-sky-700">
           Change content type
         </button>
       </div>
@@ -325,47 +436,39 @@ export function LessonBody({ lesson, onClose }) {
           />
         </Field>
       )}
-      {isFileKind(type) && <FileContent lesson={lesson} kind={type} />}
-
-      <Field
-        label={type === "TEXT" ? "Lesson text" : "Notes (optional)"}
-        htmlFor={`m-${id}`}
-        error={errors.contentHtml}
-      >
-        <RichTextEditor
-          id={`m-${id}`}
-          label={type === "TEXT" ? "Lesson text" : "Notes"}
-          value={contentHtml}
-          onChange={setContentHtml}
-          placeholder="Type something here…"
-          underline={false}
-          emoji
-          onImageUpload={uploadImage}
-          minHeight={type === "TEXT" ? "min-h-56" : "min-h-28"}
-          invalid={Boolean(errors.contentHtml)}
-        />
-      </Field>
+      {isFile && <FileContent lesson={lesson} kind={type} />}
+      {type === "TEXT" && (
+        <Field label="Lesson text" htmlFor={`m-${id}`} error={errors.contentHtml}>
+          <RichTextEditor
+            id={`m-${id}`}
+            label="Lesson text"
+            value={contentHtml}
+            onChange={setContentHtml}
+            placeholder="Type something here…"
+            underline={false}
+            emoji
+            onImageUpload={uploadImage}
+            minHeight="min-h-56"
+            invalid={Boolean(errors.contentHtml)}
+          />
+        </Field>
+      )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button size="lg" onClick={save} disabled={pending}>
-          {pending ? "Saving…" : "Save lesson"}
-        </Button>
-        <Button variant="ghost" size="lg" onClick={onClose} disabled={pending}>
-          Close
-        </Button>
-        <Button
-          variant="destructive"
-          size="lg"
-          disabled={pending}
-          className="ml-auto"
-          onClick={() => {
-            if (window.confirm(`Delete lesson "${lesson.title}"?`)) {
-              run(() => deleteLesson(id), { success: "Lesson deleted", onDone: onClose });
-            }
-          }}
-        >
-          <Trash2 aria-hidden /> Delete
-        </Button>
+        {isFile ? (
+          <Button size="lg" onClick={() => setMode(fileReady ? "view" : "pick")}>
+            Done
+          </Button>
+        ) : (
+          <>
+            <Button size="lg" onClick={save} disabled={pending}>
+              {pending ? "Saving…" : "Save"}
+            </Button>
+            <Button variant="ghost" size="lg" onClick={() => setMode(saved ? "view" : "pick")} disabled={pending}>
+              Cancel
+            </Button>
+          </>
+        )}
       </div>
     </div>
   );
