@@ -33,6 +33,14 @@ export async function syncUser(authUser) {
   });
 }
 
+// For the dashboard: returns { user, creator } or redirects to login / onboarding.
+export async function requireCreator(path = "/dashboard") {
+  const user = await requireUser(path);
+  const creator = await db.creator.findUnique({ where: { userId: user.id } });
+  if (!creator) redirect("/onboarding");
+  return { user, creator };
+}
+
 // For Server Components / actions: returns the DB user or redirects to login.
 export async function requireUser(path = "/dashboard") {
   const supabase = await createClient();
