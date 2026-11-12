@@ -391,7 +391,7 @@ function SectionForm({ initialTitle = "", className, label, pending, onSubmit, o
         <div
           aria-hidden
           className={cn(
-            "-ml-px h-10 min-w-52 max-w-[75%] truncate bg-slate-900 py-2.5 pl-4 pr-9 text-sm font-semibold text-white",
+            "-ml-px h-10 w-fit min-w-32 max-w-[75%] truncate bg-slate-900 py-2.5 pl-4 pr-9 text-sm font-semibold text-white",
             ARROW
           )}
         >
