@@ -85,8 +85,8 @@ A user starts as a STUDENT. They become a CREATOR when they complete creator onb
 An offer is what a buyer purchases. It owns the price, the sales page and the checkout. Courses are the content that an offer unlocks.
 
 - Offer list (`/dashboard/offers`): title, price and type, number of active students, start date, status, actions (edit, copy share link, more). Search by title and a toggle to show free offers.
-- Offer editor: a full-page editor with a live phone preview of the buyer page, in three tabs:
-  - **Details:** title (up to 100 characters), cover image (horizontal, at least 1280x720), description (Markdown with Write and Preview tabs, required), type (ONE_TIME or FREE), price in INR with an optional discounted price (the original price is shown struck through), slug.
+- Offer editor: a full-page editor with a live phone preview of the buyer page, in three tabs (the description uses a rich-text editor with bold, italic, underline, headings, lists and links, sanitized on the server):
+  - **Details:** title (up to 100 characters), cover image (horizontal, at least 1280x720), description (rich text, required), type (ONE_TIME or FREE), price in INR with an optional discounted price (the original price is shown struck through), slug.
   - **Content:** choose the courses included in the offer, and their order.
   - **After purchase:** a success message shown after payment, plus a "Start learning" button.
 - Status: DRAFT, PUBLISHED (shown as Active) or ARCHIVED. Publishing needs a title, a description, at least one published course and, for a paid offer, a verified Razorpay connection.
@@ -101,7 +101,7 @@ An offer is what a buyer purchases. It owns the price, the sales page and the ch
 
 **Course editor** (`/dashboard/courses/[id]`): a full-page editor. The top bar has a back arrow, the course title, "Preview changes" and "Publish" (or "Unpublish"). A left menu has three tabs:
 - **Curriculum:** Sections, each with Lessons. Buttons: "Add new section", "Add lesson", rename, delete, and up and down arrows to reorder (drag-and-drop later). Each lesson has a "Free preview" toggle ("make this lesson free for people who have not bought"). "+ Content" opens a type picker. MVP types: **Video** (YouTube or Vimeo link now, Cloudflare Stream upload in M4), **Text** (Markdown with Write and Preview tabs) and **Link**. Later: PDF, audio, image, quiz, assignment, and files as resources.
-- **Information:** title, linked offers (required, at least one, add or remove), description (Markdown with Preview), optional total duration (hours and minutes), cover image (recommended 750x422, jpg, png or webp, 2 MB, stored in Supabase Storage).
+- **Information:** title, linked offers (required, at least one, add or remove), description (rich-text editor, sanitized on the server), optional total duration (hours and minutes), cover image (recommended 750x422, jpg, png or webp, 2 MB, stored in Supabase Storage).
 - **Drip:** a list of lessons with an optional "unlock N days after enrollment" value. Enforced in the player in M6.
 
 Rules:

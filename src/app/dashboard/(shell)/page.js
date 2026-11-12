@@ -31,7 +31,7 @@ export default async function DashboardOverview() {
     { label: "Create your account", done: true },
     { label: "Set up your creator page", done: true, href: "/dashboard/settings" },
     { label: "Create your first offer", done: offers > 0, href: "/dashboard/offers/new" },
-    { label: "Create your first course", done: courses > 0, href: offers > 0 ? "/dashboard/courses/new" : "/dashboard/offers/new" },
+    { label: "Create your first course", done: courses > 0, href: offers > 0 ? "/dashboard/courses?new=1" : "/dashboard/offers/new" },
     { label: "Publish your offer", done: publishedOffers > 0 && published > 0, href: "/dashboard/offers" },
     { label: "Connect Razorpay to get paid", done: razorpayConnected, href: "/dashboard/settings" },
   ];

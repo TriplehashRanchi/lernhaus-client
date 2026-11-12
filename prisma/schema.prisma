@@ -31,6 +31,12 @@ enum OfferStatus {
   ARCHIVED
 }
 
+enum LessonType {
+  VIDEO
+  TEXT
+  LINK
+}
+
 enum VideoProvider {
   CLOUDFLARE_STREAM
   YOUTUBE
@@ -158,6 +164,8 @@ model Lesson {
   moduleId      String
   title         String
   position      Int
+  type          LessonType     @default(VIDEO)
+  linkUrl       String? // for LINK lessons
   videoProvider VideoProvider?
   videoRef      String? // Stream video uid, or YouTube/Vimeo id
   durationSec   Int?

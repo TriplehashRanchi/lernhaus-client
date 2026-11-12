@@ -124,6 +124,20 @@ export async function saveOffer(id, formData) {
     });
     if (!existing) return { error: "This offer no longer exists." };
 
+    // Every course must stay linked to at least one offer (docs/MVP.md section 4.4).
+    const current = await db.offerItem.findMany({
+      where: { offerId: id },
+      select: { courseId: true, course: { select: { title: true } } },
+    });
+    const removed = current.filter((c) => !orderedCourseIds.includes(c.courseId));
+    for (const r of removed) {
+      const others = await db.offerItem.count({ where: { courseId: r.courseId, offerId: { not: id } } });
+      if (others === 0) {
+        const message = `"${r.course.title}" must stay linked to at least one offer. Link it to another offer before removing it here.`;
+        return { error: message, fieldErrors: { courseIds: message } };
+      }
+    }
+
     await db.$transaction([
       db.offer.update({ where: { id }, data: fields }),
       db.offerItem.deleteMany({ where: { offerId: id } }),

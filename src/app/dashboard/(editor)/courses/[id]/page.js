@@ -1,0 +1,64 @@
+import { notFound } from "next/navigation";
+import { db } from "@/lib/db";
+import { requireCreator } from "@/lib/auth";
+import { CourseEditor } from "@/components/courses/course-editor";
+
+export const metadata = { title: "Edit course" };
+
+export default async function EditCoursePage({ params }) {
+  const { id } = await params;
+  const { creator } = await requireCreator(`/dashboard/courses/${id}`);
+
+  const [course, offers] = await Promise.all([
+    db.course.findFirst({
+      where: { id, creatorId: creator.id },
+      include: {
+        modules: {
+          orderBy: { position: "asc" },
+          include: { lessons: { orderBy: { position: "asc" } } },
+        },
+        offerItems: { select: { offerId: true } },
+      },
+    }),
+    db.offer.findMany({
+      where: { creatorId: creator.id },
+      orderBy: { createdAt: "desc" },
+      select: { id: true, title: true, status: true },
+    }),
+  ]);
+  if (!course) notFound();
+
+  const linked = new Set(course.offerItems.map((o) => o.offerId));
+  // Archived offers can only be seen if the course is still linked to them.
+  const visibleOffers = offers.filter((o) => o.status !== "ARCHIVED" || linked.has(o.id));
+
+  return (
+    <CourseEditor
+      course={{
+        id: course.id,
+        title: course.title,
+        description: course.description ?? "",
+        thumbnail: course.thumbnail,
+        durationMin: course.durationMin,
+        status: course.status,
+        offerIds: [...linked],
+      }}
+      modules={course.modules.map((m) => ({
+        id: m.id,
+        title: m.title,
+        lessons: m.lessons.map((l) => ({
+          id: l.id,
+          title: l.title,
+          type: l.type,
+          videoProvider: l.videoProvider,
+          videoRef: l.videoRef,
+          linkUrl: l.linkUrl,
+          contentMd: l.contentMd,
+          isFreePreview: l.isFreePreview,
+          dripAfterDays: l.dripAfterDays,
+        })),
+      }))}
+      offers={visibleOffers}
+    />
+  );
+}

@@ -1,0 +1,150 @@
+"use client";
+
+import { useState, useSyncExternalStore, useTransition } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { ArrowLeft, Clock, FileText, ListPlus } from "lucide-react";
+import { setCourseStatus } from "@/app/dashboard/courses/actions";
+import { Curriculum } from "@/components/courses/curriculum";
+import { CourseInfo } from "@/components/courses/course-info";
+import { Drip } from "@/components/courses/drip";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+const TABS = [
+  { id: "curriculum", label: "Curriculum", icon: ListPlus },
+  { id: "information", label: "Information", icon: FileText },
+  { id: "drip", label: "Drip", icon: Clock },
+];
+const statusVariant = { DRAFT: "secondary", PUBLISHED: "default", ARCHIVED: "outline" };
+const statusLabel = { DRAFT: "Draft", PUBLISHED: "Published", ARCHIVED: "Archived" };
+
+export function CourseEditor({ course, modules, offers }) {
+  const router = useRouter();
+  const [tab, setTab] = useState("curriculum");
+  const [pending, startTransition] = useTransition();
+  const [blocked, setBlocked] = useState({ items: [], sig: "" });
+  const hydrated = useSyncExternalStore(() => () => {}, () => true, () => false);
+  const status = course.status;
+  // Hide the "before you can publish" list as soon as the course changes, so it never goes stale.
+  const lessonCount = modules.reduce((n, m) => n + m.lessons.length, 0);
+  const sig = [lessonCount, course.offerIds.length, course.description, course.title].join("|");
+  const blockers = blocked.sig === sig ? blocked.items : [];
+
+  function changeStatus(next) {
+    setBlocked({ items: [], sig });
+    startTransition(async () => {
+      try {
+        const res = await setCourseStatus(course.id, next);
+        if (!res?.ok) {
+          if (res?.blockers) setBlocked({ items: res.blockers, sig });
+          toast.error(res?.error ?? "Could not change the status.");
+          return;
+        }
+        toast.success(
+          next === "PUBLISHED" ? "Course published" : next === "ARCHIVED" ? "Course archived" : "Course moved to drafts"
+        );
+        router.refresh();
+      } catch {
+        toast.error("Network problem. Please try again.");
+      }
+    });
+  }
+
+  const busy = pending || !hydrated;
+
+  return (
+    <div className="flex min-h-screen flex-col bg-surface">
+      <header className="sticky top-0 z-40 flex h-16 shrink-0 items-center gap-3 border-b border-border bg-background px-4 sm:px-6">
+        <Link
+          href="/dashboard/courses"
+          aria-label="Back to courses"
+          className="flex h-9 w-9 items-center justify-center rounded-full bg-muted hover:bg-border"
+        >
+          <ArrowLeft className="h-5 w-5" aria-hidden />
+        </Link>
+        <h1 className="min-w-0 flex-1 truncate text-lg font-semibold">{course.title}</h1>
+        <Badge variant={statusVariant[status]}>{statusLabel[status]}</Badge>
+        {status === "PUBLISHED" && (
+          <Button variant="outline" size="lg" disabled={busy} onClick={() => changeStatus("DRAFT")}>
+            Unpublish
+          </Button>
+        )}
+        {status === "DRAFT" && (
+          <Button size="lg" disabled={busy} onClick={() => changeStatus("PUBLISHED")}>
+            Publish
+          </Button>
+        )}
+        {status === "ARCHIVED" && (
+          <Button variant="outline" size="lg" disabled={busy} onClick={() => changeStatus("DRAFT")}>
+            Restore
+          </Button>
+        )}
+        {status !== "ARCHIVED" && (
+          <Button variant="ghost" size="lg" disabled={busy} onClick={() => changeStatus("ARCHIVED")}>
+            Archive
+          </Button>
+        )}
+      </header>
+
+      <div className="flex flex-1 flex-col md:flex-row">
+        <nav
+          aria-label="Course sections"
+          role="tablist"
+          className="flex gap-1 overflow-x-auto border-b border-border bg-background p-2 md:w-64 md:shrink-0 md:flex-col md:border-b-0 md:border-r md:p-4"
+        >
+          {TABS.map(({ id, label, icon: Icon }) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={tab === id}
+              onClick={() => setTab(id)}
+              className={cn(
+                "flex shrink-0 items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold transition",
+                tab === id ? "bg-brand-50 text-brand-700" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+              )}
+            >
+              <span
+                className={cn(
+                  "flex h-8 w-8 items-center justify-center rounded-full",
+                  tab === id ? "bg-brand-600 text-white" : "bg-muted"
+                )}
+              >
+                <Icon className="h-4 w-4" aria-hidden />
+              </span>
+              {label}
+            </button>
+          ))}
+        </nav>
+
+        <main className="min-w-0 flex-1 px-4 py-6 sm:px-8">
+          <div className="mx-auto max-w-3xl">
+            {blockers.length > 0 && (
+              <div role="alert" className="mb-6 rounded-xl border border-highlight/40 bg-highlight/10 p-4 text-sm">
+                <p className="font-medium">Before you can publish:</p>
+                <ul className="mt-1 list-disc pl-5">
+                  {blockers.map((b) => (
+                    <li key={b}>{b}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {/* Every tab stays mounted so unsaved edits survive switching tabs. */}
+            <div hidden={tab !== "curriculum"}>
+              <Curriculum courseId={course.id} modules={modules} />
+            </div>
+            <div hidden={tab !== "information"}>
+              <CourseInfo course={course} offers={offers} hydrated={hydrated} />
+            </div>
+            <div hidden={tab !== "drip"}>
+              <Drip courseId={course.id} modules={modules} hydrated={hydrated} />
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}
