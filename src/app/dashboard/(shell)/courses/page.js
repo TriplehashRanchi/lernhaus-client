@@ -68,7 +68,7 @@ export default async function CoursesPage({ searchParams }) {
     <div className="mx-auto max-w-6xl">
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold tracking-tight">Courses</h1>
-        {hasOffers && <CreateCourseButton offers={offers} defaultOpen={openDialog} />}
+        {hasOffers && totalCourses > 0 && <CreateCourseButton offers={offers} defaultOpen={openDialog} />}
       </div>
 
       {!hasOffers ? (

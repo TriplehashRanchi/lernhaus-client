@@ -56,8 +56,8 @@ export function CreateCourseButton({ offers, defaultOpen = false, size = "lg" })
         <Plus aria-hidden /> Create course
       </Button>
       <Dialog open={open} onOpenChange={(v) => !pending && setOpen(v)}>
-        <DialogContent className="sm:max-w-md">
-          <form onSubmit={submit} className="grid gap-4">
+        <DialogContent className="grid-cols-[minmax(0,1fr)] sm:max-w-md">
+          <form onSubmit={submit} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
             <DialogHeader className="items-center text-center">
               <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-brand-50 text-brand-600">
                 <BookOpen className="h-7 w-7" aria-hidden />
@@ -90,7 +90,7 @@ export function CreateCourseButton({ offers, defaultOpen = false, size = "lg" })
               {errors.title && <p role="alert" className="mt-1.5 text-sm text-destructive">{errors.title}</p>}
             </div>
 
-            <fieldset>
+            <fieldset className="min-w-0">
               <legend className="text-sm font-medium">
                 Link offers to this course <span className="text-destructive">*</span>
               </legend>
