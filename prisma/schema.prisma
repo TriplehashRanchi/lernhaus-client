@@ -1,0 +1,167 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  STUDENT
+  CREATOR
+  ADMIN
+}
+
+enum CourseStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum VideoProvider {
+  CLOUDFLARE_STREAM
+  YOUTUBE
+  VIMEO
+}
+
+enum OrderStatus {
+  CREATED
+  PAID
+  FAILED
+  REFUNDED
+}
+
+// Mirrors a Supabase auth user. `id` equals auth.users.id.
+model User {
+  id        String   @id @db.Uuid
+  email     String   @unique
+  name      String?
+  phone     String?
+  avatarUrl String?
+  role      Role     @default(STUDENT)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  creator     Creator?
+  enrollments Enrollment[]
+  orders      Order[]
+  progress    LessonProgress[]
+}
+
+model Creator {
+  id          String   @id @default(cuid())
+  userId      String   @unique @db.Uuid
+  slug        String   @unique // public storefront URL: /c/[slug]
+  displayName String
+  bio         String?
+  avatarUrl   String?
+  // Creator-owned Razorpay account (money goes straight to the creator).
+  // razorpayKeySecret MUST be stored encrypted (see src/lib/crypto.js).
+  razorpayKeyId     String?
+  razorpayKeySecret String?
+  razorpayWebhookSecret String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courses Course[]
+}
+
+model Course {
+  id          String       @id @default(cuid())
+  creatorId   String
+  slug        String
+  title       String
+  subtitle    String?
+  description String?
+  thumbnail   String?
+  promoVideo  String?
+  priceInr    Int // in paise, 0 = free
+  status      CourseStatus @default(DRAFT)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  creator     Creator      @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  modules     Module[]
+  enrollments Enrollment[]
+  orders      Order[]
+
+  @@unique([creatorId, slug])
+  @@index([status])
+}
+
+model Module {
+  id       String @id @default(cuid())
+  courseId String
+  title    String
+  position Int
+
+  course  Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons Lesson[]
+
+  @@index([courseId, position])
+}
+
+model Lesson {
+  id            String         @id @default(cuid())
+  moduleId      String
+  title         String
+  position      Int
+  videoProvider VideoProvider?
+  videoRef      String? // Stream video uid, or YouTube/Vimeo id
+  durationSec   Int?
+  contentMd     String?
+  isFreePreview Boolean        @default(false)
+  // Drip: unlock N days after enrollment (null = immediately)
+  dripAfterDays Int?
+
+  module   Module           @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  progress LessonProgress[]
+
+  @@index([moduleId, position])
+}
+
+model Order {
+  id                String      @id @default(cuid())
+  userId            String      @db.Uuid
+  courseId          String
+  amountInr         Int // paise
+  status            OrderStatus @default(CREATED)
+  razorpayOrderId   String      @unique
+  razorpayPaymentId String?     @unique
+  createdAt         DateTime    @default(now())
+  paidAt            DateTime?
+
+  user   User   @relation(fields: [userId], references: [id])
+  course Course @relation(fields: [courseId], references: [id])
+
+  @@index([userId])
+  @@index([courseId])
+}
+
+model Enrollment {
+  id        String   @id @default(cuid())
+  userId    String   @db.Uuid
+  courseId  String
+  orderId   String?  @unique
+  createdAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  // One enrollment per user per course makes webhook retries idempotent.
+  @@unique([userId, courseId])
+}
+
+model LessonProgress {
+  userId      String   @db.Uuid
+  lessonId    String
+  completedAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@id([userId, lessonId])
+}
