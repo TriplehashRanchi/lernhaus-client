@@ -1,13 +1,15 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireCreator } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { slugify } from "@/lib/slug";
 import { readImage, uploadPublicImage } from "@/lib/storage";
-import { sanitizeRichText } from "@/lib/rich-text";
+import { isRichEmpty, sanitizeRichText } from "@/lib/rich-text";
 import { parseVideoUrl, parseWebUrl } from "@/lib/video";
+import { LESSON_FILE_BUCKET, checkLessonFile, isFileKind, safeFileName } from "@/lib/lesson-files";
 import {
   courseBlockers,
   courseTitleSchema,
@@ -45,8 +47,20 @@ const ownModule = (creatorId, id) =>
 const ownLesson = (creatorId, id) =>
   db.lesson.findFirst({
     where: { id, module: { course: { creatorId } } },
-    select: { id: true, moduleId: true, module: { select: { courseId: true } } },
+    select: { id: true, moduleId: true, filePath: true, module: { select: { courseId: true } } },
   });
+
+// Best-effort cleanup of files in Storage; a failure must never block the user action.
+async function removeStoredFiles(paths) {
+  const list = paths.filter(Boolean);
+  if (!list.length) return;
+  try {
+    const supabase = await createClient();
+    await supabase.storage.from(LESSON_FILE_BUCKET).remove(list);
+  } catch (e) {
+    console.error("removeStoredFiles failed", e);
+  }
+}
 
 // Offers this creator owns that can receive a course (not archived).
 async function usableOffers(creatorId, ids) {
@@ -214,7 +228,12 @@ export async function deleteCourse(id) {
   if (course.status !== "DRAFT" || course._count.enrollments > 0) {
     return { error: "Only drafts with no students can be deleted. Archive this course instead." };
   }
+  const files = await db.lesson.findMany({
+    where: { module: { courseId: id }, filePath: { not: null } },
+    select: { filePath: true },
+  });
   await db.course.delete({ where: { id } });
+  await removeStoredFiles(files.map((f) => f.filePath));
   revalidatePath(PATH);
   return { ok: true };
 }
@@ -257,7 +276,12 @@ export async function renameSection(moduleId, title) {
 export async function deleteSection(moduleId) {
   const { creator } = await requireCreator(PATH);
   if (!(await ownModule(creator.id, moduleId))) return { error: "This section no longer exists." };
+  const files = await db.lesson.findMany({
+    where: { moduleId, filePath: { not: null } },
+    select: { filePath: true },
+  });
   await db.module.delete({ where: { id: moduleId } });
+  await removeStoredFiles(files.map((f) => f.filePath));
   return { ok: true };
 }
 
@@ -276,14 +300,20 @@ export async function moveSection(moduleId, delta) {
   return { ok: true };
 }
 
-export async function addLesson(moduleId, title) {
+export async function addLesson(moduleId, title, isFreePreview = false) {
   const { creator } = await requireCreator(PATH);
   if (!(await ownModule(creator.id, moduleId))) return { error: "This section no longer exists." };
   const t = lessonTitleSchema.safeParse(title);
   if (!t.success) return { error: firstError(t) };
   const last = await db.lesson.aggregate({ where: { moduleId }, _max: { position: true } });
   const created = await db.lesson.create({
-    data: { moduleId, title: t.data, type: "VIDEO", position: (last._max.position ?? -1) + 1 },
+    data: {
+      moduleId,
+      title: t.data,
+      type: "VIDEO",
+      isFreePreview: isFreePreview === true,
+      position: (last._max.position ?? -1) + 1,
+    },
     select: { id: true },
   });
   return { ok: true, id: created.id };
@@ -298,16 +328,15 @@ export async function saveLesson(lessonId, values) {
   const title = lessonTitleSchema.safeParse(values?.title);
   if (!title.success) fieldErrors.title = firstError(title);
 
-  const type = ["VIDEO", "TEXT", "LINK"].includes(values?.type) ? values.type : "VIDEO";
+  const type = ["VIDEO", "TEXT", "LINK", "AUDIO", "IMAGE", "PDF"].includes(values?.type) ? values.type : "VIDEO";
 
-  const contentMd = String(values?.contentMd ?? "");
-  if (contentMd.length > LESSON_TEXT_MAX) fieldErrors.contentMd = "The text is too long";
+  const contentHtml = sanitizeRichText(values?.contentHtml, { images: true });
+  if (contentHtml.length > LESSON_TEXT_MAX) fieldErrors.contentHtml = "The text is too long";
 
   const data = {
     title: title.success ? title.data : undefined,
     type,
-    contentMd: contentMd.trim() ? contentMd : null,
-    isFreePreview: Boolean(values?.isFreePreview),
+    contentHtml: isRichEmpty(contentHtml) ? null : contentHtml,
   };
 
   if (type === "VIDEO") {
@@ -343,8 +372,10 @@ export async function saveLesson(lessonId, values) {
 
 export async function deleteLesson(lessonId) {
   const { creator } = await requireCreator(PATH);
-  if (!(await ownLesson(creator.id, lessonId))) return { error: "This lesson no longer exists." };
+  const lesson = await ownLesson(creator.id, lessonId);
+  if (!lesson) return { error: "This lesson no longer exists." };
   await db.lesson.delete({ where: { id: lessonId } });
+  await removeStoredFiles([lesson.filePath]);
   return { ok: true };
 }
 
@@ -389,4 +420,125 @@ export async function saveDrip(courseId, entries) {
   if (Object.keys(fieldErrors).length) return { error: "Please fix the highlighted lessons.", fieldErrors };
   await db.$transaction(updates);
   return { ok: true };
+}
+
+// Edits a chapter's title and free-preview flag without touching its content.
+export async function renameLesson(lessonId, title, isFreePreview) {
+  const { creator } = await requireCreator(PATH);
+  if (!(await ownLesson(creator.id, lessonId))) return { error: "This lesson no longer exists." };
+  const t = lessonTitleSchema.safeParse(title);
+  if (!t.success) return { error: firstError(t) };
+  await db.lesson.update({
+    where: { id: lessonId },
+    data: { title: t.data, ...(typeof isFreePreview === "boolean" ? { isFreePreview } : {}) },
+  });
+  return { ok: true };
+}
+
+// ------------------------------------------------------------ lesson files
+
+const fileFolder = (userId, courseId, lessonId) => `${userId}/${courseId}/${lessonId}`;
+
+// Step 1 of an upload: checks the file details and returns a one-time signed upload token.
+// The browser then uploads straight to Storage (files never pass through this server).
+export async function createLessonUpload(lessonId, { kind, name, size, mime } = {}) {
+  const { user, creator } = await requireCreator(PATH);
+  const lesson = await ownLesson(creator.id, lessonId);
+  if (!lesson) return { error: "This lesson no longer exists." };
+  if (!isFileKind(kind)) return { error: "Unknown file type." };
+  const problem = checkLessonFile(kind, { size, mime });
+  if (problem) return { error: problem };
+
+  const folder = fileFolder(user.id, lesson.module.courseId, lessonId);
+  const path = `${folder}/${randomUUID().slice(0, 8)}-${safeFileName(name)}`;
+  const supabase = await createClient();
+  const { data, error } = await supabase.storage.from(LESSON_FILE_BUCKET).createSignedUploadUrl(path);
+  if (error || !data) {
+    console.error("createSignedUploadUrl failed", error);
+    return { error: "Could not start the upload. Please try again." };
+  }
+  return { ok: true, path: data.path ?? path, token: data.token };
+}
+
+// Step 2: after the browser finished uploading, verify what actually landed in Storage
+// (size and type come from Storage, not from the client) and attach it to the lesson.
+export async function attachLessonFile(lessonId, { path, kind } = {}) {
+  const { user, creator } = await requireCreator(PATH);
+  const lesson = await ownLesson(creator.id, lessonId);
+  if (!lesson) return { error: "This lesson no longer exists." };
+  if (!isFileKind(kind)) return { error: "Unknown file type." };
+
+  const folder = fileFolder(user.id, lesson.module.courseId, lessonId);
+  if (typeof path !== "string" || !path.startsWith(`${folder}/`) || path.includes("..")) {
+    return { error: "That upload does not belong to this lesson." };
+  }
+  const objectName = path.slice(folder.length + 1);
+  const supabase = await createClient();
+  const bucket = supabase.storage.from(LESSON_FILE_BUCKET);
+
+  const { data: found, error: listError } = await bucket.list(folder, { search: objectName, limit: 5 });
+  const object = found?.find((o) => o.name === objectName);
+  if (listError || !object) return { error: "The upload did not finish. Please try again." };
+
+  const size = Number(object.metadata?.size);
+  const mime = String(object.metadata?.mimetype ?? "");
+  const problem = checkLessonFile(kind, { size, mime });
+  if (problem) {
+    await bucket.remove([path]);
+    return { error: problem };
+  }
+
+  const previous = lesson.filePath;
+  await db.lesson.update({
+    where: { id: lessonId },
+    data: {
+      type: kind,
+      filePath: path,
+      fileName: objectName.replace(/^[0-9a-f]{8}-/, ""),
+      fileSize: size,
+      fileMime: mime,
+    },
+  });
+  if (previous && previous !== path) await removeStoredFiles([previous]);
+  return { ok: true };
+}
+
+export async function removeLessonFile(lessonId) {
+  const { creator } = await requireCreator(PATH);
+  const lesson = await ownLesson(creator.id, lessonId);
+  if (!lesson) return { error: "This lesson no longer exists." };
+  await db.lesson.update({
+    where: { id: lessonId },
+    data: { filePath: null, fileName: null, fileSize: null, fileMime: null },
+  });
+  await removeStoredFiles([lesson.filePath]);
+  return { ok: true };
+}
+
+// A short-lived link so the creator can preview the file they uploaded.
+export async function getLessonFileUrl(lessonId) {
+  const { creator } = await requireCreator(PATH);
+  const lesson = await ownLesson(creator.id, lessonId);
+  if (!lesson?.filePath) return { error: "No file attached." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.storage
+    .from(LESSON_FILE_BUCKET)
+    .createSignedUrl(lesson.filePath, 60 * 60);
+  if (error || !data) return { error: "Could not open the file." };
+  return { ok: true, url: data.signedUrl };
+}
+
+// Images pasted into lesson text go to the public image bucket (2 MB, JPG/PNG/WebP).
+export async function uploadLessonImage(formData) {
+  const { user } = await requireCreator(PATH);
+  const image = await readImage(formData.get("image"));
+  if (image.error) return { error: image.error };
+  if (image.empty) return { error: "Choose an image to upload." };
+  try {
+    const url = await uploadPublicImage(await createClient(), user.id, image, "lesson-image");
+    return { ok: true, url };
+  } catch (e) {
+    console.error("uploadLessonImage failed", e);
+    return { error: "Could not upload the image. Please try again." };
+  }
 }

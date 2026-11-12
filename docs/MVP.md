@@ -100,7 +100,7 @@ An offer is what a buyer purchases. It owns the price, the sales page and the ch
 **Create dialog:** a working title (required, up to 100 characters, editable later) and a required picker "Link offers to this course" (multi-select of the creator's non-archived offers). Continue stays disabled until both are set. The course is created as a DRAFT and the editor opens.
 
 **Course editor** (`/dashboard/courses/[id]`): a full-page editor. The top bar has a back arrow, the course title, "Preview changes" and "Publish" (or "Unpublish"). A left menu has three tabs:
-- **Curriculum:** Sections, each with Lessons. Buttons: "Add new section", "Add lesson", rename, delete, and up and down arrows to reorder (drag-and-drop later). Each lesson has a "Free preview" toggle ("make this lesson free for people who have not bought"). "+ Content" opens a type picker. MVP types: **Video** (YouTube or Vimeo link now, Cloudflare Stream upload in M4), **Text** (Markdown with Write and Preview tabs) and **Link**. Later: PDF, audio, image, quiz, assignment, and files as resources.
+- **Curriculum:** Sections, each with Lessons. Buttons: "Add new section", "Add lesson", rename, delete, and up and down arrows to reorder (drag-and-drop later). Each lesson has a "Free preview" toggle ("make this lesson free for people who have not bought"). "+ Content" opens a type picker. MVP types: **Video** (YouTube or Vimeo link now, Cloudflare Stream upload in M4), **Audio** (MP3, M4A, AAC, WAV, OGG up to 50 MB), **Image** (JPG, PNG, WebP up to 10 MB), **PDF** (up to 25 MB), **Text** (rich-text editor: Normal and headings, bold, italic, bulleted and numbered lists, links, emoji and inline images up to 2 MB) and **Link**. Every type can also carry optional rich-text notes. Later: quiz, assignment, and extra files as resources. New courses start with an Introduction section and one chapter.
 - **Information:** title, linked offers (required, at least one, add or remove), description (rich-text editor, sanitized on the server), optional total duration (hours and minutes), cover image (recommended 750x422, jpg, png or webp, 2 MB, stored in Supabase Storage).
 - **Drip:** a list of lessons with an optional "unlock N days after enrollment" value. Enforced in the player in M6.
 
@@ -112,7 +112,8 @@ Rules:
 Data fields:
 - Course fields: title, description, cover image, optional duration in minutes, promo video (optional), slug, status. Price is not set on the course; it is set on the offer.
 - Structure: Course → Modules (shown in the UI as Sections) → Lessons, with reordering (position field).
-- Lesson fields: title, content type, video, text content (Markdown), link, free-preview flag, optional drip delay (unlock N days after enrollment), duration.
+- Lesson fields: title, content type, video, text content (sanitized HTML from the rich-text editor), link, file (audio, image or PDF), free-preview flag, optional drip delay (unlock N days after enrollment), duration.
+- Lesson files live in a **private** Supabase Storage bucket (`course-files`, 50 MB limit, allow-listed types, folder per creator). Creators upload straight from the browser with a signed upload URL after the server checks the file type and size. The server then verifies the stored object (size and type from Storage) before attaching it. Students never read the bucket directly: after the enrollment check the server hands out short-lived signed URLs (M6). Deleting a lesson, section or course removes its files.
 - Video sources (pluggable):
   - **Cloudflare Stream**: direct upload from the browser (direct creator upload URL). Signed playback.
   - **YouTube or Vimeo**: paste a link. This is quick, but the creator is responsible for privacy.
@@ -148,7 +149,7 @@ Rules:
 
 ### 4.7 Student learning area
 - `/learn`: "My courses" with progress bars.
-- `/learn/[courseId]`: lesson list, video player, Markdown content, "Mark complete", next/previous, progress saved per lesson.
+- `/learn/[courseId]`: lesson list, video player, lesson text, "Mark complete", next/previous, progress saved per lesson.
 - Access check on every request: an Enrollment must exist (or the lesson is a free preview). Drip lessons show "unlocks in N days".
 - Video playback uses short-lived signed tokens generated server-side after the access check.
 
@@ -210,7 +211,7 @@ Defined in `prisma/schema.prisma`.
 | OfferItem | Links an offer to a course, with position. Unique per `(offerId, courseId)`. Every course must have at least one |
 | Course | Content: title, thumbnail, description, status. No price |
 | Module | Ordered section of a course |
-| Lesson | Ordered item with video provider and ID, Markdown, preview flag, drip delay |
+| Lesson | Ordered item with content type, video provider and ID or file, rich text, preview flag, drip delay |
 | Order | One payment attempt for an offer: amount paid, buyer name, email and phone, optional `userId`, Razorpay order and payment IDs |
 | Enrollment | Proof of access, unique per `(userId, courseId)`, with the order that granted it |
 | LessonProgress | Completed lessons per user |

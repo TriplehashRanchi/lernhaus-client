@@ -4,7 +4,7 @@ import { plainTextLength } from "@/lib/rich-text";
 export const COURSE_TITLE_MAX = 100;
 export const SECTION_TITLE_MAX = 100;
 export const LESSON_TITLE_MAX = 150;
-export const LESSON_TEXT_MAX = 50000;
+export const LESSON_TEXT_MAX = 100000;
 
 export const courseTitleSchema = z
   .string()

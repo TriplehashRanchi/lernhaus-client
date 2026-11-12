@@ -35,6 +35,9 @@ enum LessonType {
   VIDEO
   TEXT
   LINK
+  AUDIO
+  IMAGE
+  PDF
 }
 
 enum VideoProvider {
@@ -166,10 +169,15 @@ model Lesson {
   position      Int
   type          LessonType     @default(VIDEO)
   linkUrl       String? // for LINK lessons
+  // AUDIO, IMAGE and PDF lessons: a file in the private "course-files" bucket (served by signed URL).
+  filePath      String?
+  fileName      String?
+  fileSize      Int?
+  fileMime      String?
   videoProvider VideoProvider?
   videoRef      String? // Stream video uid, or YouTube/Vimeo id
   durationSec   Int?
-  contentMd     String?
+  contentHtml   String?        @db.Text // sanitized HTML from the rich-text editor
   isFreePreview Boolean        @default(false)
   // Drip: unlock N days after enrollment (null = immediately)
   dripAfterDays Int?
