@@ -121,7 +121,7 @@ export function CourseEditor({ course, modules, offers }) {
         </nav>
 
         <main className="min-w-0 flex-1 px-4 py-6 sm:px-8">
-          <div className={cn("mx-auto", tab === "curriculum" ? "max-w-none" : "max-w-4xl")}>
+          <div className={cn("mx-auto", tab === "curriculum" || tab === "drip" ? "max-w-none" : "max-w-4xl")}>
             {blockers.length > 0 && (
               <div role="alert" className="mb-6 rounded-xl border border-highlight/40 bg-highlight/10 p-4 text-sm">
                 <p className="font-medium">Before you can publish:</p>
@@ -140,7 +140,7 @@ export function CourseEditor({ course, modules, offers }) {
               <CourseInfo course={course} offers={offers} hydrated={hydrated} />
             </div>
             <div hidden={tab !== "drip"}>
-              <Drip courseId={course.id} modules={modules} hydrated={hydrated} />
+              <Drip courseId={course.id} dripType={course.dripType} modules={modules} hydrated={hydrated} />
             </div>
           </div>
         </main>

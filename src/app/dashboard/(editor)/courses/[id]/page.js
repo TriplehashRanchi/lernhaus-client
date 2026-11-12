@@ -41,11 +41,14 @@ export default async function EditCoursePage({ params }) {
         thumbnail: course.thumbnail,
         durationMin: course.durationMin,
         status: course.status,
+        dripType: course.dripType,
         offerIds: [...linked],
       }}
       modules={course.modules.map((m) => ({
         id: m.id,
         title: m.title,
+        dripAfterDays: m.dripAfterDays,
+        dripAt: m.dripAt ? m.dripAt.toISOString() : null,
         lessons: m.lessons.map((l) => ({
           id: l.id,
           title: l.title,
@@ -59,7 +62,6 @@ export default async function EditCoursePage({ params }) {
           fileSize: l.fileSize,
           fileMime: l.fileMime,
           isFreePreview: l.isFreePreview,
-          dripAfterDays: l.dripAfterDays,
         })),
       }))}
       offers={visibleOffers}

@@ -31,6 +31,14 @@ enum OfferStatus {
   ARCHIVED
 }
 
+// How a course releases its sections to a student after they buy (set per course).
+enum DripType {
+  NO_DRIP // everything is open straight away
+  ENROLMENT_DATE // Module.dripAfterDays days after the student's enrolment
+  SPECIFIC_DATE // Module.dripAt, the same moment for everyone
+  COMPLETION // a section opens when the previous section is completed
+}
+
 enum LessonType {
   VIDEO
   TEXT
@@ -137,6 +145,7 @@ model Course {
   thumbnail   String?
   promoVideo  String?
   durationMin Int? // optional total duration shown on course cards
+  dripType    DripType     @default(ENROLMENT_DATE)
   status      CourseStatus @default(DRAFT)
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
@@ -155,6 +164,9 @@ model Module {
   courseId String
   title    String
   position Int
+  // Used by the course's drip type: days after enrolment, or a fixed moment (stored in UTC).
+  dripAfterDays Int?
+  dripAt        DateTime?
 
   course  Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
   lessons Lesson[]
@@ -179,8 +191,6 @@ model Lesson {
   durationSec   Int?
   contentHtml   String?        @db.Text // sanitized HTML from the rich-text editor
   isFreePreview Boolean        @default(false)
-  // Drip: unlock N days after enrollment (null = immediately)
-  dripAfterDays Int?
 
   module   Module           @relation(fields: [moduleId], references: [id], onDelete: Cascade)
   progress LessonProgress[]

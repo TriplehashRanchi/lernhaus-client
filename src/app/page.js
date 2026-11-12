@@ -42,7 +42,7 @@ const showcase = [
     eyebrow: "Teach your way",
     title: "A course builder that stays out of your way",
     text: "Organise modules and lessons, add free previews, and schedule lessons to unlock over time. Reorder with a drag.",
-    points: ["Video, text and free previews", "Drip lessons by days since joining", "Publish and unpublish anytime"],
+    points: ["Video, text and free previews", "Drip content by days, date or progress", "Publish and unpublish anytime"],
     visual: <PlayerMockup />,
   },
   {

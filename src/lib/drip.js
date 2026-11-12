@@ -1,0 +1,61 @@
+// How a course releases its sections to a student after they buy.
+// The student player (M6) applies these rules; this file only describes and validates them.
+
+export const DRIP_TYPES = [
+  {
+    value: "ENROLMENT_DATE",
+    label: "Student enrolment date",
+    help: "Each section unlocks a set number of days after the student joins. Everyone has their own schedule.",
+  },
+  {
+    value: "SPECIFIC_DATE",
+    label: "On a specific date",
+    help: "Each section unlocks at a fixed date and time (IST) for every student.",
+  },
+  {
+    value: "COMPLETION",
+    label: "By completion",
+    help: "A section unlocks when the student has completed every chapter of the previous section.",
+  },
+  {
+    value: "NO_DRIP",
+    label: "No drip",
+    help: "Everything is available as soon as the student joins.",
+  },
+];
+
+export const isDripType = (value) => DRIP_TYPES.some((t) => t.value === value);
+
+// Dates are entered and shown in Indian Standard Time and stored in UTC.
+const IST_OFFSET = "+05:30";
+
+// Date -> "YYYY-MM-DDTHH:mm" in IST, the format a datetime-local input uses.
+export function toIstInput(date) {
+  if (!date) return "";
+  const d = new Date(date);
+  if (Number.isNaN(d.getTime())) return "";
+  return d
+    .toLocaleString("sv-SE", { timeZone: "Asia/Kolkata", hour12: false })
+    .slice(0, 16)
+    .replace(" ", "T");
+}
+
+// "YYYY-MM-DDTHH:mm" (IST) -> { value: Date | null } or { error }. Empty means "no date".
+export function fromIstInput(input) {
+  const raw = String(input ?? "").trim();
+  if (raw === "") return { value: null };
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(raw)) return { error: "Enter a valid date and time" };
+  const d = new Date(`${raw}:00${IST_OFFSET}`);
+  if (Number.isNaN(d.getTime())) return { error: "Enter a valid date and time" };
+  const year = d.getUTCFullYear();
+  if (year < 2020 || year > 2100) return { error: "Choose a date between 2020 and 2100" };
+  return { value: d };
+}
+
+// "" -> { value: null }; "0".."365" -> { value: n }; anything else -> { error }.
+export function parseDripDays(input) {
+  const raw = String(input ?? "").trim();
+  if (raw === "") return { value: null };
+  if (!/^\d{1,3}$/.test(raw) || parseInt(raw, 10) > 365) return { error: "Use a whole number from 0 to 365" };
+  return { value: parseInt(raw, 10) };
+}

@@ -10,6 +10,7 @@ import { readImage, uploadPublicImage } from "@/lib/storage";
 import { isRichEmpty, sanitizeRichText } from "@/lib/rich-text";
 import { parseVideoUrl, parseWebUrl } from "@/lib/video";
 import { LESSON_FILE_BUCKET, checkLessonFile, isFileKind, safeFileName } from "@/lib/lesson-files";
+import { fromIstInput, isDripType, parseDripDays } from "@/lib/drip";
 import {
   courseBlockers,
   courseTitleSchema,
@@ -395,31 +396,35 @@ export async function moveLesson(lessonId, delta) {
   return { ok: true };
 }
 
-// Drip tab: entries are [{ lessonId, days }] where days is "" (immediately) or 0-365.
-export async function saveDrip(courseId, entries) {
+// Drip tab: the course's drip type plus one entry per section.
+//   sections: [{ moduleId, days, at }]  (days: "" or 0-365; at: "YYYY-MM-DDTHH:mm" in IST)
+// Only the field that the chosen type uses is updated, so switching type does not lose the others.
+export async function saveDrip(courseId, { dripType, sections } = {}) {
   const { creator } = await requireCreator(PATH);
   const course = await ownCourse(creator.id, courseId, {
-    select: { id: true, modules: { select: { lessons: { select: { id: true } } } } },
+    select: { id: true, modules: { select: { id: true } } },
   });
   if (!course) return { error: "This course no longer exists." };
-  const valid = new Set(course.modules.flatMap((m) => m.lessons.map((l) => l.id)));
-  const updates = [];
+  if (!isDripType(dripType)) return { error: "Choose how the content should unlock." };
+
+  const valid = new Set(course.modules.map((m) => m.id));
+  const updates = [db.course.update({ where: { id: courseId }, data: { dripType } })];
   const fieldErrors = {};
-  for (const e of Array.isArray(entries) ? entries : []) {
-    if (!valid.has(e?.lessonId)) continue;
-    const raw = String(e.days ?? "").trim();
-    let days = null;
-    if (raw !== "") {
-      if (!/^\d{1,3}$/.test(raw) || parseInt(raw, 10) > 365) {
-        fieldErrors[e.lessonId] = "Use a whole number from 0 to 365";
-        continue;
-      }
-      days = parseInt(raw, 10);
+  for (const entry of Array.isArray(sections) ? sections : []) {
+    if (!valid.has(entry?.moduleId)) continue;
+    if (dripType === "ENROLMENT_DATE") {
+      const days = parseDripDays(entry.days);
+      if (days.error) fieldErrors[entry.moduleId] = days.error;
+      else updates.push(db.module.update({ where: { id: entry.moduleId }, data: { dripAfterDays: days.value } }));
+    } else if (dripType === "SPECIFIC_DATE") {
+      const at = fromIstInput(entry.at);
+      if (at.error) fieldErrors[entry.moduleId] = at.error;
+      else updates.push(db.module.update({ where: { id: entry.moduleId }, data: { dripAt: at.value } }));
     }
-    updates.push(db.lesson.update({ where: { id: e.lessonId }, data: { dripAfterDays: days } }));
   }
-  if (Object.keys(fieldErrors).length) return { error: "Please fix the highlighted lessons.", fieldErrors };
+  if (Object.keys(fieldErrors).length) return { error: "Please fix the highlighted sections.", fieldErrors };
   await db.$transaction(updates);
+  revalidatePath(PATH);
   return { ok: true };
 }
 

@@ -102,7 +102,12 @@ An offer is what a buyer purchases. It owns the price, the sales page and the ch
 **Course editor** (`/dashboard/courses/[id]`): a full-page editor. The top bar has a back arrow, the course title, "Preview changes" and "Publish" (or "Unpublish"). A left menu has three tabs:
 - **Curriculum:** Sections, each with Lessons. Buttons: "Add new section", "Add lesson", rename, delete, and up and down arrows to reorder (drag-and-drop later). Each lesson has a "Free preview" toggle ("make this lesson free for people who have not bought"). "+ Content" opens a type picker. MVP types: **Video** (YouTube or Vimeo link now, Cloudflare Stream upload in M4), **Audio** (MP3, M4A, AAC, WAV, OGG up to 50 MB), **Image** (JPG, PNG, WebP up to 10 MB), **PDF** (up to 25 MB), **Text** (rich-text editor: Normal and headings, bold, italic, bulleted and numbered lists, links, emoji and inline images up to 2 MB) and **Link**. Every type can also carry optional rich-text notes. Later: quiz, assignment, and extra files as resources. New courses start with an Introduction section and one chapter.
 - **Information:** title, linked offers (required, at least one, add or remove), description (rich-text editor, sanitized on the server), optional total duration (hours and minutes), cover image (recommended 750x422, jpg, png or webp, 2 MB, stored in Supabase Storage).
-- **Drip:** a list of lessons with an optional "unlock N days after enrollment" value. Enforced in the player in M6.
+- **Drip schedule:** a course-level **drip type** chosen with four radio cards, then one row per section (like TagMango). Saved with one Save button and enforced in the player in M6.
+  - **Student enrolment date:** each section has "will be unlocked [N] days after enrolment" (0 to 365; blank means straight away). Each student has their own clock.
+  - **On a specific date:** each section has a date and time in IST, the same for every student. A late joiner finds earlier sections already open.
+  - **By completion:** a section unlocks when the student has completed every chapter of the previous section. Chapters inside a section stay open.
+  - **No drip:** everything is open as soon as the student joins.
+  - Drip applies only after purchase. Locked sections show a lock and, where there is a date, when they unlock. Free-preview chapters stay open to everyone.
 
 Rules:
 - Publishing a course needs a title, a description, at least one lesson and at least one linked offer.
@@ -112,7 +117,7 @@ Rules:
 Data fields:
 - Course fields: title, description, cover image, optional duration in minutes, promo video (optional), slug, status. Price is not set on the course; it is set on the offer.
 - Structure: Course → Modules (shown in the UI as Sections) → Lessons, with reordering (position field).
-- Lesson fields: title, content type, video, text content (sanitized HTML from the rich-text editor), link, file (audio, image or PDF), free-preview flag, optional drip delay (unlock N days after enrollment), duration.
+- Lesson fields: title, content type, video, text content (sanitized HTML from the rich-text editor), link, file (audio, image or PDF), free-preview flag, duration. Drip is set per section, not per chapter.
 - Lesson files live in a **private** Supabase Storage bucket (`course-files`, 50 MB limit, allow-listed types, folder per creator). Creators upload straight from the browser with a signed upload URL after the server checks the file type and size. The server then verifies the stored object (size and type from Storage) before attaching it. Students never read the bucket directly: after the enrollment check the server hands out short-lived signed URLs (M6). Deleting a lesson, section or course removes its files.
 - Video sources (pluggable):
   - **Cloudflare Stream**: direct upload from the browser (direct creator upload URL). Signed playback.
@@ -150,7 +155,7 @@ Rules:
 ### 4.7 Student learning area
 - `/learn`: "My courses" with progress bars.
 - `/learn/[courseId]`: lesson list, video player, lesson text, "Mark complete", next/previous, progress saved per lesson.
-- Access check on every request: an Enrollment must exist (or the lesson is a free preview). Drip lessons show "unlocks in N days".
+- Access check on every request: an Enrollment must exist (or the lesson is a free preview). Locked sections show when they unlock (or what to complete first).
 - Video playback uses short-lived signed tokens generated server-side after the access check.
 
 ### 4.8 Creator dashboard
@@ -210,8 +215,8 @@ Defined in `prisma/schema.prisma`.
 | Offer | Sellable product: title, cover, description, type, price and optional discounted price in paise, slug, success message, status |
 | OfferItem | Links an offer to a course, with position. Unique per `(offerId, courseId)`. Every course must have at least one |
 | Course | Content: title, thumbnail, description, status. No price |
-| Module | Ordered section of a course |
-| Lesson | Ordered item with content type, video provider and ID or file, rich text, preview flag, drip delay |
+| Module | Ordered section of a course, with its drip rule (`dripAfterDays` or `dripAt`). `Course.dripType` chooses which one applies |
+| Lesson | Ordered item with content type, video provider and ID or file, rich text, preview flag |
 | Order | One payment attempt for an offer: amount paid, buyer name, email and phone, optional `userId`, Razorpay order and payment IDs |
 | Enrollment | Proof of access, unique per `(userId, courseId)`, with the order that granted it |
 | LessonProgress | Completed lessons per user |
