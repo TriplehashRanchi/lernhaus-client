@@ -1,55 +1,50 @@
 import { Suspense } from "react";
-import Link from "next/link";
-import { ExternalLink } from "lucide-react";
+import { Search } from "lucide-react";
 import { requireCreator } from "@/lib/auth";
 import { DashboardNav } from "@/components/dashboard/nav";
-import { Button } from "@/components/ui/button";
+import { DashboardTopbar } from "@/components/dashboard/topbar";
 import { Skeleton } from "@/components/ui/skeleton";
 
 async function Shell({ children }) {
-  const { creator } = await requireCreator("/dashboard");
+  const { user, creator } = await requireCreator("/dashboard");
   return (
-    <div className="flex min-h-screen flex-col md:flex-row">
-      <aside className="border-b border-border bg-surface px-3 py-3 md:w-60 md:shrink-0 md:border-b-0 md:border-r md:px-4 md:py-6">
-        <div className="flex items-center justify-between md:block">
-          <Link href="/" className="px-3 text-lg font-semibold tracking-tight text-brand-700">
-            Creator Platform
-          </Link>
-          <form action="/auth/signout" method="post" className="md:hidden">
-            <Button type="submit" variant="ghost" size="sm">Sign out</Button>
+    <div className="flex min-h-screen flex-col bg-surface">
+      <DashboardTopbar
+        name={creator.displayName || user.name || user.email}
+        email={user.email}
+        avatarUrl={creator.avatarUrl}
+        slug={creator.slug}
+      />
+      <div className="flex flex-1 flex-col md:flex-row">
+        <aside className="border-b border-border bg-background px-3 py-3 md:w-64 md:shrink-0 md:border-b-0 md:border-r md:px-4 md:py-5">
+          <form action="/dashboard/courses" role="search" className="relative mb-3 hidden md:block">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+            <input
+              type="search"
+              name="q"
+              placeholder="Search courses…"
+              aria-label="Search courses"
+              className="h-10 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-sm outline-none focus:border-ring focus:ring-3 focus:ring-ring/50"
+            />
           </form>
-        </div>
-        <div className="mt-3 md:mt-8">
           <DashboardNav />
-        </div>
-        <div className="mt-6 hidden space-y-2 border-t border-border pt-4 md:block">
-          <Link
-            href={`/c/${creator.slug}`}
-            target="_blank"
-            className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
-          >
-            <ExternalLink className="h-4 w-4" aria-hidden />
-            View my page
-          </Link>
-          <form action="/auth/signout" method="post">
-            <Button type="submit" variant="ghost" className="w-full justify-start px-3">
-              Sign out
-            </Button>
-          </form>
-        </div>
-      </aside>
-      <main className="flex-1 px-4 py-6 sm:px-8 sm:py-8">{children}</main>
+        </aside>
+        <main className="min-w-0 flex-1 px-4 py-6 sm:px-8 sm:py-8">{children}</main>
+      </div>
     </div>
   );
 }
 
 function ShellFallback() {
   return (
-    <div className="flex min-h-screen flex-col md:flex-row">
-      <div className="h-16 border-b border-border bg-surface md:h-auto md:w-60 md:border-r" />
-      <div className="flex-1 space-y-4 p-8">
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-32 w-full" />
+    <div className="flex min-h-screen flex-col bg-surface">
+      <div className="h-16 border-b border-border bg-background" />
+      <div className="flex flex-1 flex-col md:flex-row">
+        <div className="hidden w-64 border-r border-border bg-background md:block" />
+        <div className="flex-1 space-y-4 p-8">
+          <Skeleton className="h-8 w-64" />
+          <Skeleton className="h-40 w-full" />
+        </div>
       </div>
     </div>
   );

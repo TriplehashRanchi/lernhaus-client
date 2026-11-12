@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, LayoutDashboard, Receipt, Settings, Users } from "lucide-react";
+import { BookOpen, Receipt, Rocket, Settings, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const items = [
-  { href: "/dashboard", label: "Overview", icon: LayoutDashboard, exact: true },
+  { href: "/dashboard", label: "Get started", icon: Rocket, exact: true },
   { href: "/dashboard/courses", label: "Courses", icon: BookOpen },
   { href: "/dashboard/students", label: "Students", icon: Users },
   { href: "/dashboard/orders", label: "Orders", icon: Receipt },
@@ -25,13 +25,13 @@ export function DashboardNav() {
             href={href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition",
+              "flex shrink-0 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition",
               active
                 ? "bg-brand-50 text-brand-700"
                 : "text-muted-foreground hover:bg-muted hover:text-foreground"
             )}
           >
-            <Icon className="h-4 w-4" aria-hidden />
+            <Icon className={cn("h-5 w-5", active && "text-brand-600")} aria-hidden />
             {label}
           </Link>
         );

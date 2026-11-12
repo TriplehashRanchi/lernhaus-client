@@ -19,10 +19,15 @@ export const metadata = { title: "Courses" };
 
 const statusVariant = { DRAFT: "secondary", PUBLISHED: "default", ARCHIVED: "outline" };
 
-export default async function CoursesPage() {
+export default async function CoursesPage({ searchParams }) {
   const { creator } = await requireCreator("/dashboard/courses");
+  const sp = await searchParams;
+  const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 100) : "";
   const courses = await db.course.findMany({
-    where: { creatorId: creator.id },
+    where: {
+      creatorId: creator.id,
+      ...(q ? { title: { contains: q, mode: "insensitive" } } : {}),
+    },
     orderBy: { createdAt: "desc" },
     include: { _count: { select: { enrollments: true, modules: true } } },
   });
@@ -41,7 +46,18 @@ export default async function CoursesPage() {
       </div>
 
       <div className="mt-6">
-        {courses.length === 0 ? (
+        {courses.length === 0 && q ? (
+          <EmptyState
+            icon={BookOpen}
+            title="No courses match your search"
+            description={`Nothing found for "${q}".`}
+            action={
+              <Link href="/dashboard/courses" className={buttonVariants({ variant: "outline" })}>
+                Clear search
+              </Link>
+            }
+          />
+        ) : courses.length === 0 ? (
           <EmptyState
             icon={BookOpen}
             title="Create your first course"
