@@ -2,7 +2,8 @@
 
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { Eye, EyeOff, Loader2, Mail } from "lucide-react";
+import { Eye, EyeOff, Mail } from "lucide-react";
+import { Spinner } from "@/components/ui/spinner";
 import { createClient } from "@/lib/supabase/client";
 import { IndiaFlag } from "@/components/icons/india-flag";
 import { completeSignIn } from "./actions";
@@ -71,6 +72,8 @@ export default function LoginForm({ next, mode }) {
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState("");
   const [busy, setBusy] = useState(false);
+  // True once sign-in succeeded and the browser is about to load the next page.
+  const [redirecting, setRedirecting] = useState(false);
   // false on the server and during hydration, true once React has attached to the page.
   // Stops a click before hydration from falling back to a native form submit.
   const hydrated = useSyncExternalStore(() => () => {}, () => true, () => false);
@@ -112,6 +115,7 @@ export default function LoginForm({ next, mode }) {
     }
     // Full page load, not a client-side navigation: the session cookies just changed,
     // so the next page must be rendered fresh by the server, never from the router cache.
+    setRedirecting(true);
     window.location.assign(res.next);
   }
 
@@ -358,7 +362,7 @@ export default function LoginForm({ next, mode }) {
         </Field>
 
         <button type="submit" disabled={busy || !hydrated} className={primaryBtn}>
-          {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+          {busy && <Spinner size={18} label="" className="text-white" />}
           {busy ? c.busy : c.submit}
         </button>
 
@@ -368,6 +372,15 @@ export default function LoginForm({ next, mode }) {
           </p>
         )}
       </form>
+
+      {redirecting && (
+        <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-5 bg-white/90 backdrop-blur-sm">
+          <Spinner size={72} label="Redirecting" />
+          <p className="text-sm font-medium text-slate-700">
+            {mode === "signup" ? "Creating your account…" : "Signing you in…"}
+          </p>
+        </div>
+      )}
 
       <p className="mt-8 text-sm text-muted-foreground">
         {c.swap.text}{" "}

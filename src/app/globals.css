@@ -144,3 +144,31 @@
 
 .rich-text img { display: block; max-width: 100%; height: auto; border-radius: 0.5rem; }
 .rich-text img.ProseMirror-selectednode { outline: 2px solid var(--color-brand-600); }
+
+/* Dotted loading ring: ten dots placed around a circle that fade in turn. */
+.spinner-dots {
+  position: relative;
+  display: inline-block;
+  width: var(--s, 40px);
+  height: var(--s, 40px);
+}
+.spinner-dots > i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--d, 5px);
+  height: var(--d, 5px);
+  margin: calc(var(--d, 5px) / -2) 0 0 calc(var(--d, 5px) / -2);
+  border-radius: 9999px;
+  background: currentColor;
+  transform: rotate(calc(var(--i) * 36deg)) translateY(calc(var(--s, 40px) / -2 + var(--d, 5px) / 2));
+  animation: spinner-dot 1s linear infinite;
+  animation-delay: calc(var(--i) * 0.1s - 1s);
+}
+@keyframes spinner-dot {
+  0% { opacity: 1; scale: 1; }
+  100% { opacity: 0.18; scale: 0.55; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner-dots > i { animation-duration: 2.4s; }
+}

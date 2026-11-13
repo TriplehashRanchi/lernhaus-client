@@ -5,7 +5,7 @@ import { requireCreator } from "@/lib/auth";
 import { DashboardNav } from "@/components/dashboard/nav";
 import { DashboardTopbar } from "@/components/dashboard/topbar";
 import { AuthProvider } from "@/components/auth-provider";
-import { Skeleton } from "@/components/ui/skeleton";
+import { FullPageSpinner } from "@/components/ui/spinner";
 
 async function Shell({ children }) {
   // Session checks use the current time, so render at request time, never prerender.
@@ -45,18 +45,7 @@ async function Shell({ children }) {
 }
 
 function ShellFallback() {
-  return (
-    <div className="flex min-h-screen flex-col bg-surface">
-      <div className="h-16 border-b border-border bg-background" />
-      <div className="flex flex-1 flex-col md:flex-row">
-        <div className="hidden w-64 border-r border-border bg-background md:block" />
-        <div className="flex-1 space-y-4 p-8">
-          <Skeleton className="h-8 w-64" />
-          <Skeleton className="h-40 w-full" />
-        </div>
-      </div>
-    </div>
-  );
+  return <FullPageSpinner />;
 }
 
 export default function DashboardLayout({ children }) {
