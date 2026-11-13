@@ -75,7 +75,7 @@ export function DashboardTopbar() {
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background">
       <div className="flex h-[72px] items-stretch justify-between gap-4 px-4 sm:px-6">
-        <Link href="/" className="flex items-center text-xl font-semibold tracking-tight text-brand-700">
+        <Link href="/dashboard" className="flex items-center text-xl font-semibold tracking-tight text-brand-700">
           Creator Platform
         </Link>
 
