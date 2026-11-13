@@ -292,7 +292,6 @@ export default async function OffersPage({ searchParams }) {
                       >
                         {o.title}
                       </Link>
-                      <p className="mt-1 break-all text-sm text-muted-foreground">offer id: {o.id}</p>
                     </td>
                     <td className="px-4 py-5 align-middle">
                       <p className="text-lg font-semibold">{o.type === "FREE" ? "Free" : formatInr(o.priceInr)}</p>
