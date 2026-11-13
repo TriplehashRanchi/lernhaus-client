@@ -26,13 +26,13 @@ export function DashboardNav() {
             href={href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex shrink-0 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition",
+              "flex shrink-0 items-center gap-4 rounded-xl px-4 py-3 text-base font-medium transition md:text-[17px]",
               active
-                ? "bg-brand-50 text-brand-700"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                ? "bg-brand-50 font-semibold text-slate-900"
+                : "text-slate-600 hover:bg-muted hover:text-slate-900"
             )}
           >
-            <Icon className={cn("h-5 w-5", active && "text-brand-600")} aria-hidden />
+            <Icon className={cn("h-6 w-6 shrink-0", active ? "text-brand-600" : "text-slate-700")} aria-hidden />
             {label}
           </Link>
         );
