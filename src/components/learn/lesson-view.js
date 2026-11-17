@@ -82,15 +82,15 @@ export async function LessonMedia({ lesson }) {
   if (lesson.type === "IMAGE") {
     return url ? (
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={url} alt={lesson.title} className="max-h-[75vh] w-full rounded-lg border border-slate-200 object-contain" />
+      <img src={url} alt={lesson.title} className="max-h-[75vh] w-full rounded-lg border border-slate-200 object-contain lg:max-h-full lg:w-auto lg:max-w-full" />
     ) : (
       <Notice>This image is not available.</Notice>
     );
   }
   if (lesson.type === "PDF") {
     return url ? (
-      <div className="space-y-3">
-        <iframe title={lesson.title} src={url} className="h-[75vh] w-full rounded-lg border border-slate-200 bg-white" />
+      <div className="flex w-full flex-col gap-3 lg:h-full">
+        <iframe title={lesson.title} src={url} className="h-[75vh] w-full rounded-lg border border-slate-200 bg-white lg:h-auto lg:min-h-0 lg:flex-1" />
         <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-sm font-medium text-brand-700 hover:underline">
           <FileText className="h-4 w-4" aria-hidden /> Open in a new tab{lesson.fileSize ? ` (${formatBytes(lesson.fileSize)})` : ""}
         </a>
