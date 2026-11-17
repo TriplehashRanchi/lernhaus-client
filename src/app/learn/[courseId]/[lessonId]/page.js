@@ -121,13 +121,15 @@ async function Player({ params }) {
         aria-label="Course contents"
         className="border-t border-slate-200 bg-white lg:sticky lg:top-[72px] lg:h-[calc(100vh-72px)] lg:w-[24rem] lg:shrink-0 lg:overflow-y-auto lg:border-l lg:border-t-0"
       >
-        <div className="px-5 py-5">
+        <div className="px-5 pb-4 pt-5">
           <h2 className="text-base font-semibold text-slate-900">Course content</h2>
           <div className="mt-3">
             <ProgressBar done={data.doneCount} total={data.total} />
           </div>
         </div>
-        <Curriculum courseId={course.id} sections={sections} currentId={entry.id} compact flush />
+        <div className="px-4 pb-8">
+          <Curriculum courseId={course.id} sections={sections} currentId={entry.id} compact />
+        </div>
       </aside>
     </div>
   );
