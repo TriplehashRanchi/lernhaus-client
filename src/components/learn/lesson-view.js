@@ -12,11 +12,11 @@ async function signedFileUrl(path) {
 }
 
 function Notice({ children }) {
-  return <p className="rounded-xl bg-muted px-4 py-6 text-center text-sm text-muted-foreground">{children}</p>;
+  return <p className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-10 text-center text-sm text-slate-500">{children}</p>;
 }
 
 function Video({ lesson }) {
-  const frame = "aspect-video w-full overflow-hidden rounded-2xl bg-black shadow-xl ring-1 ring-black/10";
+  const frame = "aspect-video w-full overflow-hidden rounded-lg bg-black";
   if (lesson.videoProvider === "YOUTUBE" && lesson.videoRef) {
     return (
       <div className={frame}>
@@ -62,7 +62,7 @@ export async function LessonView({ lesson }) {
         href={lesson.linkUrl}
         target="_blank"
         rel="noopener noreferrer nofollow"
-        className="inline-flex h-11 items-center gap-2 rounded-lg bg-brand-600 px-5 text-sm font-semibold text-white hover:bg-brand-700"
+        className="inline-flex h-10 items-center gap-2 rounded-lg bg-brand-600 px-5 text-sm font-semibold text-white hover:bg-brand-700"
       >
         <ExternalLink className="h-4 w-4" aria-hidden /> Open link
       </a>
@@ -74,14 +74,14 @@ export async function LessonView({ lesson }) {
   } else if (lesson.type === "IMAGE") {
     body = url ? (
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={url} alt={lesson.title} className="max-h-[75vh] w-full rounded-xl border border-border object-contain" />
+      <img src={url} alt={lesson.title} className="max-h-[75vh] w-full rounded-lg border border-slate-200 object-contain" />
     ) : (
       <Notice>This image is not available.</Notice>
     );
   } else if (lesson.type === "PDF") {
     body = url ? (
       <div className="space-y-3">
-        <iframe title={lesson.title} src={url} className="h-[75vh] w-full rounded-xl border border-border bg-white" />
+        <iframe title={lesson.title} src={url} className="h-[75vh] w-full rounded-lg border border-slate-200 bg-white" />
         <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-sm font-medium text-brand-700 hover:underline">
           <FileText className="h-4 w-4" aria-hidden /> Open in a new tab{lesson.fileSize ? ` (${formatBytes(lesson.fileSize)})` : ""}
         </a>

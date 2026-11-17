@@ -42,8 +42,8 @@ export function CompleteButton({ courseId, lessonId, initialDone }) {
         aria-pressed={done}
         className={
           done
-            ? "inline-flex h-11 items-center gap-2 rounded-lg border border-green-600 bg-green-50 px-5 text-sm font-semibold text-green-700 hover:bg-green-100 disabled:opacity-60"
-            : "inline-flex h-11 items-center gap-2 rounded-lg bg-brand-600 px-5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
+            ? "inline-flex h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-green-700 hover:bg-slate-50 disabled:opacity-60"
+            : "inline-flex h-10 items-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
         }
       >
         {pending ? <Spinner className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" aria-hidden />}
