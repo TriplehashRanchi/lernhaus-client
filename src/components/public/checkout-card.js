@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore, useTransition } from "react";
-import { startCheckout } from "@/app/c/actions";
+import { confirmPayment, startCheckout } from "@/app/c/actions";
 import { CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
@@ -13,6 +13,18 @@ import { cn } from "@/lib/utils";
 
 const inputBase =
   "w-full rounded-lg border border-border bg-background px-3.5 py-3 text-base outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-100 aria-invalid:border-red-500";
+
+// Razorpay's payment window is loaded from Razorpay only when a buyer is about to pay.
+function loadRazorpay() {
+  return new Promise((resolve, reject) => {
+    if (window.Razorpay) return resolve();
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error("Could not load the payment window. Check your connection and try again."));
+    document.body.appendChild(script);
+  });
+}
 
 // After a successful checkout: what happened, and what to do next.
 function SuccessPanel({ result }) {
@@ -126,9 +138,68 @@ export function CheckoutCard({ offerId, title, type, priceInr, compareAtPriceInr
   const [notice, setNotice] = useState("");
   const [result, setResult] = useState(null);
   const [pending, startTransition] = useTransition();
+  // idle | paying (Razorpay window open) | confirming (checking the payment with our server)
+  const [phase, setPhase] = useState("idle");
+  const [unconfirmed, setUnconfirmed] = useState(null);
   const free = type === "FREE";
   const showCompare = !free && compareAtPriceInr != null && compareAtPriceInr > priceInr;
   const phoneDigits = viewer?.phone ? viewer.phone.replace(/^\+91/, "") : "";
+
+  async function confirm(response, email) {
+    setPhase("confirming");
+    setNotice("");
+    try {
+      const out = await confirmPayment(response);
+      if (out?.ok) {
+        setUnconfirmed(null);
+        setResult({ ...out, email });
+      } else {
+        // Money may have been taken, so keep what we need to try again. Never ask them to pay twice.
+        setUnconfirmed({ response, email });
+        setNotice(out?.error ?? "We could not confirm your payment yet.");
+      }
+    } catch {
+      setUnconfirmed({ response, email });
+      setNotice("We could not reach the server to confirm your payment. Please do not pay again. Try confirming again in a moment.");
+    } finally {
+      setPhase("idle");
+    }
+  }
+
+  async function pay(payment, email) {
+    try {
+      await loadRazorpay();
+    } catch (err) {
+      setNotice(err.message);
+      return;
+    }
+    setPhase("paying");
+    const checkout = new window.Razorpay({
+      key: payment.keyId,
+      amount: payment.amount,
+      currency: payment.currency,
+      name: payment.name,
+      description: payment.description,
+      order_id: payment.orderId,
+      prefill: payment.prefill,
+      theme: { color: "#4f46e5" },
+      handler: (r) =>
+        confirm(
+          { razorpayOrderId: r.razorpay_order_id, razorpayPaymentId: r.razorpay_payment_id, razorpaySignature: r.razorpay_signature },
+          email
+        ),
+      modal: {
+        ondismiss: () => {
+          setPhase((p) => (p === "paying" ? "idle" : p));
+          setNotice((n) => n || "The payment window was closed before the payment finished. You can try again.");
+        },
+      },
+    });
+    checkout.on("payment.failed", (resp) => {
+      setNotice(resp?.error?.description ? `Payment failed: ${resp.error.description}` : "The payment failed. Please try again.");
+    });
+    checkout.open();
+  }
 
   function submit(e) {
     e.preventDefault();
@@ -153,7 +224,8 @@ export function CheckoutCard({ offerId, title, type, priceInr, compareAtPriceInr
       try {
         const res = await startCheckout(offerId, values);
         if (res?.fieldErrors) setErrors(res.fieldErrors);
-        if (res?.ok) setResult({ ...res, email: checks.email.data });
+        if (res?.payment) await pay(res.payment, checks.email.data);
+        else if (res?.ok) setResult({ ...res, email: checks.email.data });
         else if (res?.error) setNotice(res.error);
       } catch {
         setNotice("Network problem. Please try again.");
@@ -266,6 +338,15 @@ export function CheckoutCard({ offerId, title, type, priceInr, compareAtPriceInr
             {disabledReason}
           </p>
         )}
+        {unconfirmed && phase === "idle" && (
+          <button
+            type="button"
+            onClick={() => confirm(unconfirmed.response, unconfirmed.email)}
+            className="h-11 w-full rounded-lg border border-border bg-background text-sm font-semibold hover:bg-muted"
+          >
+            Try confirming my payment again
+          </button>
+        )}
         {notice && (
           <p role="alert" className="rounded-lg bg-sky-50 px-3 py-2 text-sm text-slate-800">
             {notice}
@@ -274,11 +355,19 @@ export function CheckoutCard({ offerId, title, type, priceInr, compareAtPriceInr
 
         <button
           type="submit"
-          disabled={pending || !hydrated || Boolean(disabledReason)}
+          disabled={pending || phase !== "idle" || !hydrated || Boolean(disabledReason)}
           className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 text-base font-semibold text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {pending && <Spinner size={18} label="" className="text-white" />}
-          {free ? "Get access" : `Proceed to pay ${formatInr(priceInr)}`}
+          {(pending || phase !== "idle") && <Spinner size={18} label="" className="text-white" />}
+          {phase === "confirming"
+            ? "Confirming your payment…"
+            : phase === "paying"
+              ? "Complete the payment…"
+              : pending
+                ? "Please wait…"
+                : free
+                  ? "Get access"
+                  : `Proceed to pay ${formatInr(priceInr)}`}
         </button>
         <p className="text-center text-xs text-muted-foreground">
           By continuing you agree to the Terms and the Privacy Policy.

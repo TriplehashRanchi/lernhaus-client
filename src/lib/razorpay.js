@@ -35,3 +35,34 @@ export async function verifyRazorpayKeys(keyId, keySecret) {
     return { ok: false, error: "Could not reach Razorpay right now. Please try again in a moment." };
   }
 }
+
+// ---------------------------------------------------------------- signatures
+
+import { createHmac, timingSafeEqual } from "node:crypto";
+
+function safeEqualHex(expected, given) {
+  const a = Buffer.from(String(expected), "utf8");
+  const b = Buffer.from(String(given ?? ""), "utf8");
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+// What the browser hands back after a payment: HMAC-SHA256 of "order_id|payment_id" with the
+// creator's Key Secret. A valid signature proves Razorpay confirmed that payment.
+export function verifyPaymentSignature({ orderId, paymentId, signature, keySecret }) {
+  const expected = createHmac("sha256", keySecret).update(`${orderId}|${paymentId}`).digest("hex");
+  return safeEqualHex(expected, signature);
+}
+
+// Webhook calls are signed with the webhook secret over the raw request body.
+export function verifyWebhookSignature(rawBody, signature, webhookSecret) {
+  const expected = createHmac("sha256", webhookSecret).update(rawBody).digest("hex");
+  return safeEqualHex(expected, signature);
+}
+
+// Creates the Razorpay order for a checkout, on the creator's own account. The amount always
+// comes from our database, never from the browser.
+export async function createRazorpayOrder(creator, { amountInr, receipt, notes }) {
+  const client = clientForCreator(creator);
+  if (!client) throw new Error("Razorpay is not connected for this creator");
+  return client.orders.create({ amount: amountInr, currency: "INR", receipt, payment_capture: 1, notes });
+}

@@ -1,21 +1,46 @@
 "use server";
 
 import { db } from "@/lib/db";
+import { decrypt } from "@/lib/crypto";
 import { createClient } from "@/lib/supabase/server";
-import { grantOffer, resolveBuyerAccount, signInBuyer } from "@/lib/fulfil";
+import { canAutoSignInGuest, completePaidOrder, grantOffer, resolveBuyerAccount, signInBuyer } from "@/lib/fulfil";
+import { createRazorpayOrder, verifyPaymentSignature } from "@/lib/razorpay";
 import { emailSchema, nameSchema, phoneSchema } from "@/lib/validation";
 
-const MAX_CHECKOUTS_PER_EMAIL_PER_HOUR = 5;
+const MAX_CHECKOUTS_PER_EMAIL_PER_HOUR = 10;
 
-// Checkout. Free offers are finished here: the buyer's account is found or created, they are
-// enrolled in every published course of the offer, and the browser is signed in when it is
-// safe to do so. Paid offers (Razorpay) are the next step of M5.
-//
-// Result: { error, fieldErrors? } or { ok: true, mode, already, message, offerTitle } where
+const offerInclude = { items: { include: { course: { select: { status: true } } } }, creator: true };
+
+// What the page shows once the buyer has access, and whether this browser can be signed in.
 //   mode "new-account"    -> a new account was just created and this browser is signed in
 //   mode "signed-in"      -> the buyer was already signed in as this account
 //   mode "login-required" -> the email already has an account (or someone else is signed in
 //                            here). Access was added to that account; they must log in.
+async function finish({ user, created, offer, already, viewerId, proven }) {
+  let mode = "login-required";
+  if (viewerId === user.id) mode = "signed-in";
+  else if (!viewerId) {
+    // Free checkout: only a brand-new account. Paid checkout: the browser also proved the
+    // payment with a valid signature, so a fresh guest account made moments ago is fine too.
+    const allowed = created || (proven && (await canAutoSignInGuest(user.id)));
+    if (allowed && (await signInBuyer(user.email))) mode = "new-account";
+  }
+  return { ok: true, mode, already: Boolean(already), message: offer.successMessage ?? "", offerTitle: offer.title };
+}
+
+async function viewerId() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  return user?.id ?? null;
+}
+
+// Checkout.
+//  - Free offers finish here: account found or created, enrolled, signed in when safe.
+//  - Paid offers create a Razorpay order on the creator's own account and return what the
+//    browser needs to open the payment window. Nothing is granted until the payment is
+//    confirmed (confirmPayment below, or Razorpay's webhook).
 export async function startCheckout(offerId, details) {
   const name = nameSchema.safeParse(details?.name);
   const email = emailSchema.safeParse(details?.email);
@@ -28,15 +53,11 @@ export async function startCheckout(offerId, details) {
 
   const offer = await db.offer.findFirst({
     where: { id: String(offerId ?? ""), status: "PUBLISHED" },
-    include: { items: { include: { course: { select: { status: true } } } } },
+    include: offerInclude,
   });
   if (!offer) return { error: "This offer is no longer available." };
-  if (offer.type !== "FREE") {
-    return { error: "Payments are not open yet. Please check back soon.", notReady: true };
-  }
-  if (!offer.items.some((i) => i.course.status === "PUBLISHED")) {
-    return { error: "This offer is not ready yet. Please check back soon." };
-  }
+  const published = offer.items.filter((i) => i.course.status === "PUBLISHED");
+  if (published.length === 0) return { error: "This offer is not ready yet. Please check back soon." };
 
   // Basic abuse guard. A real per-IP rate limit comes with the hardening milestone.
   const recent = await db.order.count({
@@ -48,23 +69,111 @@ export async function startCheckout(offerId, details) {
 
   const buyer = { name: name.data, email: email.data, phone: phone.data };
   try {
-    const supabase = await createClient();
-    const {
-      data: { user: authUser },
-    } = await supabase.auth.getUser();
+    const viewer = await viewerId();
 
-    const { user, created } = await resolveBuyerAccount(buyer);
-    const granted = await grantOffer({ offer, user, buyer });
+    if (offer.type === "FREE") {
+      const { user, created } = await resolveBuyerAccount(buyer);
+      const granted = await grantOffer({ offer, user, buyer });
+      return await finish({ user, created, offer, already: granted.already, viewerId: viewer, proven: false });
+    }
 
-    let mode = "login-required";
-    if (authUser?.id === user.id) mode = "signed-in";
-    // Sign in automatically only for an account created a moment ago, and never over the
-    // top of somebody else's session.
-    else if (created && !authUser && (await signInBuyer(buyer.email))) mode = "new-account";
+    // ---- paid
+    const creator = offer.creator;
+    if (!creator.razorpayKeyId || !creator.razorpayKeySecret) {
+      return { error: "This creator has not set up payments yet. Please check back soon." };
+    }
 
-    return { ok: true, mode, already: granted.already, message: offer.successMessage ?? "", offerTitle: offer.title };
+    // A buyer who already has everything in this offer is not charged again.
+    const existing = await db.user.findUnique({ where: { email: buyer.email } });
+    if (existing) {
+      const owned = await db.enrollment.count({
+        where: { userId: existing.id, courseId: { in: published.map((i) => i.courseId) } },
+      });
+      if (owned === published.length) {
+        return await finish({ user: existing, created: false, offer, already: true, viewerId: viewer, proven: false });
+      }
+    }
+
+    const row = await db.order.create({
+      data: {
+        offerId: offer.id,
+        buyerName: buyer.name,
+        buyerEmail: buyer.email,
+        buyerPhone: buyer.phone,
+        amountInr: offer.priceInr, // always from our database
+        status: "CREATED",
+      },
+    });
+    let rzp;
+    try {
+      rzp = await createRazorpayOrder(creator, {
+        amountInr: offer.priceInr,
+        receipt: row.id,
+        notes: { orderId: row.id, offerId: offer.id },
+      });
+      await db.order.update({ where: { id: row.id }, data: { razorpayOrderId: rzp.id } });
+    } catch (e) {
+      await db.order.delete({ where: { id: row.id } }).catch(() => {});
+      console.error("createRazorpayOrder failed", e?.error ?? e?.message ?? e);
+      return { error: "Could not start the payment. Please try again in a moment." };
+    }
+
+    return {
+      ok: true,
+      payment: {
+        keyId: creator.razorpayKeyId,
+        orderId: rzp.id,
+        amount: offer.priceInr,
+        currency: "INR",
+        name: creator.displayName,
+        description: offer.title,
+        // Razorpay's window expects the plain 10-digit number for Indian mobiles.
+        prefill: { name: buyer.name, email: buyer.email, contact: buyer.phone.replace(/^\+91/, "") },
+      },
+    };
   } catch (e) {
     console.error("startCheckout failed", e);
     return { error: "Something went wrong. Please try again." };
+  }
+}
+
+// Called by the browser right after Razorpay's window reports a successful payment. The
+// signature proves Razorpay really confirmed this payment; only then is access granted.
+// Razorpay's webhook may get there first or second. Either way it happens exactly once.
+export async function confirmPayment(response) {
+  const orderId = String(response?.razorpayOrderId ?? "");
+  const paymentId = String(response?.razorpayPaymentId ?? "");
+  const signature = String(response?.razorpaySignature ?? "");
+  if (!orderId || !paymentId || !signature) return { error: "The payment could not be verified." };
+
+  const order = await db.order.findUnique({
+    where: { razorpayOrderId: orderId },
+    include: { offer: { include: offerInclude } },
+  });
+  const secret = order?.offer.creator.razorpayKeySecret;
+  if (!order || !secret) return { error: "The payment could not be verified." };
+
+  let valid = false;
+  try {
+    valid = verifyPaymentSignature({ orderId, paymentId, signature, keySecret: decrypt(secret) });
+  } catch {
+    valid = false;
+  }
+  if (!valid) return { error: "The payment could not be verified. If money was taken, it will be matched to your order shortly." };
+
+  try {
+    const result = await completePaidOrder({ orderId: order.id, paymentId });
+    if (result.refunded || !result.user) return { error: "This order has already been refunded." };
+    return await finish({
+      user: result.user,
+      created: result.created,
+      offer: order.offer,
+      already: false,
+      viewerId: await viewerId(),
+      proven: true,
+    });
+  } catch (e) {
+    console.error("confirmPayment failed", e);
+    return { error: "We received your payment but could not finish setting up access. Please do not pay again. Contact the creator if it does not appear within a few minutes." };
   }
 }
