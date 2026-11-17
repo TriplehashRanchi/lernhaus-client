@@ -25,7 +25,7 @@ export default async function DashboardOverview() {
     db.course.count({ where: { creatorId: creator.id, status: "PUBLISHED" } }),
   ]);
 
-  const razorpayConnected = Boolean(creator.razorpayKeyId);
+  const razorpayConnected = Boolean(creator.razorpayKeyId && creator.razorpayKeySecret);
 
   const steps = [
     { label: "Create your account", done: true },

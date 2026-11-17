@@ -47,7 +47,7 @@ export function publishBlockers(offer, creator) {
   if (published === 0) out.push("Include at least one published course");
   if (offer.type === "ONE_TIME") {
     if (offer.priceInr < MIN_PRICE_PAISE) out.push("Set a price of at least ₹1");
-    if (!creator.razorpayKeyId) out.push("Connect Razorpay in Settings to sell a paid offer");
+    if (!creator.razorpayKeyId || !creator.razorpayKeySecret) out.push("Connect Razorpay in Settings to sell a paid offer");
   }
   return out;
 }
