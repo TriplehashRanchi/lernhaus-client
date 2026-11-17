@@ -2,14 +2,120 @@
 
 import { useState, useSyncExternalStore, useTransition } from "react";
 import { startCheckout } from "@/app/c/actions";
+import { CheckCircle2 } from "lucide-react";
+import { toast } from "sonner";
+import { createClient } from "@/lib/supabase/client";
 import { IndiaFlag } from "@/components/icons/india-flag";
 import { Spinner } from "@/components/ui/spinner";
-import { emailSchema, nameSchema, phoneSchema } from "@/lib/validation";
+import { checkPassword, emailSchema, nameSchema, phoneSchema } from "@/lib/validation";
 import { formatInr } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 const inputBase =
   "w-full rounded-lg border border-border bg-background px-3.5 py-3 text-base outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-100 aria-invalid:border-red-500";
+
+// After a successful checkout: what happened, and what to do next.
+function SuccessPanel({ result }) {
+  const { mode, already, message, offerTitle, email } = result;
+  const signedIn = mode === "new-account" || mode === "signed-in";
+  const heading = already ? "You already have access" : mode === "login-required" ? "Access added" : "You're in!";
+  return (
+    <section id="checkout" aria-label="Checkout complete" className="rounded-2xl border border-border bg-surface p-5 sm:p-6">
+      <div className="flex flex-col items-center text-center">
+        <CheckCircle2 className="h-14 w-14 text-green-600" aria-hidden />
+        <h2 className="mt-3 text-2xl font-semibold">{heading}</h2>
+        {message && !already && <p className="mt-2 whitespace-pre-line break-words text-sm text-muted-foreground">{message}</p>}
+        {signedIn && !message && !already && (
+          <p className="mt-2 text-sm text-muted-foreground">{offerTitle} is ready in your account.</p>
+        )}
+        {mode === "login-required" && (
+          <p className="mt-2 text-sm text-muted-foreground">
+            {already ? "This email already has access to" : "This email already has an account, so we added"}{" "}
+            <span className="font-medium text-foreground">{offerTitle}</span>
+            {already ? "." : " to it."} Log in with <span className="font-medium text-foreground">{email}</span> to start
+            learning.
+          </p>
+        )}
+        {mode === "new-account" && (
+          <p className="mt-2 text-sm text-muted-foreground">
+            We created your account with <span className="font-medium text-foreground">{email}</span>.
+          </p>
+        )}
+      </div>
+
+      {mode === "new-account" && <SetPassword email={email} />}
+
+      <div className="mt-6">
+        {signedIn ? (
+          // A plain link, so the next page is loaded fresh with the new session.
+          // eslint-disable-next-line @next/next/no-html-link-for-pages
+          <a href="/learn" className="flex h-12 w-full items-center justify-center rounded-lg bg-brand-600 text-base font-semibold text-white hover:bg-brand-700">
+            Start learning
+          </a>
+        ) : (
+          <a href="/login?next=%2Flearn" className="flex h-12 w-full items-center justify-center rounded-lg bg-brand-600 text-base font-semibold text-white hover:bg-brand-700">
+            Log in to start learning
+          </a>
+        )}
+      </div>
+    </section>
+  );
+}
+
+// A guest account has no password yet. This lets the buyer choose one (they can skip it and
+// use the login link we will email later).
+function SetPassword({ email }) {
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const strength = checkPassword(password, { email });
+
+  async function save(e) {
+    e.preventDefault();
+    setError("");
+    if (!strength.ok) {
+      setError(strength.message);
+      return;
+    }
+    setBusy(true);
+    const { error: err } = await createClient().auth.updateUser({ password, data: { guest_checkout: false } });
+    setBusy(false);
+    if (err) {
+      setError(err.message);
+      return;
+    }
+    setSaved(true);
+    toast.success("Password saved");
+  }
+
+  if (saved) {
+    return <p className="mt-5 rounded-lg bg-green-50 px-3 py-2 text-center text-sm text-green-800">Password saved. You can log in with {email} any time.</p>;
+  }
+  return (
+    <form onSubmit={save} className="mt-5 rounded-xl border border-border bg-background p-4">
+      <label htmlFor="new-password" className="text-sm font-medium">
+        Set a password (optional)
+      </label>
+      <p className="mt-0.5 text-xs text-muted-foreground">So you can log in again later with your email.</p>
+      <div className="mt-2 flex gap-2">
+        <input
+          id="new-password"
+          type="password"
+          autoComplete="new-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          aria-invalid={Boolean(error)}
+          className="h-11 min-w-0 flex-1 rounded-lg border border-border bg-background px-3 text-base outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-100 aria-invalid:border-red-500"
+        />
+        <button type="submit" disabled={busy || !password} className="h-11 rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50">
+          {busy ? "Saving…" : "Save"}
+        </button>
+      </div>
+      {error && <p role="alert" className="mt-2 text-sm text-red-600">{error}</p>}
+    </form>
+  );
+}
 
 // Right column of the offer page: who is buying, what it costs, and the pay button.
 // The form reads its values from the DOM at submit time, so text typed before the page finished
@@ -18,6 +124,7 @@ export function CheckoutCard({ offerId, title, type, priceInr, compareAtPriceInr
   const hydrated = useSyncExternalStore(() => () => {}, () => true, () => false);
   const [errors, setErrors] = useState({});
   const [notice, setNotice] = useState("");
+  const [result, setResult] = useState(null);
   const [pending, startTransition] = useTransition();
   const free = type === "FREE";
   const showCompare = !free && compareAtPriceInr != null && compareAtPriceInr > priceInr;
@@ -46,7 +153,8 @@ export function CheckoutCard({ offerId, title, type, priceInr, compareAtPriceInr
       try {
         const res = await startCheckout(offerId, values);
         if (res?.fieldErrors) setErrors(res.fieldErrors);
-        if (res?.error) setNotice(res.error);
+        if (res?.ok) setResult({ ...res, email: checks.email.data });
+        else if (res?.error) setNotice(res.error);
       } catch {
         setNotice("Network problem. Please try again.");
       }
@@ -66,6 +174,8 @@ export function CheckoutCard({ offerId, title, type, priceInr, compareAtPriceInr
       )}
     </div>
   );
+
+  if (result) return <SuccessPanel result={result} />;
 
   return (
     <section id="checkout" aria-label="Checkout" className="rounded-2xl border border-border bg-surface p-5 sm:p-6">
