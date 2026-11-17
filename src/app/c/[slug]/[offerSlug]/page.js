@@ -1,7 +1,6 @@
 import { cache, Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { FileText, Headphones, ImageIcon, Link2, Play } from "lucide-react";
 import { dynamicRequest, getPublicCreator, getPublicOffer, getViewer } from "@/lib/public";
 import { formatInr } from "@/lib/money";
 import { richToText, sanitizeRichText } from "@/lib/rich-text";
@@ -9,8 +8,6 @@ import { site } from "@/lib/site";
 import { CheckoutCard } from "@/components/public/checkout-card";
 import { FullPageSpinner } from "@/components/ui/spinner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-
-const lessonIcon = { VIDEO: Play, TEXT: FileText, LINK: Link2, AUDIO: Headphones, IMAGE: ImageIcon, PDF: FileText };
 
 // One lookup per request, shared by the page and its metadata.
 const load = cache(async (slug, offerSlug) => {
@@ -46,58 +43,6 @@ function Price({ offer, className }) {
       {showCompare && <span className="mr-3 text-lg text-muted-foreground line-through">{formatInr(offer.compareAtPriceInr)}</span>}
       <span className="text-4xl font-semibold tracking-tight">{free ? "Free" : formatInr(offer.priceInr)}</span>
     </p>
-  );
-}
-
-function Included({ offer }) {
-  if (offer.items.length === 0) return null;
-  return (
-    <section aria-labelledby="included" className="mt-10">
-      <h2 id="included" className="text-xl font-semibold">
-        What&apos;s included
-      </h2>
-      <div className="mt-4 space-y-3">
-        {offer.items.map(({ course }) => {
-          const lessons = course.modules.reduce((n, m) => n + m.lessons.length, 0);
-          return (
-            <details key={course.id} open={offer.items.length === 1} className="group rounded-xl border border-border bg-background">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3.5 font-semibold [&::-webkit-details-marker]:hidden">
-                <span className="min-w-0 break-words">{course.title}</span>
-                <span className="shrink-0 text-sm font-normal text-muted-foreground">
-                  {course.modules.length} {course.modules.length === 1 ? "section" : "sections"} · {lessons}{" "}
-                  {lessons === 1 ? "lesson" : "lessons"}
-                </span>
-              </summary>
-              <div className="space-y-4 border-t border-border px-4 py-4">
-                {course.modules.map((m, i) => (
-                  <div key={m.id}>
-                    <h3 className="text-sm font-semibold text-slate-700">
-                      Section {i + 1}: {m.title}
-                    </h3>
-                    <ul className="mt-2 space-y-1.5">
-                      {m.lessons.map((l) => {
-                        const Icon = lessonIcon[l.type] ?? FileText;
-                        return (
-                          <li key={l.id} className="flex items-center gap-3 text-sm">
-                            <Icon className="h-4 w-4 shrink-0 text-slate-500" aria-hidden />
-                            <span className="min-w-0 flex-1 break-words">{l.title}</span>
-                            {l.isFreePreview && (
-                              <span className="shrink-0 rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-medium text-brand-700">
-                                Free preview
-                              </span>
-                            )}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-            </details>
-          );
-        })}
-      </div>
-    </section>
   );
 }
 
@@ -164,8 +109,6 @@ async function OfferContent({ params }) {
                 dangerouslySetInnerHTML={{ __html: sanitizeRichText(offer.description) }}
               />
             )}
-
-            <Included offer={offer} />
 
             {creator.bio && (
               <section aria-labelledby="about-creator" className="mt-10">

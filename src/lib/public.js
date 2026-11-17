@@ -30,37 +30,15 @@ export async function listPublicOffers(creatorId) {
   });
 }
 
-// One offer with the courses it unlocks. Visitors only get PUBLISHED offers; the creator who
-// owns the offer can also open a draft or archived one to preview it.
+// One offer for its public page. Visitors only get PUBLISHED offers; the creator who owns the
+// offer can also open a draft or archived one to preview it.
 export async function getPublicOffer(creatorId, offerSlug, { isOwner = false } = {}) {
   const offer = await db.offer.findUnique({
     where: { creatorId_slug: { creatorId, slug: offerSlug } },
-    include: {
-      items: {
-        orderBy: { position: "asc" },
-        include: {
-          course: {
-            include: {
-              modules: {
-                orderBy: { position: "asc" },
-                include: {
-                  lessons: {
-                    orderBy: { position: "asc" },
-                    select: { id: true, title: true, type: true, isFreePreview: true },
-                  },
-                },
-              },
-            },
-          },
-        },
-      },
-    },
   });
   if (!offer) return null;
   if (offer.status !== "PUBLISHED" && !isOwner) return null;
-  // Buyers only see published courses; the owner previewing sees everything.
-  const items = isOwner ? offer.items : offer.items.filter((i) => i.course.status === "PUBLISHED");
-  return { ...offer, items };
+  return offer;
 }
 
 // Who is looking at the page: used to pre-fill the checkout form and to allow previews.
