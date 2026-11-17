@@ -44,7 +44,7 @@ async function Player({ params }) {
   const lesson = entry.locked ? null : await db.lesson.findUnique({ where: { id: entry.id } });
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+    <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-8">
       <Link href={`/learn/${course.id}`} className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900">
         <ArrowLeft className="h-4 w-4" aria-hidden /> {course.title}
       </Link>

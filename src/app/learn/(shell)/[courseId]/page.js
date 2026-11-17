@@ -33,11 +33,11 @@ async function Outline({ params }) {
   const finished = total > 0 && doneCount === total;
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
+    <div className="mx-auto max-w-4xl">
       <Link href="/learn" className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900">
         <ArrowLeft className="h-4 w-4" aria-hidden /> My courses
       </Link>
-      <h1 className="mt-4 break-words text-3xl font-semibold tracking-tight">{course.title}</h1>
+      <h1 className="mt-4 break-words text-2xl font-semibold tracking-tight">{course.title}</h1>
       <p className="mt-1 text-sm text-muted-foreground">By {course.creator.displayName}</p>
 
       <div className="mt-6 rounded-2xl border border-border bg-background p-5">
@@ -64,7 +64,7 @@ async function Outline({ params }) {
       <div className="mt-8">
         <Curriculum courseId={course.id} sections={sections} />
       </div>
-    </main>
+    </div>
   );
 }
 
