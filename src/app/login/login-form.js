@@ -227,7 +227,6 @@ export default function LoginForm({ next, mode, defaultEmail = "" }) {
             inputMode="numeric"
             autoComplete="one-time-code"
             placeholder="000000"
-            maxLength={CODE_LENGTH}
             aria-invalid={Boolean(formError)}
             aria-describedby={formError ? "code-error" : undefined}
             className={`${inputClass} text-center font-mono text-3xl tracking-[0.5em]`}

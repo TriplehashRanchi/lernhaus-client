@@ -3,7 +3,7 @@
 import { db } from "@/lib/db";
 import { decrypt } from "@/lib/crypto";
 import { createClient } from "@/lib/supabase/server";
-import { canAutoSignInGuest, completePaidOrder, grantOffer, resolveBuyerAccount, signInBuyer } from "@/lib/fulfil";
+import { completePaidOrder, grantOffer, resolveBuyerAccount } from "@/lib/fulfil";
 import { createRazorpayOrder, verifyPaymentSignature } from "@/lib/razorpay";
 import { receiptPath } from "@/lib/receipt";
 import { emailSchema, nameSchema, phoneSchema } from "@/lib/validation";
@@ -12,20 +12,13 @@ const MAX_CHECKOUTS_PER_EMAIL_PER_HOUR = 10;
 
 const offerInclude = { items: { include: { course: { select: { status: true } } } }, creator: true };
 
-// What the page shows once the buyer has access, and whether this browser can be signed in.
-//   mode "new-account"    -> a new account was just created and this browser is signed in
+// What the page shows once the buyer has access. A purchase never signs anyone in: the buyer
+// proves the email is theirs with a login code. The one exception is a buyer who is already
+// signed in as this same account.
 //   mode "signed-in"      -> the buyer was already signed in as this account
-//   mode "login-required" -> the email already has an account (or someone else is signed in
-//                            here). Access was added to that account; they must log in.
-async function finish({ user, created, offer, already, viewerId, proven, order }) {
-  let mode = "login-required";
-  if (viewerId === user.id) mode = "signed-in";
-  else if (!viewerId) {
-    // Free checkout: only a brand-new account. Paid checkout: the browser also proved the
-    // payment with a valid signature, so a fresh guest account made moments ago is fine too.
-    const allowed = created || (proven && (await canAutoSignInGuest(user.id)));
-    if (allowed && (await signInBuyer(user.email))) mode = "new-account";
-  }
+//   mode "login-required" -> they log in with a code (access is already on the account)
+function finish({ user, offer, already, viewerId, order }) {
+  const mode = viewerId === user.id ? "signed-in" : "login-required";
   return {
     ok: true,
     mode,
@@ -82,9 +75,9 @@ export async function startCheckout(offerId, details) {
     const viewer = await viewerId();
 
     if (offer.type === "FREE") {
-      const { user, created } = await resolveBuyerAccount(buyer);
+      const { user } = await resolveBuyerAccount(buyer);
       const granted = await grantOffer({ offer, user, buyer });
-      return await finish({ user, created, offer, already: granted.already, viewerId: viewer, proven: false, order: granted.order });
+      return finish({ user, offer, already: granted.already, viewerId: viewer, order: granted.order });
     }
 
     // ---- paid
@@ -100,7 +93,7 @@ export async function startCheckout(offerId, details) {
         where: { userId: existing.id, courseId: { in: published.map((i) => i.courseId) } },
       });
       if (owned === published.length) {
-        return await finish({ user: existing, created: false, offer, already: true, viewerId: viewer, proven: false });
+        return finish({ user: existing, offer, already: true, viewerId: viewer });
       }
     }
 
@@ -174,13 +167,11 @@ export async function confirmPayment(response) {
   try {
     const result = await completePaidOrder({ orderId: order.id, paymentId });
     if (result.refunded || !result.user) return { error: "This order has already been refunded." };
-    return await finish({
+    return finish({
       user: result.user,
-      created: result.created,
       offer: order.offer,
       already: false,
       viewerId: await viewerId(),
-      proven: true,
       order: result.order,
     });
   } catch (e) {

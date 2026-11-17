@@ -124,11 +124,10 @@ async function Receipt({ params, searchParams }) {
           ) : (
             <>
               <p className="rounded-xl bg-sky-50 px-4 py-3 text-sm text-slate-800">
-                Log in with <span className="font-medium">{order.buyerEmail}</span> to open your courses. We email you a 6-digit code each
-                time, so there is no password. If this email already had an account, your new purchase has been added to it.
+                Tap Start learning, then Send code. We email a code to <span className="font-medium">{order.buyerEmail}</span> to confirm it is you. There is no password. Your purchase is already on your account.
               </p>
               <a href={`/login?${new URLSearchParams({ next: "/learn", email: order.buyerEmail })}`} className="flex h-14 w-full items-center justify-center rounded-lg bg-brand-600 text-lg font-semibold text-white shadow-sm hover:bg-brand-700">
-                Log in now
+                Start learning
               </a>
             </>
           )}

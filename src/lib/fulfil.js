@@ -1,6 +1,5 @@
 import { db } from "@/lib/db";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createClient } from "@/lib/supabase/server";
 import { sendAccessEmail } from "@/lib/purchase-email";
 
 // Everything that turns "someone asked for this offer" into "this person has access".
@@ -35,19 +34,6 @@ export async function resolveBuyerAccount({ name, email, phone }) {
   const id = data.user.id;
   const row = await db.user.upsert({ where: { id }, create: { id, email, name, phone }, update: {} });
   return { user: row, created: true };
-}
-
-// Signs the browser that is running this server action in as `email`, without a password.
-// Only call this for an account created a moment ago in this same request.
-export async function signInBuyer(email) {
-  const admin = createAdminClient();
-  const { data, error } = await admin.auth.admin.generateLink({ type: "magiclink", email });
-  const token = data?.properties?.hashed_token;
-  if (error || !token) return false;
-  const supabase = await createClient();
-  let result = await supabase.auth.verifyOtp({ token_hash: token, type: "email" });
-  if (result.error) result = await supabase.auth.verifyOtp({ token_hash: token, type: "magiclink" });
-  return !result.error;
 }
 
 // Gives `user` access to every published course in the offer and records the order.
@@ -136,22 +122,6 @@ export async function completePaidOrder({ orderId, paymentId }) {
     await sendAccessEmail({ order: paid, offerTitle: order.offer.title, creatorName: order.offer.creator?.displayName ?? "" });
   }
   return { order: paid, user, created, claimed };
-}
-
-// A guest account made by a checkout in the last few minutes, that nobody has signed in to
-// yet, may be signed in by the browser that just proved payment. The webhook can create the
-// account a moment before the browser's confirmation arrives, so "created in this request" is
-// not enough on its own. Any older or already-used account always has to log in.
-export async function canAutoSignInGuest(userId) {
-  try {
-    const { data } = await createAdminClient().auth.admin.getUserById(userId);
-    const u = data?.user;
-    if (!u) return false;
-    const fresh = Date.now() - new Date(u.created_at).getTime() < 10 * 60 * 1000;
-    return u.user_metadata?.guest_checkout === true && !u.last_sign_in_at && fresh;
-  } catch {
-    return false;
-  }
 }
 
 // Razorpay refunded a payment in full: mark the order REFUNDED and take back only the access
