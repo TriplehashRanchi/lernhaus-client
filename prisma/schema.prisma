@@ -248,3 +248,16 @@ model LessonProgress {
 
   @@id([userId, lessonId])
 }
+
+// One row per sign-in email we send or failed code check, so requests can be rate limited
+// per email address and per network address. Rows older than a day are safe to delete.
+model AuthEmailLog {
+  id        String   @id @default(cuid())
+  email     String
+  ip        String?
+  kind      String // "code" (a code was emailed) or "verify_fail" (a wrong or expired code)
+  createdAt DateTime @default(now())
+
+  @@index([email, createdAt])
+  @@index([ip, createdAt])
+}

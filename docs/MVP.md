@@ -7,7 +7,7 @@ Status: Draft v2 (adds the Offer model and guest checkout) · Owner: Solo develo
 ### Changes in v2
 - **Offer** is now the sellable product. A **Course** is content only. One offer can include several courses (bundles), and a course can belong to several offers.
 - **Guest checkout:** a buyer pays with name, email and phone and does not need to log in first. The account is created from those details after payment.
-- Sign-in uses email and password (with name and phone at sign-up). Google and OTP are deferred (section 4.1).
+- Sign-in is email only: we email a one-time code (no passwords). Sign-up also collects name and phone. Google is deferred (section 4.1).
 
 ---
 
@@ -59,8 +59,8 @@ A user starts as a STUDENT. They become a CREATOR when they complete creator onb
 ## 4. Feature scope
 
 ### 4.1 Authentication (Supabase Auth)
-- Sign up and log in with email and password. Sign-up also collects name and phone (+91). Rules: password 8-72 characters with a strength meter.
-- Deferred: Google sign-in, email OTP / magic link as a login method, forgot-password, and email confirmation (re-enable together with custom SMTP before launch).
+- Email-only sign-up and log-in with a one-time code sent by our own SMTP mailer (Supabase generates the code, sends nothing). Sign-up collects name and phone (+91). Codes expire in 10 minutes, resend after 60 s, 5 codes per email per hour, 8 wrong tries lock the code. Unknown emails get the same screen but no mail.
+- Deferred: Google sign-in. Before launch: send from an own-domain mailbox (not Gmail), set Supabase "Email OTP Expiration" to 600 s and "Email OTP Length" to 6.
 - Session handled by `@supabase/ssr` cookies and refreshed in `src/proxy.js`.
 - On first login a `User` row is created with the same ID as `auth.users`.
 - Guest buyers get an account created by the server after payment (section 4.6).
@@ -142,7 +142,7 @@ Guest checkout flow:
 7. The success page shows the offer's success message and a "Start learning" button. The buyer gets a receipt and access email.
 
 Account handling for guests:
-- **New email:** the server creates the account with the Supabase admin API (service-role key, server only). The success page signs the buyer in automatically and asks them to set a password. The access email contains a link as a backup.
+- **New email:** the server creates the account with the Supabase admin API. The success page signs the buyer in automatically; an access email with a "Log in and start learning" button (email pre-filled) is sent after every purchase. Later logins use a code by email.
 - **Email that already has an account:** the buyer is **never** signed in automatically, because anyone can type someone else's email. The purchase is attached to that account, and the buyer is told to log in or is sent a login link by email.
 - The `User` row is created together with the auth user, with the name and phone from the billing details.
 

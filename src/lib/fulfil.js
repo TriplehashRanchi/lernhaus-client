@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { sendAccessEmail } from "@/lib/purchase-email";
 
 // Everything that turns "someone asked for this offer" into "this person has access".
 // Paid offers will use the same functions once Razorpay confirms a payment.
@@ -82,6 +83,12 @@ export async function grantOffer({ offer, user, buyer, amountInr = 0, razorpay =
       skipDuplicates: true,
     });
     return { already: false, order };
+  }).then(async (result) => {
+    // Once per order, only when something new was granted. Never blocks or breaks the purchase.
+    if (!result.already) {
+      await sendAccessEmail({ order: result.order, offerTitle: offer.title, creatorName: offer.creator?.displayName ?? "" });
+    }
+    return result;
   });
 }
 
@@ -94,7 +101,7 @@ export async function grantOffer({ offer, user, buyer, amountInr = 0, razorpay =
 export async function completePaidOrder({ orderId, paymentId }) {
   const order = await db.order.findUnique({
     where: { id: orderId },
-    include: { offer: { include: { items: { select: { courseId: true } } } } },
+    include: { offer: { include: { items: { select: { courseId: true } }, creator: { select: { displayName: true } } } } },
   });
   if (!order) throw new Error("Order not found");
 
@@ -123,7 +130,12 @@ export async function completePaidOrder({ orderId, paymentId }) {
     return true;
   });
 
-  return { order: await db.order.findUnique({ where: { id: order.id } }), user, created, claimed };
+  const paid = await db.order.findUnique({ where: { id: order.id } });
+  // The access email goes out once, by whichever request actually completed the order.
+  if (claimed) {
+    await sendAccessEmail({ order: paid, offerTitle: order.offer.title, creatorName: order.offer.creator?.displayName ?? "" });
+  }
+  return { order: paid, user, created, claimed };
 }
 
 // A guest account made by a checkout in the last few minutes, that nobody has signed in to

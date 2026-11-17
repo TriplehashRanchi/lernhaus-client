@@ -8,7 +8,6 @@ import { createClient } from "@/lib/supabase/server";
 import { verifyReceipt } from "@/lib/receipt";
 import { formatInr } from "@/lib/money";
 import { CopyButton } from "@/components/public/copy-button";
-import { SetPassword } from "@/components/public/set-password";
 import { FullPageSpinner } from "@/components/ui/spinner";
 
 export const metadata = { title: "Confirmation", robots: { index: false, follow: false } };
@@ -41,7 +40,7 @@ async function load({ slug, offerSlug, orderId, token }) {
   const isOwner = Boolean(user && order.userId === user.id);
   if (!isOwner && !verifyReceipt(order.id, token)) return null;
 
-  return { order, offer: order.offer, creator: order.offer.creator, signedIn: isOwner, guest: isOwner && user.user_metadata?.guest_checkout === true };
+  return { order, offer: order.offer, creator: order.offer.creator, signedIn: isOwner };
 }
 
 async function Receipt({ params, searchParams }) {
@@ -54,7 +53,7 @@ async function Receipt({ params, searchParams }) {
     token: typeof sp.t === "string" ? sp.t : "",
   });
   if (!data) notFound();
-  const { order, offer, creator, signedIn, guest } = data;
+  const { order, offer, creator, signedIn } = data;
 
   const paid = order.amountInr > 0;
   const transactionId = order.razorpayPaymentId ?? order.id;
@@ -116,8 +115,6 @@ async function Receipt({ params, searchParams }) {
             <p className="mt-0.5">{phone}</p>
           </section>
 
-          {guest && <SetPassword email={order.buyerEmail} />}
-
           {signedIn ? (
             // A plain link, so the next page is loaded fresh with the session.
             // eslint-disable-next-line @next/next/no-html-link-for-pages
@@ -127,10 +124,10 @@ async function Receipt({ params, searchParams }) {
           ) : (
             <>
               <p className="rounded-xl bg-sky-50 px-4 py-3 text-sm text-slate-800">
-                Log in with <span className="font-medium">{order.buyerEmail}</span> to open your courses. If this email already had an
-                account, your new purchase has been added to it.
+                Log in with <span className="font-medium">{order.buyerEmail}</span> to open your courses. We email you a 6-digit code each
+                time, so there is no password. If this email already had an account, your new purchase has been added to it.
               </p>
-              <a href="/login?next=%2Flearn" className="flex h-14 w-full items-center justify-center rounded-lg bg-brand-600 text-lg font-semibold text-white shadow-sm hover:bg-brand-700">
+              <a href={`/login?${new URLSearchParams({ next: "/learn", email: order.buyerEmail })}`} className="flex h-14 w-full items-center justify-center rounded-lg bg-brand-600 text-lg font-semibold text-white shadow-sm hover:bg-brand-700">
                 Log in now
               </a>
             </>

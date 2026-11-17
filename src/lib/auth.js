@@ -42,7 +42,11 @@ export async function requireCreator(path = "/dashboard") {
   await connection();
   const user = await requireUser(path);
   const creator = await db.creator.findUnique({ where: { userId: user.id } });
-  if (!creator) redirect("/onboarding");
+  if (!creator) {
+    // A student who found the dashboard goes to their courses; someone new goes to creator setup.
+    const courses = await db.enrollment.count({ where: { userId: user.id } });
+    redirect(courses > 0 ? "/learn" : "/onboarding");
+  }
   return { user, creator };
 }
 

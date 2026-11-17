@@ -46,7 +46,7 @@ function AlreadyOwned({ result }) {
             Start learning
           </a>
         ) : (
-          <a href="/login?next=%2Flearn" className="flex h-12 w-full items-center justify-center rounded-lg bg-brand-600 text-base font-semibold text-white hover:bg-brand-700">
+          <a href={`/login?${new URLSearchParams({ next: "/learn", email: result.email })}`} className="flex h-12 w-full items-center justify-center rounded-lg bg-brand-600 text-base font-semibold text-white hover:bg-brand-700">
             Log in to start learning
           </a>
         )}

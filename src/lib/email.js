@@ -1,0 +1,60 @@
+import nodemailer from "nodemailer";
+import { site } from "@/lib/site";
+
+// Sends email through any SMTP server, configured with environment variables:
+//   SMTP_HOST, SMTP_PORT (465 = SSL, 587 = STARTTLS), SMTP_USER, SMTP_PASS, SMTP_FROM
+// Nothing here throws: email is never allowed to break a purchase or a sign-in.
+
+function settings() {
+  const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM } = process.env;
+  if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS || !SMTP_FROM) return null;
+  return {
+    host: SMTP_HOST,
+    port: Number(SMTP_PORT || 587),
+    user: SMTP_USER,
+    // Gmail shows app passwords in groups of four letters; the spaces are not part of the password.
+    pass: SMTP_PASS.replace(/\s+/g, ""),
+    from: SMTP_FROM.includes("<") ? SMTP_FROM : `${site.name} <${SMTP_FROM}>`,
+  };
+}
+
+let cached = null;
+function transportFor(s) {
+  const key = `${s.host}:${s.port}:${s.user}`;
+  if (cached?.key !== key) {
+    cached = {
+      key,
+      transport: nodemailer.createTransport({
+        host: s.host,
+        port: s.port,
+        secure: s.port === 465,
+        auth: { user: s.user, pass: s.pass },
+        connectionTimeout: 15_000,
+        greetingTimeout: 15_000,
+        socketTimeout: 20_000,
+      }),
+    };
+  }
+  return cached.transport;
+}
+
+export function emailConfigured() {
+  return settings() !== null;
+}
+
+// Returns { ok: true } or { ok: false, error }. The error is for logs and tests, never for buyers.
+export async function sendEmail({ to, subject, text, html }) {
+  const s = settings();
+  if (!s) {
+    console.error("sendEmail skipped: SMTP is not configured");
+    return { ok: false, error: "not configured" };
+  }
+  try {
+    await transportFor(s).sendMail({ from: s.from, to, subject, text, html });
+    return { ok: true };
+  } catch (e) {
+    // Log the reason, never the recipient or the message.
+    console.error("sendEmail failed:", e?.code ?? "", e?.responseCode ?? "", String(e?.message ?? e).split("\n")[0]);
+    return { ok: false, error: e?.code ?? "send failed" };
+  }
+}

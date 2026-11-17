@@ -1,0 +1,85 @@
+import { db } from "@/lib/db";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { sendEmail } from "@/lib/email";
+import { loginCodeEmail } from "@/lib/email-templates";
+
+// Passwordless sign-in. Supabase makes the one-time code (via the admin API, so Supabase sends
+// nothing itself); we email it through our own SMTP and Supabase checks it later. The code
+// works once. How long it stays valid is set in Supabase: Authentication > Sign In / Providers >
+// Email > "Email OTP Expiration", which should be 600 seconds to match CODE_MINUTES.
+
+export const CODE_MINUTES = 10;
+export const RESEND_SECONDS = 60;
+const MAX_CODES_PER_EMAIL_PER_HOUR = 5;
+const MAX_CODES_PER_IP_PER_HOUR = 20;
+export const MAX_WRONG_CODES = 8; // per issued code; after that the person must ask for a new one
+
+const ago = (ms) => new Date(Date.now() - ms);
+
+// Asks for a sign-in code to be emailed.
+//   intent "login":  only for emails that already have an account. For any other email nothing
+//                    is sent, but the answer looks the same, so the page cannot be used to find
+//                    out who has an account.
+//   intent "signup": creates the account if it does not exist yet (name and phone are stored on
+//                    it) and sends the code. The email only becomes usable once the code is entered.
+// Returns { ok: true, resendIn } or { error, waitSeconds? }.
+export async function requestLoginCode({ email, name, phone, intent, ip }) {
+  const last = await db.authEmailLog.findFirst({
+    where: { email, kind: "code", createdAt: { gte: ago(RESEND_SECONDS * 1000) } },
+    orderBy: { createdAt: "desc" },
+  });
+  if (last) {
+    const waitSeconds = Math.max(1, Math.ceil(RESEND_SECONDS - (Date.now() - last.createdAt.getTime()) / 1000));
+    return { error: "wait", waitSeconds };
+  }
+  const [byEmail, byIp] = await Promise.all([
+    db.authEmailLog.count({ where: { email, kind: "code", createdAt: { gte: ago(60 * 60 * 1000) } } }),
+    ip ? db.authEmailLog.count({ where: { ip, kind: "code", createdAt: { gte: ago(60 * 60 * 1000) } } }) : 0,
+  ]);
+  if (byEmail >= MAX_CODES_PER_EMAIL_PER_HOUR || byIp >= MAX_CODES_PER_IP_PER_HOUR) {
+    return { error: "limit" };
+  }
+
+  const existing = await db.user.findUnique({ where: { email }, select: { id: true } });
+
+  // Unknown email on the login screen: say nothing, send nothing (but still count it).
+  if (intent === "login" && !existing) {
+    await db.authEmailLog.create({ data: { email, ip, kind: "code" } });
+    return { ok: true, resendIn: RESEND_SECONDS };
+  }
+
+  const admin = createAdminClient();
+  const { data, error } = await admin.auth.admin.generateLink({
+    type: "magiclink",
+    email,
+    // Only used when this email has no auth account yet (sign up): becomes the profile details.
+    options: existing ? undefined : { data: { full_name: name, phone } },
+  });
+  const code = data?.properties?.email_otp;
+  if (error || !code) {
+    console.error("generateLink failed", error?.message ?? "no code returned");
+    return { error: "failed" };
+  }
+
+  const sent = await sendEmail({ to: email, ...loginCodeEmail({ code, minutes: CODE_MINUTES }) });
+  if (!sent.ok) return { error: "send_failed" };
+
+  await db.authEmailLog.create({ data: { email, ip, kind: "code" } });
+  return { ok: true, resendIn: RESEND_SECONDS };
+}
+
+// Wrong or expired codes for this email since the newest code was issued.
+export async function wrongCodeCount(email) {
+  const lastCode = await db.authEmailLog.findFirst({
+    where: { email, kind: "code" },
+    orderBy: { createdAt: "desc" },
+    select: { createdAt: true },
+  });
+  return db.authEmailLog.count({
+    where: { email, kind: "verify_fail", createdAt: { gte: lastCode?.createdAt ?? ago(CODE_MINUTES * 60 * 1000) } },
+  });
+}
+
+export function noteWrongCode({ email, ip }) {
+  return db.authEmailLog.create({ data: { email, ip, kind: "verify_fail" } });
+}
