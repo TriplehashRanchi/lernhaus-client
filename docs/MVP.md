@@ -128,7 +128,7 @@ Data fields:
 
 ### 4.5 Public pages
 - **Storefront** `/c/[slug]`: creator profile and their published offers.
-- **Offer page and checkout** `/c/[slug]/[offerSlug]`: a two-column layout. The left column has the title, "By creator", price (with the original price struck through), cover, description, the included courses with curriculum titles (free-preview lessons playable) and the creator bio. The right column is the checkout (section 4.6). On mobile the checkout sits below the content with a sticky "Buy now" bar. Server-rendered with SEO metadata and Open Graph tags so shared links look good.
+- **Offer page and checkout** `/c/[slug]/[offerSlug]`: a two-column layout. The left column has the title, "By creator", price (with the original price struck through), cover, description, the included courses with curriculum titles (free-preview lessons playable) and the creator bio. The right column is the checkout (section 4.6). On mobile the checkout sits below the content with a sticky "Buy now" bar. Server-rendered with SEO metadata and Open Graph tags so shared links look good. Only PUBLISHED offers and PUBLISHED courses are public. The creator can open any of their own offers, including drafts, with the editor's Preview button (a banner says it is a preview and the pay button is disabled). Anyone else gets a not-found page marked `noindex`; because the page streams, the HTTP status stays 200 (Next.js behaviour), which can be tightened with cached public data in M8.
 - **Landing page** `/`: platform marketing (hero, features, how it works, pricing for creators, FAQ, CTA).
 
 ### 4.6 Checkout and payments (Razorpay)

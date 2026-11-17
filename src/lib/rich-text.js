@@ -57,3 +57,17 @@ export function plainTextLength(html) {
 export function isRichEmpty(html) {
   return plainTextLength(html) === 0 && !/<img\b/i.test(String(html ?? ""));
 }
+
+// Plain text from sanitized HTML, shortened for meta descriptions and cards.
+export function richToText(html, max = 160) {
+  const text = sanitizeHtml(String(html ?? ""), { allowedTags: [], allowedAttributes: {} })
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
+}

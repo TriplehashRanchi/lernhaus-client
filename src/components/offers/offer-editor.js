@@ -204,6 +204,15 @@ export function OfferEditor({ offer, creatorName, creatorSlug, courses }) {
           </h1>
         </div>
         {!isNew && <Badge variant={statusVariant[status]}>{status.toLowerCase()}</Badge>}
+        {!isNew && (
+          <Link
+            href={`/c/${creatorSlug}/${offer.slug}`}
+            target="_blank"
+            className={buttonVariants({ variant: "outline", size: "lg" })}
+          >
+            Preview
+          </Link>
+        )}
         {!isNew && status === "PUBLISHED" && (
           <Button variant="outline" size="lg" disabled={busy} onClick={() => changeStatus("DRAFT")}>
             Unpublish
