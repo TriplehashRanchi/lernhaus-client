@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore, useTransition } from "react";
-import { CheckCircle2, ChevronDown } from "lucide-react";
+import { Check, CheckCircle2, ChevronDown } from "lucide-react";
 import { confirmPayment, startCheckout } from "@/app/c/actions";
 import { IndiaFlag } from "@/components/icons/india-flag";
 import { Spinner } from "@/components/ui/spinner";
@@ -58,7 +58,7 @@ function AlreadyOwned({ result }) {
 // The right-hand panel of the offer page: who is buying, what it costs, and the pay button.
 // The form reads its values from the DOM at submit time, so text typed before the page finished
 // loading is never lost.
-export function CheckoutCard({ offerId, title, type, priceInr, compareAtPriceInr, viewer, disabledReason }) {
+export function CheckoutCard({ offerId, title, type, priceInr, compareAtPriceInr, included = [], viewer, disabledReason }) {
   const hydrated = useSyncExternalStore(() => () => {}, () => true, () => false);
   const [errors, setErrors] = useState({});
   const [notice, setNotice] = useState("");
@@ -248,6 +248,27 @@ export function CheckoutCard({ offerId, title, type, priceInr, compareAtPriceInr
             </ul>
           )}
         </div>
+
+        {included.length > 0 && (
+          <div className="rounded-xl border border-border bg-background p-4">
+            <h3 className="mb-3 text-lg font-semibold">What&apos;s included</h3>
+            <ul className="space-y-3">
+              {included.map((c) => (
+                <li key={c.id} className="flex items-start gap-3">
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-green-100 text-green-700">
+                    <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="break-words font-medium">{c.title}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {c.sections} {c.sections === 1 ? "section" : "sections"} · {c.lessons} {c.lessons === 1 ? "lesson" : "lessons"}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {/* Receipt-style summary */}
         <div>
