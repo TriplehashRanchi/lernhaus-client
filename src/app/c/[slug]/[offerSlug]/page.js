@@ -108,13 +108,6 @@ async function OfferContent({ params }) {
   const { creator, offer, viewer } = data;
   const published = offer.status === "PUBLISHED";
   const year = new Date().getFullYear();
-  // A compact list for the payment panel, so buyers see what they get right beside the form.
-  const included = offer.items.map(({ course }) => ({
-    id: course.id,
-    title: course.title,
-    sections: course.modules.length,
-    lessons: course.modules.reduce((n, m) => n + m.lessons.length, 0),
-  }));
   const initials = creator.displayName
     .split(/\s+/)
     .map((w) => w[0])
@@ -214,7 +207,6 @@ async function OfferContent({ params }) {
               type={offer.type}
               priceInr={offer.priceInr}
               compareAtPriceInr={offer.compareAtPriceInr}
-              included={included}
               viewer={viewer.user ? { name: viewer.user.name, email: viewer.user.email, phone: viewer.user.phone } : null}
               disabledReason={published ? "" : "This is a preview. Publish the offer to let people buy it."}
             />
