@@ -16,7 +16,7 @@ function Notice({ children }) {
 }
 
 function Video({ lesson }) {
-  const frame = "aspect-video w-full overflow-hidden rounded-xl bg-black";
+  const frame = "aspect-video w-full overflow-hidden rounded-2xl bg-black shadow-xl ring-1 ring-black/10";
   if (lesson.videoProvider === "YOUTUBE" && lesson.videoRef) {
     return (
       <div className={frame}>
