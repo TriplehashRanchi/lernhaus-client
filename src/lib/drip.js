@@ -59,3 +59,34 @@ export function parseDripDays(input) {
   if (!/^\d{1,3}$/.test(raw) || parseInt(raw, 10) > 365) return { error: "Use a whole number from 0 to 365" };
   return { value: parseInt(raw, 10) };
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// Is each section open to this student right now? Pure, so it can be tested without a database.
+//   sections:  [{ dripAfterDays, dripAt, lessonIds: [] }] in course order
+//   completed: Set of lesson ids the student has finished
+// Returns one { unlocked, unlockAt, byCompletion } per section. `unlockAt` is a Date when the
+// section opens by the clock; `byCompletion` is true when it waits for the previous section.
+export function sectionAccess({ dripType, sections, enrolledAt, completed, now = new Date() }) {
+  return sections.map((s, i) => {
+    if (dripType === "ENROLMENT_DATE" && s.dripAfterDays != null) {
+      const unlockAt = new Date(new Date(enrolledAt).getTime() + s.dripAfterDays * DAY_MS);
+      return { unlocked: now >= unlockAt, unlockAt, byCompletion: false };
+    }
+    if (dripType === "SPECIFIC_DATE" && s.dripAt) {
+      const unlockAt = new Date(s.dripAt);
+      return { unlocked: now >= unlockAt, unlockAt, byCompletion: false };
+    }
+    if (dripType === "COMPLETION" && i > 0) {
+      const done = sections[i - 1].lessonIds.every((id) => completed.has(id));
+      return { unlocked: done, unlockAt: null, byCompletion: !done };
+    }
+    return { unlocked: true, unlockAt: null, byCompletion: false };
+  });
+}
+
+// "12 Mar 2027, 6:30 pm" in Indian Standard Time.
+export function formatIst(date) {
+  return new Date(date)
+    .toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true });
+}
