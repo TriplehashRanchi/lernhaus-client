@@ -15,8 +15,16 @@ function Notice({ children }) {
   return <p className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-10 text-center text-sm text-slate-500">{children}</p>;
 }
 
+// Videos play in the dark band at the top of the page, so their notices are dark too.
+function DarkNotice({ children }) {
+  return <div className="flex aspect-video max-h-[72vh] w-full items-center justify-center px-6 text-center text-sm text-slate-300">{children}</div>;
+}
+
+// Videos are shown in a dark full-width band above the lesson text.
+export const hasVideoBand = (lesson) => lesson.type === "VIDEO";
+
 function Video({ lesson }) {
-  const frame = "aspect-video w-full overflow-hidden rounded-lg bg-black";
+  const frame = "aspect-video max-h-[72vh] w-full bg-black";
   if (lesson.videoProvider === "YOUTUBE" && lesson.videoRef) {
     return (
       <div className={frame}>
@@ -45,19 +53,15 @@ function Video({ lesson }) {
       </div>
     );
   }
-  if (lesson.videoProvider === "CLOUDFLARE_STREAM") return <Notice>This video is being prepared. Please check back soon.</Notice>;
-  return <Notice>The creator has not added the video yet.</Notice>;
+  if (lesson.videoProvider === "CLOUDFLARE_STREAM") return <DarkNotice>This video is being prepared. Please check back soon.</DarkNotice>;
+  return <DarkNotice>The creator has not added the video yet.</DarkNotice>;
 }
 
-// Shows one lesson by its type. Anything the creator wrote goes through the sanitiser first.
-export async function LessonView({ lesson }) {
-  const url = ["AUDIO", "IMAGE", "PDF"].includes(lesson.type) ? await signedFileUrl(lesson.filePath) : null;
-  const text = lesson.contentHtml ? sanitizeRichText(lesson.contentHtml) : "";
-
-  let body = null;
-  if (lesson.type === "VIDEO") body = <Video lesson={lesson} />;
-  else if (lesson.type === "LINK") {
-    body = lesson.linkUrl ? (
+// The lesson itself: the video, audio player, image, PDF or link.
+export async function LessonMedia({ lesson }) {
+  if (lesson.type === "VIDEO") return <Video lesson={lesson} />;
+  if (lesson.type === "LINK") {
+    return lesson.linkUrl ? (
       <a
         href={lesson.linkUrl}
         target="_blank"
@@ -69,17 +73,22 @@ export async function LessonView({ lesson }) {
     ) : (
       <Notice>The creator has not added the link yet.</Notice>
     );
-  } else if (lesson.type === "AUDIO") {
-    body = url ? <audio controls controlsList="nodownload" src={url} className="w-full" preload="metadata" /> : <Notice>This audio file is not available.</Notice>;
-  } else if (lesson.type === "IMAGE") {
-    body = url ? (
+  }
+
+  const url = await signedFileUrl(lesson.filePath);
+  if (lesson.type === "AUDIO") {
+    return url ? <audio controls controlsList="nodownload" src={url} className="w-full" preload="metadata" /> : <Notice>This audio file is not available.</Notice>;
+  }
+  if (lesson.type === "IMAGE") {
+    return url ? (
       // eslint-disable-next-line @next/next/no-img-element
       <img src={url} alt={lesson.title} className="max-h-[75vh] w-full rounded-lg border border-slate-200 object-contain" />
     ) : (
       <Notice>This image is not available.</Notice>
     );
-  } else if (lesson.type === "PDF") {
-    body = url ? (
+  }
+  if (lesson.type === "PDF") {
+    return url ? (
       <div className="space-y-3">
         <iframe title={lesson.title} src={url} className="h-[75vh] w-full rounded-lg border border-slate-200 bg-white" />
         <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-sm font-medium text-brand-700 hover:underline">
@@ -90,11 +99,12 @@ export async function LessonView({ lesson }) {
       <Notice>This document is not available.</Notice>
     );
   }
+  return null;
+}
 
-  return (
-    <div className="space-y-6">
-      {body}
-      {text && <div className="rich-text break-words" dangerouslySetInnerHTML={{ __html: text }} />}
-    </div>
-  );
+// What the creator wrote for the lesson, after the sanitiser has cleaned it.
+export function LessonText({ lesson }) {
+  const text = lesson.contentHtml ? sanitizeRichText(lesson.contentHtml) : "";
+  if (!text) return null;
+  return <div className="rich-text break-words text-[15px] leading-relaxed text-slate-800" dangerouslySetInnerHTML={{ __html: text }} />;
 }

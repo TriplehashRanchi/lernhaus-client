@@ -46,9 +46,9 @@ function Status({ lesson, current }) {
 // Sections and lessons in one bordered list. A section is a heading row that folds open and
 // closed, with plain lesson rows under it. Open lessons are links; locked ones are plain text and
 // the reason is shown under the section heading. `currentId` marks the lesson being watched.
-export function Curriculum({ courseId, sections, currentId, compact = false }) {
+export function Curriculum({ courseId, sections, currentId, compact = false, flush = false }) {
   return (
-    <div className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white">
+    <div className={cn("divide-y divide-slate-200 bg-white", flush ? "border-y border-slate-200" : "overflow-hidden rounded-xl border border-slate-200")}>
       {sections.map((s, i) => {
         const done = s.lessons.filter((l) => l.done).length;
         return (
