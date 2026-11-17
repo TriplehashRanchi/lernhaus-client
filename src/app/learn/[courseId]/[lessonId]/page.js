@@ -47,12 +47,10 @@ async function Player({ params }) {
   const lesson = entry.locked ? null : await db.lesson.findUnique({ where: { id: entry.id } });
   const band = lesson && hasVideoBand(lesson);
   const isText = lesson?.type === "TEXT";
-  // A lesson that opens with its title (text, or a locked one) shows the title first. A lesson with
-  // a video, image, document or audio shows the media first, then the title and buttons under it.
-  const titleFirst = !lesson || isText;
+  // The breadcrumb, section line and title are always at the top; the lesson content is under them.
 
   const info = (
-    <div className="mx-auto w-full max-w-4xl shrink-0 px-4 pb-1 pt-4 sm:px-8">
+    <div className="mx-auto w-full max-w-4xl shrink-0 px-4 pb-3 pt-4 sm:px-8">
       <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-sm text-slate-500">
         <Link href="/learn" className="hover:text-slate-900">
           My courses
@@ -140,17 +138,8 @@ async function Player({ params }) {
     <div className="flex flex-1 flex-col bg-surface lg:fixed lg:inset-x-0 lg:bottom-0 lg:top-[73px] lg:flex-none lg:flex-row lg:overflow-hidden">
       <main className="flex min-w-0 flex-1 flex-col lg:min-h-0">
         <article aria-label="Lesson" className="flex flex-1 flex-col lg:min-h-0">
-          {titleFirst ? (
-            <>
-              {info}
-              {middle}
-            </>
-          ) : (
-            <>
-              {middle}
-              {info}
-            </>
-          )}
+          {info}
+          {middle}
           {actions}
         </article>
       </main>
