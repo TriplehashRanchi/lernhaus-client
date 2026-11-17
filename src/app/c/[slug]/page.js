@@ -7,6 +7,7 @@ import { formatInr } from "@/lib/money";
 import { richToText } from "@/lib/rich-text";
 import { EmptyState } from "@/components/empty-state";
 import { FullPageSpinner } from "@/components/ui/spinner";
+import { PublicFrame } from "@/components/public/frame";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 const load = cache(async (slug) => {
@@ -42,6 +43,7 @@ async function Storefront({ params }) {
     .toUpperCase();
 
   return (
+    <PublicFrame>
     <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
       <header className="flex flex-col items-center gap-4 text-center sm:flex-row sm:items-start sm:text-left">
         <Avatar className="size-24">
@@ -89,6 +91,7 @@ async function Storefront({ params }) {
         </ul>
       )}
     </main>
+    </PublicFrame>
   );
 }
 

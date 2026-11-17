@@ -5,6 +5,7 @@ import { decrypt } from "@/lib/crypto";
 import { createClient } from "@/lib/supabase/server";
 import { canAutoSignInGuest, completePaidOrder, grantOffer, resolveBuyerAccount, signInBuyer } from "@/lib/fulfil";
 import { createRazorpayOrder, verifyPaymentSignature } from "@/lib/razorpay";
+import { receiptPath } from "@/lib/receipt";
 import { emailSchema, nameSchema, phoneSchema } from "@/lib/validation";
 
 const MAX_CHECKOUTS_PER_EMAIL_PER_HOUR = 10;
@@ -16,7 +17,7 @@ const offerInclude = { items: { include: { course: { select: { status: true } } 
 //   mode "signed-in"      -> the buyer was already signed in as this account
 //   mode "login-required" -> the email already has an account (or someone else is signed in
 //                            here). Access was added to that account; they must log in.
-async function finish({ user, created, offer, already, viewerId, proven }) {
+async function finish({ user, created, offer, already, viewerId, proven, order }) {
   let mode = "login-required";
   if (viewerId === user.id) mode = "signed-in";
   else if (!viewerId) {
@@ -25,7 +26,16 @@ async function finish({ user, created, offer, already, viewerId, proven }) {
     const allowed = created || (proven && (await canAutoSignInGuest(user.id)));
     if (allowed && (await signInBuyer(user.email))) mode = "new-account";
   }
-  return { ok: true, mode, already: Boolean(already), message: offer.successMessage ?? "", offerTitle: offer.title };
+  return {
+    ok: true,
+    mode,
+    already: Boolean(already),
+    message: offer.successMessage ?? "",
+    offerTitle: offer.title,
+    // A new purchase has a confirmation page. When the buyer already owned everything there is
+    // no new order, so the page just says so.
+    redirect: order && !already ? receiptPath({ creatorSlug: offer.creator.slug, offerSlug: offer.slug, orderId: order.id }) : null,
+  };
 }
 
 async function viewerId() {
@@ -74,7 +84,7 @@ export async function startCheckout(offerId, details) {
     if (offer.type === "FREE") {
       const { user, created } = await resolveBuyerAccount(buyer);
       const granted = await grantOffer({ offer, user, buyer });
-      return await finish({ user, created, offer, already: granted.already, viewerId: viewer, proven: false });
+      return await finish({ user, created, offer, already: granted.already, viewerId: viewer, proven: false, order: granted.order });
     }
 
     // ---- paid
@@ -171,6 +181,7 @@ export async function confirmPayment(response) {
       already: false,
       viewerId: await viewerId(),
       proven: true,
+      order: result.order,
     });
   } catch (e) {
     console.error("confirmPayment failed", e);

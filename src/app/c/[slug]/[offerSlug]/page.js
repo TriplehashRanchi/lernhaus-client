@@ -5,6 +5,7 @@ import { FileText, Headphones, ImageIcon, Link2, Play } from "lucide-react";
 import { dynamicRequest, getPublicCreator, getPublicOffer, getViewer } from "@/lib/public";
 import { formatInr } from "@/lib/money";
 import { richToText, sanitizeRichText } from "@/lib/rich-text";
+import { site } from "@/lib/site";
 import { CheckoutCard } from "@/components/public/checkout-card";
 import { FullPageSpinner } from "@/components/ui/spinner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -42,7 +43,7 @@ function Price({ offer, className }) {
   const showCompare = !free && offer.compareAtPriceInr != null && offer.compareAtPriceInr > offer.priceInr;
   return (
     <p className={className}>
-      {showCompare && <span className="mr-3 text-xl text-muted-foreground line-through">{formatInr(offer.compareAtPriceInr)}</span>}
+      {showCompare && <span className="mr-3 text-lg text-muted-foreground line-through">{formatInr(offer.compareAtPriceInr)}</span>}
       <span className="text-4xl font-semibold tracking-tight">{free ? "Free" : formatInr(offer.priceInr)}</span>
     </p>
   );
@@ -106,6 +107,7 @@ async function OfferContent({ params }) {
   if (!data) notFound();
   const { creator, offer, viewer } = data;
   const published = offer.status === "PUBLISHED";
+  const year = new Date().getFullYear();
   const initials = creator.displayName
     .split(/\s+/)
     .map((w) => w[0])
@@ -123,65 +125,94 @@ async function OfferContent({ params }) {
           </Link>
         </div>
       )}
-      <main className="mx-auto grid max-w-6xl gap-10 px-4 py-8 pb-28 sm:px-6 lg:grid-cols-[minmax(0,1fr)_26rem] lg:pb-12">
-        <article className="min-w-0">
-          <h1 className="break-words text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">{offer.title}</h1>
-          <p className="mt-3 text-sm text-muted-foreground">
-            By{" "}
-            <Link href={`/c/${creator.slug}`} className="font-medium text-foreground hover:underline">
-              {creator.displayName}
-            </Link>
-          </p>
-          <Price offer={offer} className="mt-4" />
 
-          {offer.coverUrl && (
-            <div className="mt-6 aspect-video w-full overflow-hidden rounded-2xl bg-muted">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={offer.coverUrl} alt="" className="h-full w-full object-cover" />
-            </div>
-          )}
+      {/* Two halves: the offer on white, the payment panel on grey. */}
+      <div className="grid min-h-screen lg:grid-cols-2">
+        <article className="relative bg-background px-6 pb-28 pt-24 lg:flex lg:justify-end lg:px-12 lg:pb-12">
+          <Link
+            href={`/c/${creator.slug}`}
+            aria-label={`${creator.displayName}'s page`}
+            className="absolute left-5 top-5"
+          >
+            <Avatar className="size-11">
+              {creator.avatarUrl && <AvatarImage src={creator.avatarUrl} alt="" />}
+              <AvatarFallback className="bg-brand-600 text-sm font-semibold text-white">{initials}</AvatarFallback>
+            </Avatar>
+          </Link>
 
-          {offer.description && (
-            <div
-              className="rich-text mt-8 break-words text-base leading-relaxed"
-              // Sanitised when saved and again here.
-              dangerouslySetInnerHTML={{ __html: sanitizeRichText(offer.description) }}
-            />
-          )}
+          <div className="flex w-full max-w-[34rem] min-w-0 flex-col">
+            <h1 className="break-words text-3xl font-bold leading-tight tracking-tight sm:text-4xl">{offer.title}</h1>
+            <p className="mt-3 text-sm text-muted-foreground">
+              By{" "}
+              <Link href={`/c/${creator.slug}`} className="font-medium text-foreground hover:underline">
+                {creator.displayName}
+              </Link>
+            </p>
+            <Price offer={offer} className="mt-3" />
 
-          <Included offer={offer} />
-
-          <section aria-labelledby="creator" className="mt-10 rounded-2xl border border-border bg-surface p-5">
-            <h2 id="creator" className="sr-only">
-              About the creator
-            </h2>
-            <div className="flex items-start gap-4">
-              <Avatar className="size-14">
-                {creator.avatarUrl && <AvatarImage src={creator.avatarUrl} alt="" />}
-                <AvatarFallback className="bg-brand-100 text-lg font-semibold text-brand-700">{initials}</AvatarFallback>
-              </Avatar>
-              <div className="min-w-0">
-                <Link href={`/c/${creator.slug}`} className="text-lg font-semibold hover:underline">
-                  {creator.displayName}
-                </Link>
-                {creator.bio && <p className="mt-1 whitespace-pre-line break-words text-sm text-muted-foreground">{creator.bio}</p>}
+            {offer.coverUrl && (
+              <div className="mt-6 aspect-video w-full overflow-hidden rounded-lg bg-muted">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={offer.coverUrl} alt="" className="h-full w-full object-cover" />
               </div>
-            </div>
-          </section>
+            )}
+
+            {offer.description && (
+              <div
+                className="rich-text mt-6 break-words text-base leading-relaxed"
+                // Sanitised when saved and again here.
+                dangerouslySetInnerHTML={{ __html: sanitizeRichText(offer.description) }}
+              />
+            )}
+
+            <Included offer={offer} />
+
+            {creator.bio && (
+              <section aria-labelledby="about-creator" className="mt-10">
+                <h2 id="about-creator" className="text-xl font-semibold">
+                  About {creator.displayName}
+                </h2>
+                <p className="mt-2 whitespace-pre-line break-words text-sm text-muted-foreground">{creator.bio}</p>
+              </section>
+            )}
+
+            <footer className="mt-12 border-t border-border pt-5 text-xs text-muted-foreground">
+              <p>
+                By continuing you agree to share the details entered on this page with {creator.displayName} (the owner of
+                this page) and Razorpay, our payment partner, to process your purchase.
+              </p>
+              <p className="mt-4 flex flex-wrap gap-x-4 gap-y-1">
+                <span>
+                  © {year} {site.name}
+                </span>
+                <Link href="/privacy" className="underline hover:text-foreground">
+                  Privacy
+                </Link>
+                <Link href="/terms" className="underline hover:text-foreground">
+                  Terms
+                </Link>
+                <Link href="/refund" className="underline hover:text-foreground">
+                  Refunds
+                </Link>
+              </p>
+            </footer>
+          </div>
         </article>
 
-        <aside className="lg:sticky lg:top-6 lg:self-start">
-          <CheckoutCard
-            offerId={offer.id}
-            title={offer.title}
-            type={offer.type}
-            priceInr={offer.priceInr}
-            compareAtPriceInr={offer.compareAtPriceInr}
-            viewer={viewer.user ? { name: viewer.user.name, email: viewer.user.email, phone: viewer.user.phone } : null}
-            disabledReason={published ? "" : "This is a preview. Publish the offer to let people buy it."}
-          />
+        <aside className="bg-slate-50 px-6 pb-28 pt-10 lg:border-l lg:border-border lg:px-12 lg:pb-12 lg:pt-16">
+          <div className="w-full max-w-[34rem] lg:sticky lg:top-16">
+            <CheckoutCard
+              offerId={offer.id}
+              title={offer.title}
+              type={offer.type}
+              priceInr={offer.priceInr}
+              compareAtPriceInr={offer.compareAtPriceInr}
+              viewer={viewer.user ? { name: viewer.user.name, email: viewer.user.email, phone: viewer.user.phone } : null}
+              disabledReason={published ? "" : "This is a preview. Publish the offer to let people buy it."}
+            />
+          </div>
         </aside>
-      </main>
+      </div>
 
       <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-4 border-t border-border bg-background px-4 py-3 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] lg:hidden">
         <span className="text-xl font-semibold">{offer.type === "FREE" ? "Free" : formatInr(offer.priceInr)}</span>

@@ -172,3 +172,9 @@
 @media (prefers-reduced-motion: reduce) {
   .spinner-dots > i { animation-duration: 2.4s; }
 }
+
+/* Receipt-style zigzag edge: a row of small triangles in white, placed on top of a card. */
+.zigzag-top {
+  height: 10px;
+  background: conic-gradient(from -45deg at bottom, transparent, #fff 1deg 89deg, transparent 90deg) 50% / 16px 100%;
+}
