@@ -48,18 +48,16 @@ async function Player({ params }) {
   const band = lesson && hasVideoBand(lesson);
 
   return (
-    <div className="flex flex-1 flex-col lg:flex-row">
-      <main className="min-w-0 flex-1">
+    <div className="flex flex-1 flex-col lg:h-[calc(100vh-73px)] lg:flex-none lg:flex-row lg:overflow-hidden">
+      <main className="min-w-0 flex-1 lg:overflow-y-auto">
         <article aria-label="Lesson">
           {band && (
-            <div className="bg-slate-950">
-              <div className="mx-auto max-w-5xl">
-                <LessonMedia lesson={lesson} />
-              </div>
+            <div className="flex justify-center bg-slate-950 lg:h-[calc(100vh-73px-210px)]">
+              <LessonMedia lesson={lesson} />
             </div>
           )}
 
-          <div className="mx-auto max-w-4xl px-4 py-6 sm:px-8 sm:py-8">
+          <div className="mx-auto max-w-4xl px-4 py-5 sm:px-8 lg:py-4">
             <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-sm text-slate-500">
               <Link href="/learn" className="hover:text-slate-900">
                 My courses
@@ -70,10 +68,10 @@ async function Player({ params }) {
               </Link>
             </nav>
 
-            <p className="mt-5 text-sm text-slate-500">
+            <p className="mt-3 text-sm text-slate-500">
               Section {sectionNo}: {section?.title} · {meta.label}
             </p>
-            <h1 className="mt-1.5 break-words text-2xl font-semibold leading-tight tracking-tight text-slate-900 sm:text-3xl">{entry.title}</h1>
+            <h1 className="mt-1.5 break-words text-xl font-semibold leading-tight tracking-tight text-slate-900 sm:text-2xl">{entry.title}</h1>
 
             {lesson ? (
               <div className="mt-6 space-y-6">
@@ -88,7 +86,7 @@ async function Player({ params }) {
               </div>
             )}
 
-            <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-5">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
               {prev && !prev.locked ? (
                 <Link href={`/learn/${course.id}/${prev.id}`} className={cn(navBtn, "border border-slate-300 bg-white text-slate-800 hover:bg-slate-50")}>
                   <ArrowLeft className="h-4 w-4" aria-hidden /> Previous
@@ -119,15 +117,16 @@ async function Player({ params }) {
 
       <aside
         aria-label="Course contents"
-        className="border-t border-slate-200 bg-white lg:sticky lg:top-[72px] lg:h-[calc(100vh-72px)] lg:w-[24rem] lg:shrink-0 lg:overflow-y-auto lg:border-l lg:border-t-0"
+        className="border-t border-slate-200 bg-white lg:h-full lg:w-[24rem] lg:shrink-0 lg:overflow-y-auto lg:border-l lg:border-t-0"
       >
-        <div className="px-5 pb-4 pt-5">
-          <h2 className="text-base font-semibold text-slate-900">Course content</h2>
-          <div className="mt-3">
-            <ProgressBar done={data.doneCount} total={data.total} />
+        <div className="space-y-4 p-4">
+          <div className="rounded-2xl bg-gradient-to-br from-brand-600 to-brand-900 p-5 text-white shadow-md">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-white/70">Your progress</p>
+            <p className="mt-1 line-clamp-2 text-base font-semibold">{course.title}</p>
+            <div className="mt-3">
+              <ProgressBar done={data.doneCount} total={data.total} tone="light" />
+            </div>
           </div>
-        </div>
-        <div className="px-4 pb-8">
           <Curriculum courseId={course.id} sections={sections} currentId={entry.id} compact />
         </div>
       </aside>

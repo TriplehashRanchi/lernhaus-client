@@ -17,14 +17,14 @@ function Notice({ children }) {
 
 // Videos play in the dark band at the top of the page, so their notices are dark too.
 function DarkNotice({ children }) {
-  return <div className="flex aspect-video max-h-[72vh] w-full items-center justify-center px-6 text-center text-sm text-slate-300">{children}</div>;
+  return <div className="flex aspect-video w-full items-center justify-center px-6 text-center text-sm text-slate-300 lg:h-full lg:w-auto lg:min-w-[60%] lg:max-w-full">{children}</div>;
 }
 
 // Videos are shown in a dark full-width band above the lesson text.
 export const hasVideoBand = (lesson) => lesson.type === "VIDEO";
 
 function Video({ lesson }) {
-  const frame = "aspect-video max-h-[72vh] w-full bg-black";
+  const frame = "aspect-video w-full bg-black lg:h-full lg:w-auto lg:max-w-full";
   if (lesson.videoProvider === "YOUTUBE" && lesson.videoRef) {
     return (
       <div className={frame}>
