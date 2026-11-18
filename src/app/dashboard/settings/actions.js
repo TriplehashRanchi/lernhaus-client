@@ -9,6 +9,7 @@ import { encrypt } from "@/lib/crypto";
 import { slugSchema } from "@/lib/slug";
 import { readImage, uploadPublicImage } from "@/lib/storage";
 import { accountNumberSchema, destinationLabel, ifscSchema, legalNameSchema, panSchema, upiSchema } from "@/lib/payout-details";
+import { phoneSchema } from "@/lib/validation";
 
 const PATH = "/dashboard/settings";
 
@@ -64,7 +65,7 @@ export async function saveProfile(formData) {
     console.error("saveProfile failed", e);
     return { error: "Something went wrong. Please try again." };
   }
-  revalidatePath(PATH);
+  revalidatePath(PATH, "layout");
   revalidatePath("/dashboard", "layout");
   return { ok: true };
 }
@@ -151,7 +152,20 @@ export async function savePayoutAccount(formData) {
     verifiedAt: null,
   };
   await db.payoutAccount.upsert({ where: { creatorId: creator.id }, create: { creatorId: creator.id, ...data }, update: data });
-  revalidatePath(PATH);
+  revalidatePath(PATH, "layout");
   revalidatePath("/dashboard", "layout");
   return { ok: true, destination: destinationLabel(data) };
+}
+
+// ---------------------------------------------------------------- phone number
+
+// The phone number is not what the account is signed in with (that is the email), so it can be
+// changed here. It is kept in the normal +91XXXXXXXXXX form.
+export async function savePhone(formData) {
+  const { user } = await requireCreator(PATH);
+  const parsed = phoneSchema.safeParse(String(formData.get("phone") ?? ""));
+  if (!parsed.success) return { error: "Please fix the highlighted field.", fieldErrors: { phone: parsed.error.issues[0].message } };
+  await db.user.update({ where: { id: user.id }, data: { phone: parsed.data } });
+  revalidatePath(PATH, "layout");
+  return { ok: true };
 }

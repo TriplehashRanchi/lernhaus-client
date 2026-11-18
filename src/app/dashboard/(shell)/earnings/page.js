@@ -63,7 +63,7 @@ export default async function EarningsPage({ searchParams }) {
         <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
         <span>
           Add your bank account or UPI to get paid.{" "}
-          <Link href="/dashboard/settings" className="font-semibold underline">
+          <Link href="/dashboard/settings/payout" className="font-semibold underline">
             Add payout details
           </Link>
         </span>
@@ -82,7 +82,7 @@ export default async function EarningsPage({ searchParams }) {
         <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
         <span>
           Your payout details need changes{account.statusNote ? `: ${account.statusNote}` : "."}{" "}
-          <Link href="/dashboard/settings" className="font-semibold underline">
+          <Link href="/dashboard/settings/payout" className="font-semibold underline">
             Update details
           </Link>
         </span>

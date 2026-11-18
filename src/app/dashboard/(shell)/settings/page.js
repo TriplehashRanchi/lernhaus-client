@@ -1,64 +1,101 @@
+import Link from "next/link";
+import { ChevronRight, KeyRound, LogOut, UserCircle, UserRound, Wallet } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireCreator } from "@/lib/auth";
-import { ProfileForm } from "@/components/settings/profile-form";
-import { PayoutForm } from "@/components/settings/payout-form";
+import { accountStatusLabel } from "@/lib/payout-details";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { cn } from "@/lib/utils";
 
 export const metadata = { title: "Settings" };
 
-function Section({ title, description, children }) {
+function initials(name) {
+  return (name || "?").split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+}
+
+// One card of the Settings home: an icon, a title with an arrow, and a line of explanation.
+function SettingsLink({ href, icon: Icon, title, description, badge, external }) {
   return (
-    <section className="overflow-hidden rounded-2xl border border-border bg-background">
-      <div className="border-b border-border px-6 py-5">
-        <h2 className="text-xl font-semibold">{title}</h2>
-        {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
-      </div>
-      {children}
-    </section>
+    <Link
+      href={href}
+      {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+      className="group flex flex-col rounded-2xl border border-border bg-background p-7 transition hover:border-slate-300 hover:shadow-sm"
+    >
+      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-800">
+        <Icon className="h-5 w-5" aria-hidden />
+      </span>
+      <span className="mt-5 flex items-center justify-between gap-2">
+        <span className="text-xl font-semibold tracking-tight">{title}</span>
+        <ChevronRight className="h-5 w-5 shrink-0 text-slate-700 transition-transform group-hover:translate-x-0.5" aria-hidden />
+      </span>
+      <span className="mt-2 text-[15px] leading-relaxed text-muted-foreground">{description}</span>
+      {badge && <span className={cn("mt-4 inline-block self-start rounded-full px-3 py-1 text-xs font-semibold", badge.cls)}>{badge.text}</span>}
+    </Link>
   );
 }
 
+const PAYOUT_BADGE = {
+  PENDING: { text: accountStatusLabel.PENDING, cls: "bg-amber-100 text-amber-800" },
+  VERIFIED: { text: accountStatusLabel.VERIFIED, cls: "bg-green-100 text-green-800" },
+  REJECTED: { text: accountStatusLabel.REJECTED, cls: "bg-red-100 text-red-700" },
+};
+
 export default async function SettingsPage() {
   const { user, creator } = await requireCreator("/dashboard/settings");
+  const account = await db.payoutAccount.findUnique({ where: { creatorId: creator.id }, select: { status: true } });
+  const firstName = (creator.displayName || user.name || "there").trim().split(/\s+/)[0];
 
-  const [account, openPayouts] = await Promise.all([
-    db.payoutAccount.findUnique({ where: { creatorId: creator.id } }),
-    db.payout.count({ where: { creatorId: creator.id, status: "REQUESTED" } }),
-  ]);
-
-  // Only plain values go to the client. The encrypted secrets never leave the server.
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
+    <div className="mx-auto max-w-5xl">
+      <h1 className="sr-only">Settings</h1>
 
-      <Section title="Profile" description="How you appear on your public page.">
-        <ProfileForm displayName={creator.displayName} slug={creator.slug} bio={creator.bio} avatarUrl={creator.avatarUrl} />
-      </Section>
+      <section aria-label="You" className="flex w-full max-w-md items-center justify-between gap-4 rounded-2xl border border-border bg-background px-8 py-7">
+        <p className="min-w-0 text-4xl font-semibold leading-tight tracking-tight">
+          Hello,
+          <span className="block truncate">{firstName}</span>
+        </p>
+        <Avatar className="size-24 shrink-0">
+          {creator.avatarUrl && <AvatarImage src={creator.avatarUrl} alt="" />}
+          <AvatarFallback className="bg-brand-100 text-3xl font-semibold text-brand-700">{initials(creator.displayName || user.name)}</AvatarFallback>
+        </Avatar>
+      </section>
 
-      <Section title="Payout details" description="Where we send the money you earn from your sales.">
-        <PayoutForm
-          account={
-            account && {
-              legalName: account.legalName,
-              panLast4: account.panLast4,
-              accountLast4: account.accountLast4,
-              ifsc: account.ifsc,
-              upiId: account.upiId,
-              status: account.status,
-              statusNote: account.statusNote,
-            }
-          }
-          locked={openPayouts > 0}
+      <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <SettingsLink
+          href={`/c/${creator.slug}`}
+          external
+          icon={UserRound}
+          title="View profile"
+          description="View your public page as others see it"
         />
-      </Section>
+        <SettingsLink
+          href="/dashboard/settings/profile"
+          icon={UserCircle}
+          title="Personal information"
+          description="Update your name, page link, bio and photo"
+        />
+        <SettingsLink
+          href="/dashboard/settings/payout"
+          icon={Wallet}
+          title="Payment details"
+          description="Manage the bank account or UPI where you get paid"
+          badge={account ? PAYOUT_BADGE[account.status] : { text: "Not added yet", cls: "bg-slate-100 text-slate-600" }}
+        />
+        <SettingsLink
+          href="/dashboard/settings/account"
+          icon={KeyRound}
+          title="Update number/email"
+          description="View and update your registered phone number and email"
+        />
+      </div>
 
-      <Section title="Account" description="Your sign-in details.">
-        <dl className="grid gap-3 p-6 text-sm sm:grid-cols-[140px_1fr]">
-          <dt className="text-muted-foreground">Email</dt>
-          <dd>{user.email}</dd>
-          <dt className="text-muted-foreground">Phone</dt>
-          <dd>{user.phone ?? "Not added"}</dd>
-        </dl>
-      </Section>
+      <form action="/auth/signout" method="post" className="mt-12 flex justify-center">
+        <button
+          type="submit"
+          className="flex h-14 w-full max-w-md items-center justify-center gap-2 rounded-xl bg-red-50 text-lg font-semibold text-red-600 transition hover:bg-red-100"
+        >
+          <LogOut className="h-5 w-5" aria-hidden /> Logout
+        </button>
+      </form>
     </div>
   );
 }

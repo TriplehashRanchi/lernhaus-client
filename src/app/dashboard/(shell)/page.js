@@ -42,11 +42,11 @@ export default async function DashboardOverview() {
 
   const steps = [
     { label: "Create your account", done: true },
-    { label: "Set up your creator page", done: true, href: "/dashboard/settings" },
+    { label: "Set up your creator page", done: true, href: "/dashboard/settings/profile" },
     { label: "Create your first offer", done: offers > 0, href: "/dashboard/offers/new" },
     { label: "Create your first course", done: courses > 0, href: offers > 0 ? "/dashboard/courses?new=1" : "/dashboard/offers/new" },
     { label: "Publish your offer", done: publishedOffers > 0 && published > 0, href: "/dashboard/offers" },
-    { label: "Add your payout details to get paid", done: payoutReady, href: "/dashboard/settings" },
+    { label: "Add your payout details to get paid", done: payoutReady, href: "/dashboard/settings/payout" },
   ];
   const completed = steps.filter((s) => s.done).length;
   const nextIndex = steps.findIndex((s) => !s.done);
@@ -77,7 +77,7 @@ export default async function DashboardOverview() {
                 build up in your earnings, but you need to add your payout details before you can withdraw them.
               </p>
             </div>
-            <Link href="/dashboard/settings" className={cn(buttonVariants({ variant: "secondary" }), "h-11 px-5 text-base")}>
+            <Link href="/dashboard/settings/payout" className={cn(buttonVariants({ variant: "secondary" }), "h-11 px-5 text-base")}>
               Add payout details
             </Link>
           </div>

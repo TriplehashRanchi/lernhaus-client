@@ -40,7 +40,7 @@ export async function requestPayout() {
     );
     if (result.ok) {
       revalidatePath(PATH);
-      revalidatePath("/dashboard/settings");
+      revalidatePath("/dashboard/settings", "layout");
     }
     return result;
   } catch (e) {
