@@ -1,10 +1,9 @@
 "use server";
 
 import { db } from "@/lib/db";
-import { decrypt } from "@/lib/crypto";
 import { createClient } from "@/lib/supabase/server";
 import { completePaidOrder, grantOffer, resolveBuyerAccount } from "@/lib/fulfil";
-import { createRazorpayOrder, verifyPaymentSignature } from "@/lib/razorpay";
+import { createRazorpayOrder, paymentsConfigured, publicKeyId, verifyPaymentSignature } from "@/lib/razorpay";
 import { receiptPath } from "@/lib/receipt";
 import { emailSchema, nameSchema, phoneSchema } from "@/lib/validation";
 
@@ -41,7 +40,7 @@ async function viewerId() {
 
 // Checkout.
 //  - Free offers finish here: account found or created, enrolled, signed in when safe.
-//  - Paid offers create a Razorpay order on the creator's own account and return what the
+//  - Paid offers create a Razorpay order on the platform's account and return what the
 //    browser needs to open the payment window. Nothing is granted until the payment is
 //    confirmed (confirmPayment below, or Razorpay's webhook).
 export async function startCheckout(offerId, details) {
@@ -82,8 +81,8 @@ export async function startCheckout(offerId, details) {
 
     // ---- paid
     const creator = offer.creator;
-    if (!creator.razorpayKeyId || !creator.razorpayKeySecret) {
-      return { error: "This creator has not set up payments yet. Please check back soon." };
+    if (!paymentsConfigured()) {
+      return { error: "Payments are not available right now. Please try again later." };
     }
 
     // A buyer who already has everything in this offer is not charged again.
@@ -109,7 +108,7 @@ export async function startCheckout(offerId, details) {
     });
     let rzp;
     try {
-      rzp = await createRazorpayOrder(creator, {
+      rzp = await createRazorpayOrder({
         amountInr: offer.priceInr,
         receipt: row.id,
         notes: { orderId: row.id, offerId: offer.id },
@@ -124,7 +123,7 @@ export async function startCheckout(offerId, details) {
     return {
       ok: true,
       payment: {
-        keyId: creator.razorpayKeyId,
+        keyId: publicKeyId(),
         orderId: rzp.id,
         amount: offer.priceInr,
         currency: "INR",
@@ -153,12 +152,11 @@ export async function confirmPayment(response) {
     where: { razorpayOrderId: orderId },
     include: { offer: { include: offerInclude } },
   });
-  const secret = order?.offer.creator.razorpayKeySecret;
-  if (!order || !secret) return { error: "The payment could not be verified." };
+  if (!order) return { error: "The payment could not be verified." };
 
   let valid = false;
   try {
-    valid = verifyPaymentSignature({ orderId, paymentId, signature, keySecret: decrypt(secret) });
+    valid = verifyPaymentSignature({ orderId, paymentId, signature });
   } catch {
     valid = false;
   }

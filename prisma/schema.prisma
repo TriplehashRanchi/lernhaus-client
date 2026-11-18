@@ -85,17 +85,15 @@ model Creator {
   displayName String
   bio         String?
   avatarUrl   String?
-  // Creator-owned Razorpay account (money goes straight to the creator).
-  // razorpayKeySecret MUST be stored encrypted (see src/lib/crypto.js).
-  razorpayKeyId     String?
-  razorpayKeySecret String?
-  razorpayWebhookSecret String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
-  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  courses Course[]
-  offers  Offer[]
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courses       Course[]
+  offers        Offer[]
+  payoutAccount PayoutAccount?
+  ledger        LedgerEntry[]
+  payouts       Payout[]
 }
 
 // The sellable product. Price, sales page and checkout live here; courses are the
@@ -160,10 +158,10 @@ model Course {
 }
 
 model Module {
-  id       String @id @default(cuid())
-  courseId String
-  title    String
-  position Int
+  id            String    @id @default(cuid())
+  courseId      String
+  title         String
+  position      Int
   // Used by the course's drip type: days after enrolment, or a fixed moment (stored in UTC).
   dripAfterDays Int?
   dripAt        DateTime?
@@ -207,15 +205,20 @@ model Order {
   buyerEmail        String
   buyerPhone        String
   amountInr         Int // paise actually charged, so later price changes do not matter
+  // Set when the payment is confirmed: the platform commission and what the creator earns from
+  // this order (amountInr = commissionInr + creatorShareInr). 0 for free orders.
+  commissionInr     Int         @default(0)
+  creatorShareInr   Int         @default(0)
   status            OrderStatus @default(CREATED)
   razorpayOrderId   String?     @unique // null for free offers
   razorpayPaymentId String?     @unique
   createdAt         DateTime    @default(now())
   paidAt            DateTime?
 
-  user        User?        @relation(fields: [userId], references: [id])
-  offer       Offer        @relation(fields: [offerId], references: [id])
+  user        User?         @relation(fields: [userId], references: [id])
+  offer       Offer         @relation(fields: [offerId], references: [id])
   enrollments Enrollment[]
+  ledger      LedgerEntry[]
 
   @@index([userId])
   @@index([offerId])
@@ -233,9 +236,9 @@ model Enrollment {
   course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
   order  Order? @relation(fields: [orderId], references: [id], onDelete: SetNull)
 
-  @@index([orderId])
   // One enrollment per user per course makes webhook retries idempotent.
   @@unique([userId, courseId])
+  @@index([orderId])
 }
 
 model LessonProgress {
@@ -260,4 +263,93 @@ model AuthEmailLog {
 
   @@index([email, createdAt])
   @@index([ip, createdAt])
+}
+
+// ---------------------------------------------------------------------------------------
+// Payouts. Buyers pay the platform Razorpay account; each creator has a ledger of what the
+// platform owes them. All amounts are integer paise.
+
+enum LedgerType {
+  SALE // the creator share of a paid order (+)
+  REFUND // takes that share back when the order is refunded (-)
+  PAYOUT // reserved for a payout request (-)
+  PAYOUT_REVERSAL // gives it back when a payout request is rejected (+)
+  ADJUSTMENT // a manual correction by an admin (+ or -)
+}
+
+enum PayoutStatus {
+  REQUESTED
+  PAID
+  REJECTED
+}
+
+enum PayoutAccountStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+// One row per money movement. A creator balance is the sum of their rows. A positive row is only
+// withdrawable once availableAt has passed (the hold period after a sale); a refund row copies
+// the availableAt of its sale row, so a refund inside the hold period nets to zero.
+model LedgerEntry {
+  id          String     @id @default(cuid())
+  creatorId   String
+  type        LedgerType
+  amountInr   Int // signed
+  orderId     String?
+  payoutId    String?
+  note        String?
+  availableAt DateTime
+  createdAt   DateTime   @default(now())
+
+  creator Creator @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  order   Order?  @relation(fields: [orderId], references: [id])
+  payout  Payout? @relation(fields: [payoutId], references: [id])
+
+  // A sale and its refund are each written once per order, so retries cannot double count.
+  @@unique([orderId, type])
+  @@index([creatorId, availableAt])
+  @@index([orderId])
+  @@index([payoutId])
+}
+
+model Payout {
+  id          String       @id @default(cuid())
+  creatorId   String
+  amountInr   Int
+  status      PayoutStatus @default(REQUESTED)
+  // A snapshot of where the money goes, with the account number masked.
+  destination String
+  reference   String? // the bank transfer reference (UTR) entered by an admin
+  note        String? // why it was rejected, or anything else an admin wants to record
+  requestedAt DateTime     @default(now())
+  paidAt      DateTime?
+  decidedAt   DateTime?
+
+  creator Creator       @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  ledger  LedgerEntry[]
+
+  @@index([creatorId, requestedAt])
+  @@index([status, requestedAt])
+}
+
+// Where a creator wants to be paid. PAN and the account number are encrypted (src/lib/crypto.js).
+model PayoutAccount {
+  id           String              @id @default(cuid())
+  creatorId    String              @unique
+  legalName    String // the name on the bank account and PAN
+  panEnc       String
+  panLast4     String
+  accountEnc   String?
+  accountLast4 String?
+  ifsc         String?
+  upiId        String?
+  status       PayoutAccountStatus @default(PENDING)
+  statusNote   String?
+  verifiedAt   DateTime?
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+
+  creator Creator @relation(fields: [creatorId], references: [id], onDelete: Cascade)
 }

@@ -38,8 +38,9 @@ export const offerSchema = z
   });
 
 // Reasons an offer cannot be published yet. An empty list means it can go live.
-// `offer.items` must include each course's status; `creator` supplies the Razorpay state.
-export function publishBlockers(offer, creator) {
+// `offer.items` must include each course's status. A creator can publish a paid offer before adding
+// payout details: earnings build up in their ledger and are paid out once the details are verified.
+export function publishBlockers(offer) {
   const out = [];
   if (!offer.title?.trim()) out.push("Add a title");
   if (plainTextLength(offer.description) === 0) out.push("Add a description");
@@ -47,7 +48,6 @@ export function publishBlockers(offer, creator) {
   if (published === 0) out.push("Include at least one published course");
   if (offer.type === "ONE_TIME") {
     if (offer.priceInr < MIN_PRICE_PAISE) out.push("Set a price of at least ₹1");
-    if (!creator.razorpayKeyId || !creator.razorpayKeySecret) out.push("Connect Razorpay in Settings to sell a paid offer");
   }
   return out;
 }

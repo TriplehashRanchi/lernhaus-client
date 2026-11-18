@@ -37,7 +37,8 @@ export default async function DashboardOverview() {
     db.course.count({ where: { creatorId: creator.id, status: "PUBLISHED" } }),
   ]);
 
-  const razorpayConnected = Boolean(creator.razorpayKeyId && creator.razorpayKeySecret);
+  const payoutAccount = await db.payoutAccount.findUnique({ where: { creatorId: creator.id }, select: { status: true } });
+  const payoutReady = Boolean(payoutAccount);
 
   const steps = [
     { label: "Create your account", done: true },
@@ -45,7 +46,7 @@ export default async function DashboardOverview() {
     { label: "Create your first offer", done: offers > 0, href: "/dashboard/offers/new" },
     { label: "Create your first course", done: courses > 0, href: offers > 0 ? "/dashboard/courses?new=1" : "/dashboard/offers/new" },
     { label: "Publish your offer", done: publishedOffers > 0 && published > 0, href: "/dashboard/offers" },
-    { label: "Connect Razorpay to get paid", done: razorpayConnected, href: "/dashboard/settings" },
+    { label: "Add your payout details to get paid", done: payoutReady, href: "/dashboard/settings" },
   ];
   const completed = steps.filter((s) => s.done).length;
   const nextIndex = steps.findIndex((s) => !s.done);
@@ -59,9 +60,9 @@ export default async function DashboardOverview() {
 
   return (
     <div className="mx-auto max-w-6xl">
-      {!razorpayConnected && (
+      {!payoutReady && (
         <section
-          aria-labelledby="razorpay-alert"
+          aria-labelledby="payout-alert"
           className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-900 to-brand-700 p-6 text-white sm:p-8"
         >
           <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-highlight/20 blur-3xl" />
@@ -70,14 +71,14 @@ export default async function DashboardOverview() {
               <TriangleAlert className="h-7 w-7 text-highlight" aria-hidden />
             </span>
             <div className="flex-1">
-              <h2 id="razorpay-alert" className="text-xl font-semibold">Important</h2>
+              <h2 id="payout-alert" className="text-xl font-semibold">Important</h2>
               <p className="mt-1 text-brand-100">
-                Your Razorpay account is not connected yet. You can build offers and courses now, but you
-                need it to publish paid offers and receive payments.
+                We pay your earnings to your bank account or UPI. You can create offers and courses now, and sales
+                build up in your earnings, but you need to add your payout details before you can withdraw them.
               </p>
             </div>
             <Link href="/dashboard/settings" className={cn(buttonVariants({ variant: "secondary" }), "h-11 px-5 text-base")}>
-              Connect Razorpay
+              Add payout details
             </Link>
           </div>
         </section>

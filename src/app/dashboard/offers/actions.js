@@ -166,7 +166,7 @@ export async function setOfferStatus(id, status) {
   if (!offer) return { error: "This offer no longer exists." };
 
   if (status === "PUBLISHED") {
-    const blockers = publishBlockers(offer, creator);
+    const blockers = publishBlockers(offer);
     if (blockers.length) return { error: "This offer is not ready to publish yet.", blockers };
   }
   await db.offer.update({ where: { id }, data: { status } });

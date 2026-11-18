@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendAccessEmail } from "@/lib/purchase-email";
+import { recordRefund, recordSale, splitAmount } from "@/lib/payments";
 
 // Everything that turns "someone asked for this offer" into "this person has access".
 // Paid offers will use the same functions once Razorpay confirms a payment.
@@ -104,15 +105,21 @@ export async function completePaidOrder({ orderId, paymentId }) {
   const courseIds = order.offer.items.map((i) => i.courseId);
 
   const claimed = await db.$transaction(async (tx) => {
+    const paidAt = new Date();
+    // The commission and the creator's share are fixed at the moment of payment, so a later change
+    // of the commission rate never rewrites old orders.
+    const split = splitAmount(order.amountInr);
     const switched = await tx.order.updateMany({
       where: { id: order.id, status: "CREATED" },
-      data: { status: "PAID", razorpayPaymentId: paymentId, paidAt: new Date(), userId: user.id },
+      data: { status: "PAID", razorpayPaymentId: paymentId, paidAt, userId: user.id, ...split },
     });
     if (switched.count === 0) return false; // another request finished it first
     await tx.enrollment.createMany({
       data: courseIds.map((courseId) => ({ userId: user.id, courseId, orderId: order.id })),
       skipDuplicates: true,
     });
+    // The creator earns their share, available after the hold period.
+    await recordSale(tx, { order: { id: order.id, ...split }, creatorId: order.offer.creatorId, paidAt });
     return true;
   });
 
@@ -127,11 +134,15 @@ export async function completePaidOrder({ orderId, paymentId }) {
 // Razorpay refunded a payment in full: mark the order REFUNDED and take back only the access
 // this order granted. A course that another paid order also covers stays with the buyer.
 export async function refundOrder({ paymentId }) {
-  const order = await db.order.findUnique({ where: { razorpayPaymentId: paymentId } });
+  const order = await db.order.findUnique({ where: { razorpayPaymentId: paymentId }, include: { offer: { select: { creatorId: true } } } });
   if (!order || order.status === "REFUNDED") return { changed: false };
 
-  await db.$transaction(async (tx) => {
-    await tx.order.update({ where: { id: order.id }, data: { status: "REFUNDED" } });
+  const changed = await db.$transaction(async (tx) => {
+    // Only one of two simultaneous refund notifications gets to switch the order.
+    const switched = await tx.order.updateMany({ where: { id: order.id, status: "PAID" }, data: { status: "REFUNDED" } });
+    if (switched.count === 0) return false;
+    // The creator's share of this order is taken back from their ledger.
+    await recordRefund(tx, { order, creatorId: order.offer.creatorId });
     const granted = await tx.enrollment.findMany({ where: { orderId: order.id } });
     for (const e of granted) {
       const other = await tx.order.findFirst({
@@ -141,6 +152,7 @@ export async function refundOrder({ paymentId }) {
       if (other) await tx.enrollment.update({ where: { id: e.id }, data: { orderId: other.id } });
       else await tx.enrollment.delete({ where: { id: e.id } });
     }
+    return true;
   });
-  return { changed: true };
+  return { changed };
 }

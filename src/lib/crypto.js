@@ -1,6 +1,6 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 
-// AES-256-GCM for storing creators' Razorpay secrets at rest.
+// AES-256-GCM for storing sensitive details at rest (creators' PAN and bank account numbers).
 function key() {
   const hex = process.env.ENCRYPTION_KEY;
   if (!hex || hex.length !== 64) {

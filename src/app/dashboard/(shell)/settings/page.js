@@ -1,8 +1,7 @@
-import { headers } from "next/headers";
+import { db } from "@/lib/db";
 import { requireCreator } from "@/lib/auth";
-import { keyMode } from "@/lib/razorpay";
 import { ProfileForm } from "@/components/settings/profile-form";
-import { RazorpayForm } from "@/components/settings/razorpay-form";
+import { PayoutForm } from "@/components/settings/payout-form";
 
 export const metadata = { title: "Settings" };
 
@@ -21,11 +20,10 @@ function Section({ title, description, children }) {
 export default async function SettingsPage() {
   const { user, creator } = await requireCreator("/dashboard/settings");
 
-  // Where Razorpay should send payment confirmations for this creator.
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
-  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
-  const webhookUrl = `${proto}://${host}/api/webhooks/razorpay/${creator.id}`;
+  const [account, openPayouts] = await Promise.all([
+    db.payoutAccount.findUnique({ where: { creatorId: creator.id } }),
+    db.payout.count({ where: { creatorId: creator.id, status: "REQUESTED" } }),
+  ]);
 
   // Only plain values go to the client. The encrypted secrets never leave the server.
   return (
@@ -36,16 +34,20 @@ export default async function SettingsPage() {
         <ProfileForm displayName={creator.displayName} slug={creator.slug} bio={creator.bio} avatarUrl={creator.avatarUrl} />
       </Section>
 
-      <Section
-        title="Razorpay"
-        description="Connect your own Razorpay account. Payments go straight to you, and we never hold your money."
-      >
-        <RazorpayForm
-          keyId={creator.razorpayKeyId ?? null}
-          hasSecret={Boolean(creator.razorpayKeySecret)}
-          hasWebhook={Boolean(creator.razorpayWebhookSecret)}
-          mode={creator.razorpayKeyId ? keyMode(creator.razorpayKeyId) : null}
-          webhookUrl={webhookUrl}
+      <Section title="Payout details" description="Where we send the money you earn from your sales.">
+        <PayoutForm
+          account={
+            account && {
+              legalName: account.legalName,
+              panLast4: account.panLast4,
+              accountLast4: account.accountLast4,
+              ifsc: account.ifsc,
+              upiId: account.upiId,
+              status: account.status,
+              statusNote: account.statusNote,
+            }
+          }
+          locked={openPayouts > 0}
         />
       </Section>
 

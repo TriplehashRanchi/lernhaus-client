@@ -5,10 +5,10 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireCreator } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { decrypt, encrypt } from "@/lib/crypto";
+import { encrypt } from "@/lib/crypto";
 import { slugSchema } from "@/lib/slug";
 import { readImage, uploadPublicImage } from "@/lib/storage";
-import { KEY_ID_PATTERN, keyMode, verifyRazorpayKeys } from "@/lib/razorpay";
+import { accountNumberSchema, destinationLabel, ifscSchema, legalNameSchema, panSchema, upiSchema } from "@/lib/payout-details";
 
 const PATH = "/dashboard/settings";
 
@@ -69,64 +69,89 @@ export async function saveProfile(formData) {
   return { ok: true };
 }
 
-// --------------------------------------------------------------- razorpay
+// ---------------------------------------------------------------- payout details
 
-// Saves the keys only after Razorpay accepts them, so a stored key pair always works.
-// Secrets are encrypted before they reach the database and are never sent back to the browser.
-export async function saveRazorpay(formData) {
+// Where the creator wants to be paid. The PAN and account number are encrypted before they reach
+// the database and are never sent back to the browser. Any change puts the details back to
+// "waiting for verification", and an admin checks them before the first payout.
+export async function savePayoutAccount(formData) {
   const { creator } = await requireCreator(PATH);
-  const keyId = String(formData.get("keyId") ?? "").trim();
-  const secretInput = String(formData.get("keySecret") ?? "").trim();
-  const webhookInput = String(formData.get("webhookSecret") ?? "").trim();
 
+  const open = await db.payout.count({ where: { creatorId: creator.id, status: "REQUESTED" } });
+  if (open > 0) return { error: "A payout is being processed. You can change your payout details once it is paid." };
+
+  const existing = await db.payoutAccount.findUnique({ where: { creatorId: creator.id } });
+  const text = (key) => String(formData.get(key) ?? "").trim();
   const fieldErrors = {};
-  if (!KEY_ID_PATTERN.test(keyId)) fieldErrors.keyId = "Enter your Key ID. It starts with rzp_test_ or rzp_live_";
-  if (secretInput.length > 200) fieldErrors.keySecret = "That Key Secret is too long";
-  if (webhookInput.length > 200) fieldErrors.webhookSecret = "That webhook secret is too long";
 
-  // Leaving the secret blank keeps the saved one, but only for the same Key ID.
-  const sameKey = creator.razorpayKeyId === keyId;
-  let secret = secretInput;
-  if (!secret && sameKey && creator.razorpayKeySecret) secret = decrypt(creator.razorpayKeySecret);
-  if (!secret && !fieldErrors.keySecret) fieldErrors.keySecret = "Enter your Key Secret";
+  const name = legalNameSchema.safeParse(text("legalName"));
+  if (!name.success) fieldErrors.legalName = name.error.issues[0].message;
+
+  // A blank PAN or account number keeps the saved one.
+  let panPlain = null;
+  if (text("pan")) {
+    const pan = panSchema.safeParse(text("pan"));
+    if (pan.success) panPlain = pan.data;
+    else fieldErrors.pan = pan.error.issues[0].message;
+  } else if (!existing) {
+    fieldErrors.pan = "Enter your PAN";
+  }
+
+  let accountPlain = null;
+  if (text("accountNumber")) {
+    const acc = accountNumberSchema.safeParse(text("accountNumber"));
+    if (!acc.success) fieldErrors.accountNumber = acc.error.issues[0].message;
+    else if (text("accountNumber") !== text("accountNumberConfirm")) fieldErrors.accountNumberConfirm = "The account numbers do not match";
+    else accountPlain = acc.data;
+  }
+
+  let ifsc = existing?.ifsc ?? null;
+  if (text("ifsc")) {
+    const i = ifscSchema.safeParse(text("ifsc"));
+    if (i.success) ifsc = i.data;
+    else fieldErrors.ifsc = i.error.issues[0].message;
+  } else {
+    ifsc = null;
+  }
+
+  let upiId = null;
+  if (text("upiId")) {
+    const u = upiSchema.safeParse(text("upiId"));
+    if (u.success) upiId = u.data;
+    else fieldErrors.upiId = u.error.issues[0].message;
+  }
+
+  const hasBank = Boolean(accountPlain || existing?.accountEnc);
+  if (hasBank && !ifsc && !fieldErrors.ifsc) fieldErrors.ifsc = "Enter the IFSC code";
+  if (!hasBank && ifsc && !fieldErrors.accountNumber) fieldErrors.accountNumber = "Enter the account number for this IFSC code";
+  if (!hasBank && !upiId && !fieldErrors.upiId && !fieldErrors.accountNumber) {
+    fieldErrors.accountNumber = "Add a bank account or a UPI ID";
+  }
   if (Object.keys(fieldErrors).length) return { error: "Please fix the highlighted fields.", fieldErrors };
 
-  const check = await verifyRazorpayKeys(keyId, secret);
-  if (!check.ok) return { error: check.error, fieldErrors: { keySecret: "Not accepted by Razorpay" } };
+  const changed =
+    !existing ||
+    panPlain !== null ||
+    accountPlain !== null ||
+    name.data !== existing.legalName ||
+    ifsc !== existing.ifsc ||
+    upiId !== existing.upiId;
+  if (!changed) return { ok: true, unchanged: true };
 
-  await db.creator.update({
-    where: { id: creator.id },
-    data: {
-      razorpayKeyId: keyId,
-      razorpayKeySecret: encrypt(secret),
-      // A webhook secret belongs to one Razorpay account: a new Key ID invalidates the old one.
-      razorpayWebhookSecret: webhookInput ? encrypt(webhookInput) : sameKey ? creator.razorpayWebhookSecret : null,
-    },
-  });
+  const data = {
+    legalName: name.data,
+    panEnc: panPlain ? encrypt(panPlain) : existing.panEnc,
+    panLast4: panPlain ? panPlain.slice(-4) : existing.panLast4,
+    accountEnc: accountPlain ? encrypt(accountPlain) : existing?.accountEnc ?? null,
+    accountLast4: accountPlain ? accountPlain.slice(-4) : existing?.accountLast4 ?? null,
+    ifsc,
+    upiId,
+    status: "PENDING",
+    statusNote: null,
+    verifiedAt: null,
+  };
+  await db.payoutAccount.upsert({ where: { creatorId: creator.id }, create: { creatorId: creator.id, ...data }, update: data });
   revalidatePath(PATH);
   revalidatePath("/dashboard", "layout");
-  return { ok: true, mode: keyMode(keyId) };
-}
-
-// Re-checks the saved keys, for example after rotating them in Razorpay.
-export async function testRazorpay() {
-  const { creator } = await requireCreator(PATH);
-  if (!creator.razorpayKeyId || !creator.razorpayKeySecret) return { error: "Razorpay is not connected yet." };
-  const check = await verifyRazorpayKeys(creator.razorpayKeyId, decrypt(creator.razorpayKeySecret));
-  return check.ok ? { ok: true, mode: keyMode(creator.razorpayKeyId) } : { error: check.error };
-}
-
-export async function disconnectRazorpay() {
-  const { creator } = await requireCreator(PATH);
-  const live = await db.offer.count({ where: { creatorId: creator.id, status: "PUBLISHED", type: "ONE_TIME" } });
-  if (live > 0) {
-    return { error: `You have ${live} published paid ${live === 1 ? "offer" : "offers"}. Unpublish ${live === 1 ? "it" : "them"} before disconnecting Razorpay.` };
-  }
-  await db.creator.update({
-    where: { id: creator.id },
-    data: { razorpayKeyId: null, razorpayKeySecret: null, razorpayWebhookSecret: null },
-  });
-  revalidatePath(PATH);
-  revalidatePath("/dashboard", "layout");
-  return { ok: true };
+  return { ok: true, destination: destinationLabel(data) };
 }

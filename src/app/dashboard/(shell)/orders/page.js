@@ -244,6 +244,7 @@ export default async function OrdersPage({ searchParams }) {
                       </td>
                       <td className="whitespace-nowrap px-4 py-4 align-middle">
                         <p className="text-base font-semibold">{o.amountInr > 0 ? formatInr(o.amountInr) : "Free"}</p>
+                        {o.creatorShareInr > 0 && <p className="text-xs text-muted-foreground">You earn {formatInr(o.creatorShareInr)}</p>}
                         {o.razorpayPaymentId && <p className="font-mono text-xs text-muted-foreground">{o.razorpayPaymentId}</p>}
                       </td>
                       <td className="px-4 py-4 align-middle">

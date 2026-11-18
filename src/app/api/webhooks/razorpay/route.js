@@ -1,34 +1,20 @@
 import { db } from "@/lib/db";
-import { decrypt } from "@/lib/crypto";
 import { completePaidOrder, refundOrder } from "@/lib/fulfil";
 import { verifyWebhookSignature } from "@/lib/razorpay";
 
-// Razorpay tells us about payments here, one URL per creator because each creator has their
-// own Razorpay account and their own webhook secret. Everything below is safe to receive twice
+// Razorpay tells us about payments here. There is one URL for the whole platform, because every
+// payment goes through the platform's Razorpay account. Everything below is safe to receive twice
 // or out of order: the work is done by the same exactly-once functions the browser uses.
 
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
-export async function POST(request, { params }) {
-  const { creatorId } = await params;
+export async function POST(request) {
   // The signature is computed over the raw bytes, so read the body as text before parsing.
   const raw = await request.text();
 
-  const creator = await db.creator.findUnique({
-    where: { id: String(creatorId) },
-    select: { id: true, razorpayWebhookSecret: true },
-  });
-  if (!creator) return json({ error: "unknown creator" }, 404);
-  if (!creator.razorpayWebhookSecret) return json({ error: "webhook secret is not set for this creator" }, 400);
-
-  let valid = false;
-  try {
-    valid = verifyWebhookSignature(raw, request.headers.get("x-razorpay-signature"), decrypt(creator.razorpayWebhookSecret));
-  } catch {
-    valid = false;
-  }
-  if (!valid) return json({ error: "invalid signature" }, 400);
+  if (!process.env.RAZORPAY_WEBHOOK_SECRET) return json({ error: "webhook secret is not set" }, 400);
+  if (!verifyWebhookSignature(raw, request.headers.get("x-razorpay-signature"))) return json({ error: "invalid signature" }, 400);
 
   let event;
   try {
@@ -44,10 +30,10 @@ export async function POST(request, { params }) {
     if ((type === "payment.captured" || type === "order.paid") && payment?.order_id && payment?.id) {
       const order = await db.order.findUnique({
         where: { razorpayOrderId: payment.order_id },
-        select: { id: true, amountInr: true, offer: { select: { creatorId: true } } },
+        select: { id: true, amountInr: true },
       });
-      // Only orders that belong to this creator, for exactly the amount we asked for.
-      if (!order || order.offer.creatorId !== creator.id) return json({ ok: true, ignored: "unknown order" });
+      // Only orders we created, for exactly the amount we asked for.
+      if (!order) return json({ ok: true, ignored: "unknown order" });
       if (Number(payment.amount) !== order.amountInr) {
         console.error("razorpay webhook amount mismatch", { order: order.id, expected: order.amountInr, got: payment.amount });
         return json({ ok: true, ignored: "amount mismatch" });

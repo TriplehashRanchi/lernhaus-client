@@ -25,7 +25,9 @@ A platform where Indian creators, coaches and educators sell online courses to s
 If this loop is reliable, the MVP works. Everything else is secondary.
 
 ### Payment model
-Each creator connects their **own Razorpay account**. Student payments go straight to the creator and the platform never holds funds. This avoids payout, KYC and TDS handling in the MVP. The platform earns through a monthly creator subscription (billing is added after launch, see section 12).
+**The platform collects every payment and pays creators out.** Buyers pay the platform's own Razorpay account. The platform keeps a commission (5% by default), records the rest as the creator's earnings in a ledger, and pays creators by bank transfer or UPI. Earnings can be withdrawn after a 7-day hold, which covers refunds and disputes. Creators need no Razorpay account of their own. See section 4.3.
+
+> Compliance: collecting money for other businesses and paying it out can count as payment aggregation under RBI rules, and commission, GST and TDS apply. Confirm the exact setup with Razorpay and a chartered accountant before real customer money goes through it. The ledger is built so it still works if the platform later moves to Razorpay Route.
 
 ---
 
@@ -39,7 +41,7 @@ Each creator connects their **own Razorpay account**. Student payments go straig
 - The product is secure and observable enough to run with real money from day one.
 
 ### Non-goals for the MVP
-Community and chat, live sessions, WhatsApp automations, affiliates, mobile apps, AI tools, custom domains, quizzes and certificates, multi-language UI, international payments, and platform-held payouts. Also deferred: subscription-type offers, instalments, coupons, quantity selection, custom checkout fields, Terms and Conditions checkbox, convenience fees, and video covers on offers. See section 12.
+Community and chat, live sessions, WhatsApp automations, affiliates, mobile apps, AI tools, custom domains, quizzes and certificates, multi-language UI, international payments. Also deferred: subscription-type offers, instalments, coupons, quantity selection, custom checkout fields, Terms and Conditions checkbox, convenience fees, and video covers on offers. See section 12.
 
 ---
 
@@ -49,7 +51,7 @@ Community and chat, live sessions, WhatsApp automations, affiliates, mobile apps
 |---|---|---|
 | Visitor | Not logged in | View storefronts and offer pages, and buy an offer as a guest (an account is created from the billing details) |
 | Student | Logged in | Buy offers, watch purchased lessons, track progress |
-| Creator | Logged in, has a creator profile | Everything a student can, plus build courses, create and publish offers, view sales and students, connect Razorpay |
+| Creator | Logged in, has a creator profile | Everything a student can, plus build courses, create and publish offers, view sales, students and earnings, add payout details and request payouts |
 | Admin | Platform owner | View all users, courses and orders, suspend creators, handle support |
 
 A user starts as a STUDENT. They become a CREATOR when they complete creator onboarding. The ADMIN role is set manually in the database.
@@ -73,13 +75,16 @@ A user starts as a STUDENT. They become a CREATOR when they complete creator onb
 - The public storefront lives at `/c/[slug]`.
 - Acceptance: the creator gets a working storefront URL immediately.
 
-### 4.3 Razorpay connection (creator-owned)
-- The creator pastes their Razorpay Key ID, Key Secret and Webhook Secret in Settings.
-- The Key Secret and Webhook Secret are encrypted with AES-256-GCM (`src/lib/crypto.js`) before storage. They are never returned to the browser after saving.
-- The app shows the creator a webhook URL to paste into their Razorpay dashboard: `/api/webhooks/razorpay/[creatorId]`.
-- A "Test connection" button makes a harmless API call to verify the keys.
-- Publishing a paid offer is blocked until the connection is verified.
-- Known tradeoff: asking creators to paste secret keys is a trust and security burden. The upgrade path is Razorpay Partner OAuth or Route (section 12).
+### 4.3 Payments, earnings and payouts (platform account)
+- **One Razorpay account:** every payment goes through the platform's Razorpay account. The keys live in server environment variables (`RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`) and the secrets never reach the browser. One webhook URL: `/api/webhooks/razorpay`.
+- **Split at payment time:** when a payment is confirmed, the Order stores `commissionInr` and `creatorShareInr` (amount = commission + creator share). The rate is `PLATFORM_COMMISSION_PERCENT` (5 by default). The platform pays Razorpay's fee out of its commission. Changing the rate never rewrites old orders.
+- **Ledger:** `LedgerEntry` rows per creator: `SALE` (+ creator share), `REFUND` (- the share, when an order is refunded), `PAYOUT` (- when a payout is requested), `PAYOUT_REVERSAL` (+ when a request is rejected) and `ADJUSTMENT`. A creator's balance is the sum of their rows. One SALE and one REFUND row per order, so retries cannot double count.
+- **Hold period:** a sale becomes withdrawable `PAYOUT_HOLD_DAYS` (7) days after payment. A refund row copies its sale's availability, so a refund inside the hold nets to zero. If a refund arrives after the creator was paid, the balance goes below zero and is recovered from later sales.
+- **Payout details:** creators add their legal name, PAN, and a bank account (account number and IFSC) or UPI ID in Settings. PAN and account number are encrypted (`src/lib/crypto.js`); only the last four digits are ever shown. Any change sets the details back to "waiting for verification"; an admin verifies them before the first payout. Details are locked while a payout is being processed.
+- **Earnings page (`/dashboard/earnings`):** available, pending (inside the hold), in review and paid-out amounts, a payout history, and the transactions ledger. "Request payout" withdraws everything available (minimum `MIN_PAYOUT_INR`, 500) and is allowed only with verified details. The amount is reserved immediately under a row lock, so it cannot be requested twice.
+- **Payouts (v1 is manual):** an admin sees the queue, sends the bank or UPI transfer outside the app and marks the payout paid with the transfer reference, or rejects it with a reason (the amount returns to the creator). Automatic payouts through RazorpayX are a later step.
+- **Admin (`/admin`):** only emails listed in `ADMIN_EMAILS` can open it; everyone else gets "not found", and every admin action checks again on the server. Pages: overview (what is owed, commission, waiting work), payouts, payout details to verify (full PAN and account shown to the admin only), and orders with a full refund button.
+- Publishing a paid offer needs no payment setup from the creator; earnings build up and are paid once the details are verified.
 
 ### 4.4 Offers (the sellable product)
 An offer is what a buyer purchases. It owns the price, the sales page and the checkout. Courses are the content that an offer unlocks.
@@ -89,7 +94,7 @@ An offer is what a buyer purchases. It owns the price, the sales page and the ch
   - **Details:** title (up to 100 characters), cover image (horizontal, at least 1280x720), description (rich text, required), type (ONE_TIME or FREE), price in INR with an optional discounted price (the original price is shown struck through), slug.
   - **Content:** choose the courses included in the offer, and their order.
   - **After purchase:** a success message shown after payment, plus a "Start learning" button.
-- Status: DRAFT, PUBLISHED (shown as Active) or ARCHIVED. Publishing needs a title, a description, at least one published course and, for a paid offer, a verified Razorpay connection.
+- Status: DRAFT, PUBLISHED (shown as Active) or ARCHIVED. Publishing needs a title, a description, at least one published course and, for a paid offer, a price of at least ₹1.
 - Courses and offers: a course can belong to several offers, and **every course must be linked to at least one offer** (the same rule as TagMango: no offer, no course). A creator therefore creates an offer first. The Courses page shows an empty state "No offer, no course" with a "Create offer" button when no offer exists. Offers can be linked from the course side (Information tab) or from the offer's Content tab.
 - Rules: when a course is added to an offer that already has buyers, the existing buyers also get access. Removing a course never removes access that a buyer already has. An offer with orders cannot be deleted, only archived.
 - Deferred to later phases: SUBSCRIPTION type, instalments and other advanced payment options, coupons, quantity, custom checkout fields, Terms and Conditions checkbox, convenience fee, video covers.
@@ -134,11 +139,11 @@ Data fields:
 ### 4.6 Checkout and payments (Razorpay)
 Guest checkout flow:
 1. The buyer opens the offer page. No login is needed. The checkout card asks for name, email and phone (+91), and shows an order summary and the total. A logged-in buyer has these fields pre-filled.
-2. On "Proceed to pay", the server validates the details with Zod and creates a Razorpay Order using the **offer's creator's** decrypted keys, with the amount read from the database (never from the client). It stores an `Order` with status CREATED, with the buyer's name, email and phone, and with `userId` empty (or set if the buyer is logged in).
+2. On "Proceed to pay", the server validates the details with Zod and creates a Razorpay Order on the **platform's** Razorpay account, with the amount read from the database (never from the client). It stores an `Order` with status CREATED, with the buyer's name, email and phone, and with `userId` empty (or set if the buyer is logged in).
 3. The browser opens Razorpay Checkout with the order ID.
 4. On success, the browser sends the payment ID and signature to `/api/checkout/verify`. The server verifies the signature and returns a "processing" state. Access is granted only by the webhook or by a verified signature check, both going through the same idempotent function.
-5. The webhook `payment.captured` (and `order.paid`) arrives at `/api/webhooks/razorpay/[creatorId]`. The server verifies the HMAC signature on the raw body with that creator's webhook secret.
-6. In one DB transaction: mark the Order PAID, find or create the buyer's account by email (see below), set `Order.userId`, then `upsert` one Enrollment per course in the offer on `(userId, courseId)`. Retries are safe because of the unique constraint.
+5. The webhook `payment.captured` (and `order.paid`) arrives at `/api/webhooks/razorpay`. The server verifies the HMAC signature on the raw body with `RAZORPAY_WEBHOOK_SECRET`.
+6. In one DB transaction: mark the Order PAID and store its commission and creator share, write the creator's SALE ledger row, find or create the buyer's account by email (see below), set `Order.userId`, then `upsert` one Enrollment per course in the offer on `(userId, courseId)`. Retries are safe because of the unique constraint.
 7. The success page shows the offer's success message and a "Start learning" button. The buyer gets a receipt and access email.
 
 Account handling for guests:
@@ -150,7 +155,7 @@ Rules:
 - The price always comes from the database.
 - Free offers skip Razorpay and create the Enrollments directly, after the same name, email and phone step.
 - A buyer who already owns every course in the offer cannot buy it again.
-- Refunds are done by the creator in Razorpay. The `refund.processed` webhook marks the Order REFUNDED and removes only the Enrollments that this order granted. Access that another paid order also grants stays.
+- Refunds are done by the platform admin (Admin > Orders), which calls Razorpay's refund API. The Order becomes REFUNDED, the buyer loses only the Enrollments that this order granted (access that another paid order also grants stays), and the creator's share is taken back in the ledger. The `refund.processed` webhook does the same and is safe to receive afterwards.
 
 ### 4.7 Student learning area
 - `/learn`: "My courses" with progress bars.
@@ -160,12 +165,13 @@ Rules:
 
 ### 4.8 Creator dashboard
 - Layout: a top bar (Dashboard, Offers, Courses, My learning) with a profile menu, and a sidebar with a search box.
-- Overview: a welcome header, a setup checklist (create an offer, create a course, publish, connect Razorpay), revenue (from paid Orders), number of students, recent sales.
+- Overview: a welcome header, a setup checklist (create an offer, create a course, publish, add payout details), revenue (money kept, refunds left out), number of students, recent sales.
 - Offers list with status, price and active students (section 4.4).
 - Courses list with status and student count.
 - Students list (name, email, enrolled date, progress).
 - Orders list with status.
-- Settings: profile, Razorpay connection.
+- Earnings: balances, payout requests, payout history and the ledger.
+- Settings: profile and payout details.
 
 ### 4.9 Admin panel (minimal)
 - Lists of users, creators, courses and orders with search.
@@ -185,11 +191,11 @@ Next.js (App Router, JavaScript) ── hosted on Vercel
   ├── Server Components / Server Actions  → Prisma → Supabase Postgres
   ├── Route Handlers (/api/...)           → Razorpay API, Cloudflare Stream API
   ├── src/proxy.js                        → Supabase session refresh + route guard
-  └── Webhooks (/api/webhooks/razorpay/[creatorId])
+  └── Webhooks (/api/webhooks/razorpay)
 
 External services
   ├── Supabase: Postgres + Auth
-  ├── Razorpay: payments (creator-owned accounts)
+  ├── Razorpay: payments (platform account)
   ├── Cloudflare Stream: video storage, transcoding, signed playback
   ├── Cloudflare R2 (optional): thumbnails and PDFs
   ├── Resend / SES: email
@@ -211,7 +217,10 @@ Defined in `prisma/schema.prisma`.
 | Model | Purpose |
 |---|---|
 | User | Mirrors the Supabase auth user (same UUID), with role |
-| Creator | Storefront profile and encrypted Razorpay credentials |
+| Creator | Storefront profile |
+| PayoutAccount | Where a creator is paid: legal name, encrypted PAN and account number, IFSC or UPI, verification status |
+| LedgerEntry | One row per money movement owed to a creator (sale, refund, payout, reversal, adjustment) with the date it becomes withdrawable |
+| Payout | A withdrawal request: amount, destination snapshot, status (requested, paid, rejected) and transfer reference |
 | Offer | Sellable product: title, cover, description, type, price and optional discounted price in paise, slug, success message, status |
 | OfferItem | Links an offer to a course, with position. Unique per `(offerId, courseId)`. Every course must have at least one |
 | Course | Content: title, thumbnail, description, status. No price |
@@ -241,17 +250,19 @@ Additions needed before launch: a `WebhookEvent` table (event ID, creator, paylo
 | `/dashboard/offers`, `/dashboard/offers/new`, `/dashboard/offers/[id]` | Creator | Offer list and editor |
 | `/dashboard/courses`, `/dashboard/courses/new`, `/dashboard/courses/[id]` | Creator | Course list and builder |
 | `/dashboard/students`, `/dashboard/orders` | Creator | Reports |
-| `/dashboard/settings` | Creator | Profile and Razorpay connection |
+| `/dashboard/settings` | Creator | Profile and payout details |
+| `/dashboard/earnings` | Creator | Balances, payouts and the ledger |
+| `/admin`, `/admin/payouts`, `/admin/creators`, `/admin/orders` | Admin (`ADMIN_EMAILS`) | Payouts, verification, refunds |
 | `/admin` | Admin | Platform administration |
 | `/api/checkout/create`, `/api/checkout/verify` | Public (rate limited) | Order creation from guest details, and signature verification |
-| `/api/webhooks/razorpay/[creatorId]` | Razorpay | Payment events (excluded from the auth proxy) |
+| `/api/webhooks/razorpay` | Razorpay | Payment events (excluded from the auth proxy) |
 | `/api/video/upload-url`, `/api/video/token` | Creator / Enrolled | Upload and signed playback |
 
 ---
 
 ## 8. Security requirements
 
-- **Secrets:** Razorpay secrets are encrypted at rest; `ENCRYPTION_KEY` lives only in environment variables; secrets never reach the client or logs.
+- **Secrets:** the Razorpay secrets are environment variables only; creators' PAN and account numbers are encrypted at rest; `ENCRYPTION_KEY` lives only in environment variables; secrets never reach the client or logs.
 - **Webhooks:** verify HMAC-SHA256 on the raw request body; reject on mismatch; deduplicate by event ID; return 200 quickly.
 - **Authorization:** every server action and route handler checks the session and then ownership (a creator can only touch their own courses and offers; a student only their own enrollments).
 - **Guest checkout:** the Supabase service-role key is used only in server code and never reaches the client or logs. A guest is never signed in to an account that already exists for that email. Order creation is rate limited per IP and per email. Fulfilment is idempotent, so the webhook and the success page can both run it safely.
@@ -270,7 +281,7 @@ Additions needed before launch: a `WebhookEvent` table (event ID, creator, paylo
 Needs review by a lawyer or CA before launch:
 - Terms of Service, Privacy Policy (DPDP Act 2023) and Refund Policy pages.
 - GST: the platform's own subscription fees are subject to GST; invoices are required. Creators are responsible for GST on their own sales.
-- Razorpay requires each creator's business details and a website with policies, because they are the merchant of record.
+- The platform is the merchant of record for Razorpay (one activation, one website with policies). Check with Razorpay and a chartered accountant: RBI payment-aggregator rules, GST on the commission, TDS and TCS on payouts, and invoices to creators.
 - A content policy and a takedown process for copyright complaints.
 
 ---
@@ -327,7 +338,7 @@ Needs review by a lawyer or CA before launch:
 | 1.1 | Creator subscription billing (Razorpay Subscriptions), coupons, GST invoices, subscription-type offers, checkout custom fields, Terms and Conditions checkbox, quantity |
 | 1.2 | Quizzes, certificates, course reviews, email automations |
 | 2 | Live sessions (Zoom or Meet), community, WhatsApp automations, affiliates |
-| 2.5 | Razorpay Route or Partner OAuth for automatic commission and no pasted keys, instalments |
+| 2.5 | Automatic payouts (RazorpayX) or Razorpay Route for split payments, instalments |
 | 3 | Custom domains, white-label mobile apps, AI landing-page builder, DRM video |
 
 ---
@@ -343,7 +354,7 @@ Needs review by a lawyer or CA before launch:
 | M3b | Offers: schema, list page and editor with live preview | 4-5 days |
 | M3c | Course builder: courses page, create dialog with required offer link, editor (Curriculum, Information, Drip), publish rules | 5-7 days |
 | M4 | Video: Cloudflare Stream upload and signed playback | 3-4 days |
-| M5 | Public offer pages, Razorpay connection, guest checkout (service-role key, custom SMTP) and webhook | 9-12 days |
+| M5 | Public offer pages, platform payments with ledger and payouts, guest checkout (service-role key, custom SMTP) and webhook | 9-12 days |
 | M6 | Student player, progress, drip | 4-5 days |
 | M7 | Email, admin panel, creator reports | 4-5 days |
 | M8 | Security hardening, tests, CI, staging, launch checklist | 5-7 days |
@@ -359,7 +370,7 @@ About 9-11 weeks of solo work. Order matters: payments (M5) should be built and 
 | Creators paste secret keys, which is a trust problem | Encrypt at rest, explain clearly, plan for Partner OAuth |
 | Paid but no access due to a missed webhook | Idempotent handler plus reconciliation job plus signature-verify path |
 | Video piracy | Signed URLs, short expiry, and later DRM |
-| Creators bypass platform fees | Subscription model (not commission) in the MVP, so there is nothing to bypass |
+| Creators move buyers off the platform to avoid commission | Platform-only checkout; a monthly plan can be added later |
 | Regulatory or tax mistakes | Legal and CA review before launch |
 | Solo-developer bandwidth | Strict MVP scope; defer everything in section 12 |
 | Guest checkout lets someone buy with another person's email | Never auto-login an existing account; attach the purchase and send a login link; rate limit order creation |
