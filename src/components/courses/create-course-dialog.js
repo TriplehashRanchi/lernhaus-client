@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { BookOpen, Plus } from "lucide-react";
+import { BookOpen, ChevronDown, Plus } from "lucide-react";
 import { createCourse } from "@/app/dashboard/courses/actions";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,6 +24,17 @@ export function CreateCourseButton({ offers, defaultOpen = false, size = "lg" })
   const [selected, setSelected] = useState([]);
   const [errors, setErrors] = useState({});
   const [pending, startTransition] = useTransition();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const close = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [menuOpen]);
 
   function toggle(id) {
     setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
@@ -48,6 +59,8 @@ export function CreateCourseButton({ offers, defaultOpen = false, size = "lg" })
     });
   }
 
+  const names = offers.filter((o) => selected.includes(o.id)).map((o) => o.title);
+  const summary = names.length === 0 ? "Select offers" : names.length <= 2 ? names.join(", ") : names.length + " offers selected";
   const ready = title.trim().length > 0 && selected.length > 0;
 
   return (
@@ -55,9 +68,9 @@ export function CreateCourseButton({ offers, defaultOpen = false, size = "lg" })
       <Button size={size} onClick={() => setOpen(true)}>
         <Plus aria-hidden /> Create course
       </Button>
-      <Dialog open={open} onOpenChange={(v) => !pending && setOpen(v)}>
-        <DialogContent className="grid-cols-[minmax(0,1fr)] sm:max-w-md">
-          <form onSubmit={submit} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
+      <Dialog open={open} onOpenChange={(v) => { if (!pending) { setOpen(v); if (!v) setMenuOpen(false); } }}>
+        <DialogContent className="grid-cols-[minmax(0,1fr)] p-6 ring-0 sm:p-8" style={{ maxWidth: "min(32rem, calc(100% - 2rem))" }}>
+          <form onSubmit={submit} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6">
             <DialogHeader className="items-center text-center">
               <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-brand-50 text-brand-600">
                 <BookOpen className="h-7 w-7" aria-hidden />
@@ -79,9 +92,10 @@ export function CreateCourseButton({ offers, defaultOpen = false, size = "lg" })
                   onChange={(e) => setTitle(e.target.value)}
                   maxLength={100}
                   autoFocus
+                  autoComplete="off"
                   aria-invalid={Boolean(errors.title)}
                   placeholder="e.g. Learn Aquascaping from Scratch"
-                  className="h-11 w-full rounded-lg border border-border bg-background px-3 pr-14 text-sm outline-none focus:border-ring focus:ring-3 focus:ring-ring/50 aria-invalid:border-destructive"
+                  className="h-12 w-full rounded-lg border border-border bg-background px-3.5 pr-14 text-sm outline-none focus:border-ring focus:ring-3 focus:ring-ring/50 aria-invalid:border-destructive"
                 />
                 <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
                   {100 - title.length}
@@ -90,36 +104,43 @@ export function CreateCourseButton({ offers, defaultOpen = false, size = "lg" })
               {errors.title && <p role="alert" className="mt-1.5 text-sm text-destructive">{errors.title}</p>}
             </div>
 
-            <fieldset className="min-w-0">
-              <legend className="text-sm font-medium">
+            <div ref={menuRef} className="relative min-w-0">
+              <p id="offers-label" className="text-sm font-medium">
                 Link offers to this course <span className="text-destructive">*</span>
-              </legend>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                Buyers of a linked offer get access to this course.
               </p>
-              <div className="mt-2 max-h-44 space-y-1 overflow-y-auto rounded-lg border border-border p-1">
-                {offers.map((o) => (
-                  <label
-                    key={o.id}
-                    className="flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 hover:bg-muted"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={selected.includes(o.id)}
-                      onChange={() => toggle(o.id)}
-                      className="h-4 w-4 accent-brand-600"
-                    />
-                    <span className="min-w-0 flex-1 truncate">{o.title}</span>
-                    <span className="text-xs text-muted-foreground">{statusLabel[o.status]}</span>
-                  </label>
-                ))}
-              </div>
+              <p className="mt-0.5 text-xs text-muted-foreground">Buyers of a linked offer get access to this course.</p>
+              <button
+                type="button"
+                aria-haspopup="listbox"
+                aria-expanded={menuOpen}
+                aria-labelledby="offers-label"
+                onClick={() => setMenuOpen((v) => !v)}
+                className={"mt-2 flex h-12 w-full items-center justify-between gap-2 rounded-lg border bg-background px-3.5 text-left text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 " + (errors.offers ? "border-destructive" : menuOpen ? "border-ring" : "border-border")}
+              >
+                <span className={"min-w-0 flex-1 truncate " + (selected.length ? "" : "text-muted-foreground")}>{summary}</span>
+                <ChevronDown className={"h-4 w-4 shrink-0 text-muted-foreground transition " + (menuOpen ? "rotate-180" : "")} aria-hidden />
+              </button>
+              {menuOpen && (
+                <div role="listbox" aria-multiselectable="true" aria-label="Offers" className="absolute inset-x-0 top-full z-20 mt-1.5 max-h-56 overflow-y-auto rounded-lg border border-border bg-background p-1.5 shadow-lg">
+                  {offers.length === 0 && <p className="px-3 py-3 text-sm text-muted-foreground">Create an offer first.</p>}
+                  {offers.map((o) => {
+                    const on = selected.includes(o.id);
+                    return (
+                      <label key={o.id} role="option" aria-selected={on} className={"flex cursor-pointer items-center gap-3 rounded-md px-3 py-3 text-sm hover:bg-muted " + (on ? "bg-brand-50" : "")}>
+                        <input type="checkbox" checked={on} onChange={() => toggle(o.id)} className="h-4 w-4 accent-brand-600" />
+                        <span className="min-w-0 flex-1 truncate">{o.title}</span>
+                        <span className="text-xs text-muted-foreground">{statusLabel[o.status]}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
               {errors.offers && <p role="alert" className="mt-1.5 text-sm text-destructive">{errors.offers}</p>}
-            </fieldset>
+            </div>
 
             {errors.form && <p role="alert" className="text-sm text-destructive">{errors.form}</p>}
 
-            <Button type="submit" size="lg" disabled={!ready || pending} className="h-11 w-full text-base">
+            <Button type="submit" size="lg" disabled={!ready || pending} className="h-12 w-full text-base">
               {pending ? "Creating…" : "Continue"}
             </Button>
           </form>

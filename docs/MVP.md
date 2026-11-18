@@ -52,7 +52,7 @@ Community and chat, live sessions, WhatsApp automations, affiliates, mobile apps
 | Visitor | Not logged in | View offer pages and buy an offer as a guest (an account is created from the billing details) |
 | Student | Logged in, no creator profile | Buy offers, watch purchased lessons, track progress. Lands on My courses (`/learn`) |
 | Creator | Logged in, has a creator profile | Build courses, create and publish offers, view sales, students and earnings, add payout details and request payouts. Lands on the dashboard (`/dashboard`) |
-| Admin | An email listed in `ADMIN_EMAILS` | Payouts, payout-detail verification, refunds. Lands on `/admin` |
+| Admin | An email listed in `ADMIN_EMAILS` | Payouts, payout-detail verification, refunds. Lands on `/admin`. The account is created automatically the first time this email asks for a login code (no sign-up needed) |
 
 **One account, one role.** Someone who is two things uses two accounts with two emails. Each role sees only its own screens, with no links to the others:
 - A creator opening the student area is sent to the dashboard. A student opening the dashboard is sent to My courses (or to creator setup if they have no courses yet). An admin opening either is sent to `/admin`. Everyone else gets "not found" for `/admin`.
@@ -86,7 +86,7 @@ A new account starts as a student. It becomes a creator by completing creator on
 - **Payout details:** creators add their legal name, PAN, and a bank account (account number and IFSC) or UPI ID in Settings. PAN and account number are encrypted (`src/lib/crypto.js`); only the last four digits are ever shown. Any change sets the details back to "waiting for verification"; an admin verifies them before the first payout. Details are locked while a payout is being processed.
 - **Earnings page (`/dashboard/earnings`):** available, pending (inside the hold), in review and paid-out amounts, a payout history, and the transactions ledger. "Request payout" withdraws everything available (minimum `MIN_PAYOUT_INR`, 500) and is allowed only with verified details. The amount is reserved immediately under a row lock, so it cannot be requested twice.
 - **Payouts (v1 is manual):** an admin sees the queue, sends the bank or UPI transfer outside the app and marks the payout paid with the transfer reference, or rejects it with a reason (the amount returns to the creator). Automatic payouts through RazorpayX are a later step.
-- **Admin (`/admin`):** only emails listed in `ADMIN_EMAILS` can open it; everyone else gets "not found", and every admin action checks again on the server. Pages: overview (what is owed, commission, waiting work), payouts, payout details to verify (full PAN and account shown to the admin only), and orders with a full refund button.
+- **Admin (`/admin`):** only emails listed in `ADMIN_EMAILS` can open it; everyone else gets "not found", and every admin action checks again on the server. Same layout as the creator area (top bar with tabs and a bell for waiting work, sidebar with search and count badges). Pages: overview (what is owed, commission, waiting work), payouts, payout details (full PAN and account shown to the admin only; waiting details can be verified or rejected, verified ones only show "Remove verification"), and orders with a full refund button.
 - Publishing a paid offer needs no payment setup from the creator; earnings build up and are paid once the details are verified.
 
 ### 4.4 Offers (the sellable product)
@@ -105,7 +105,7 @@ An offer is what a buyer purchases. It owns the price, the sales page and the ch
 ### 4.4b Course builder
 **Courses page** (`/dashboard/courses`): a card grid with cover, status badge (DRAFT, PUBLISHED, ARCHIVED), title, "N sections, N lessons", an "Edit course" button and a more menu (archive, delete if allowed). Search by title or description, a status filter, and a "Create" button. When there are no offers, an empty state explains "Create an offer first" with a button to `/dashboard/offers/new`.
 
-**Create dialog:** a working title (required, up to 100 characters, editable later) and a required picker "Link offers to this course" (multi-select of the creator's non-archived offers). Continue stays disabled until both are set. The course is created as a DRAFT and the editor opens.
+**Create dialog:** a working title (required, up to 100 characters, editable later) and a required dropdown "Link offers to this course" (multi-select with checkboxes, opens as a floating panel, lists the creator's non-archived offers; one course can be linked to many offers). Continue stays disabled until both are set. The course is created as a DRAFT and the editor opens.
 
 **Course editor** (`/dashboard/courses/[id]`): a full-page editor. The top bar has a back arrow, the course title, "Preview changes" and "Publish" (or "Unpublish"). A left menu has three tabs:
 - **Curriculum:** Sections, each with Lessons. Buttons: "Add new section", "Add lesson", rename, delete, and up and down arrows to reorder (drag-and-drop later). Each lesson has a "Free preview" toggle ("make this lesson free for people who have not bought"). "+ Content" opens a type picker. MVP types: **Video** (YouTube or Vimeo link now, Cloudflare Stream upload in M4), **Audio** (MP3, M4A, AAC, WAV, OGG up to 50 MB), **Image** (JPG, PNG, WebP up to 10 MB), **PDF** (up to 25 MB), **Text** (rich-text editor: Normal and headings, bold, italic, bulleted and numbered lists, links, emoji and inline images up to 2 MB) and **Link**. Every type can also carry optional rich-text notes. Later: quiz, assignment, and extra files as resources. New courses start with an Introduction section and one chapter.
@@ -149,7 +149,7 @@ Guest checkout flow:
 7. The success page shows the offer's success message and a "Start learning" button. The buyer gets a receipt and access email.
 
 Account handling for guests:
-- **New email:** the server creates the account with the Supabase admin API. The success page signs the buyer in automatically; an access email with a "Log in and start learning" button (email pre-filled) is sent after every purchase. Later logins use a code by email.
+- **New email:** the server creates the account with the Supabase admin API. The buyer is not signed in automatically: the success page has a "Start learning" button that opens the login page with the email pre-filled, and the buyer taps "Send code". An access email with the same button is sent after every purchase.
 - **Email that already has an account:** the buyer is **never** signed in automatically, because anyone can type someone else's email. The purchase is attached to that account, and the buyer is told to log in or is sent a login link by email.
 - The `User` row is created together with the auth user, with the name and phone from the billing details.
 
@@ -166,7 +166,7 @@ Rules:
 - Video playback uses short-lived signed tokens generated server-side after the access check.
 
 ### 4.8 Creator dashboard
-- Layout: a top bar (Dashboard, Offers, Courses, My learning) with a profile menu, and a sidebar with a search box.
+- Layout: a top bar (Dashboard, Offers, Courses) with a profile menu, and sidebar items Get started, Offers, Courses, Students, Orders, Earnings and Settings, and a sidebar with a search box.
 - Overview: a welcome header, a setup checklist (create an offer, create a course, publish, add payout details), revenue (money kept, refunds left out), number of students, recent sales.
 - Offers list with status, price and active students (section 4.4).
 - Courses list with status and student count.
