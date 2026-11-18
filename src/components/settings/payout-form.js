@@ -18,7 +18,8 @@ const STATUS = {
 
 // `account` holds only safe values from the server: the encrypted PAN and account number never
 // reach the browser, just their last four digits.
-export function PayoutForm({ account, locked }) {
+// `embedded` is for use inside a pop-up: no outer padding and no status banner (the page shows it).
+export function PayoutForm({ account, locked, embedded = false, onSaved }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const hydrated = useSyncExternalStore(() => () => {}, () => true, () => false);
@@ -28,7 +29,9 @@ export function PayoutForm({ account, locked }) {
   function submit(e) {
     e.preventDefault();
     setErrors({});
-    const fd = new FormData(e.currentTarget);
+    // Keep the form element: the event is gone by the time the save finishes.
+    const formEl = e.currentTarget;
+    const fd = new FormData(formEl);
     startTransition(async () => {
       try {
         const res = await savePayoutAccount(fd);
@@ -38,8 +41,9 @@ export function PayoutForm({ account, locked }) {
           return;
         }
         toast.success(res.unchanged ? "Nothing changed" : "Payout details saved");
-        if (!res.unchanged) for (const el of e.currentTarget.querySelectorAll("[data-secret]")) el.value = "";
+        if (!res.unchanged) for (const el of formEl.querySelectorAll("[data-secret]")) el.value = "";
         router.refresh();
+        onSaved?.();
       } catch {
         toast.error("Network problem. Please try again.");
       }
@@ -47,8 +51,8 @@ export function PayoutForm({ account, locked }) {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-5 p-6" aria-label="Payout details">
-      {status && (
+    <form onSubmit={submit} className={cn("space-y-5", !embedded && "p-6")} aria-label="Payout details">
+      {status && !embedded && (
         <div className={cn("flex items-start gap-3 rounded-xl px-4 py-3 text-sm", status.cls)}>
           <status.icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
           <div>
@@ -57,7 +61,7 @@ export function PayoutForm({ account, locked }) {
           </div>
         </div>
       )}
-      {locked && <p className="rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground">A payout is being processed, so these details are locked until it is paid.</p>}
+      {locked && !embedded && <p className="rounded-xl bg-muted px-4 py-3 text-sm text-muted-foreground">A payout is being processed, so these details are locked until it is paid.</p>}
 
       <p className="text-sm text-muted-foreground">
         We pay your earnings to this account. Your PAN and bank account number are stored encrypted, and we only ever show the last four digits.

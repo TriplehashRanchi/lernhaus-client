@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 import { requireCreator } from "@/lib/auth";
-import { PayoutForm } from "@/components/settings/payout-form";
-import { SettingsCard, SettingsHeader } from "@/components/settings/settings-shell";
+import { PayoutSection } from "@/components/settings/payout-section";
+import { SettingsHeader } from "@/components/settings/settings-shell";
 
 export const metadata = { title: "Payment details" };
 
@@ -16,8 +16,7 @@ export default async function PayoutSettingsPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <SettingsHeader title="Payment details" description="Where we send the money you earn from your sales." />
-      <SettingsCard>
-        <PayoutForm
+      <PayoutSection
           account={
             account && {
               legalName: account.legalName,
@@ -30,8 +29,7 @@ export default async function PayoutSettingsPage() {
             }
           }
           locked={openPayouts > 0}
-        />
-      </SettingsCard>
+      />
     </div>
   );
 }
