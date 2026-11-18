@@ -36,13 +36,13 @@ function initials(name) {
     .toUpperCase();
 }
 
-export function AdminTopbar({ waiting }) {
+export function AdminTopbar({ waiting = {} }) {
   const pathname = usePathname();
   const { user } = useAuth();
   const { name, email } = user ?? {};
   const alerts = [
-    waiting.payouts > 0 && { href: "/admin/payouts", text: `${waiting.payouts} payout ${waiting.payouts === 1 ? "request is" : "requests are"} waiting to be sent` },
-    waiting.details > 0 && { href: "/admin/creators", text: `${waiting.details} payout ${waiting.details === 1 ? "detail is" : "details are"} waiting for verification` },
+    (waiting.payouts ?? 0) > 0 && { href: "/admin/payouts", text: `${waiting.payouts} payout ${waiting.payouts === 1 ? "request is" : "requests are"} waiting to be sent` },
+    (waiting.details ?? 0) > 0 && { href: "/admin/creators", text: `${waiting.details} payout ${waiting.details === 1 ? "detail is" : "details are"} waiting for verification` },
   ].filter(Boolean);
 
   return (

@@ -6,7 +6,7 @@ import { BadgeCheck, Layers, Receipt, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 // The left menu, styled like the creator dashboard's. A number shows how much is waiting.
-export function AdminNav({ waiting }) {
+export function AdminNav({ waiting = {} }) {
   const pathname = usePathname();
   const items = [
     { href: "/admin", label: "Overview", icon: Layers, exact: true },
