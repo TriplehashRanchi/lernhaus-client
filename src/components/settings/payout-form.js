@@ -9,6 +9,7 @@ import { Field, inputClass } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
+import { maskAccount, maskPan } from "@/lib/mask";
 
 const STATUS = {
   PENDING: { icon: Clock, cls: "bg-amber-50 text-amber-800", text: "Waiting for verification. We check new details before the first payout." },
@@ -76,7 +77,7 @@ export function PayoutForm({ account, locked, embedded = false, onSaved }) {
           label="PAN"
           htmlFor="pay-pan"
           required={!account}
-          hint={account ? `Saved: ••••••${account.panLast4}. Leave blank to keep it.` : "Needed for tax records."}
+          hint={account ? `Saved: ${maskPan(account.panLast4)}. Leave blank to keep it.` : "Needed for tax records."}
           error={errors.pan}
         >
           <input id="pay-pan" name="pan" data-secret placeholder="ABCDE1234F" maxLength={10} autoComplete="off" aria-invalid={Boolean(errors.pan)} className={cn(inputClass, "uppercase")} />
@@ -86,7 +87,7 @@ export function PayoutForm({ account, locked, embedded = false, onSaved }) {
           <Field
             label="Bank account number"
             htmlFor="pay-account"
-            hint={account?.accountLast4 ? `Saved: ••••${account.accountLast4}. Leave blank to keep it.` : undefined}
+            hint={account?.accountLast4 ? `Saved: ${maskAccount(account.accountLast4)}. Leave blank to keep it.` : undefined}
             error={errors.accountNumber}
           >
             <input id="pay-account" name="accountNumber" data-secret inputMode="numeric" maxLength={18} autoComplete="off" aria-invalid={Boolean(errors.accountNumber)} className={inputClass} />

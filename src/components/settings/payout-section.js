@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { BadgeCheck, Clock, Landmark, Pencil, Plus, TriangleAlert } from "lucide-react";
 import { PayoutForm } from "@/components/settings/payout-form";
+import { maskAccount, maskPan } from "@/lib/mask";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -53,10 +54,10 @@ export function PayoutSection({ account, locked }) {
               </span>
               <div className="min-w-0">
                 <p className="break-words text-lg font-semibold">{account.legalName}</p>
-                {account.accountLast4 && <p className="mt-0.5 text-sm text-muted-foreground">Bank account ending {account.accountLast4}</p>}
+                {account.accountLast4 && <p className="mt-0.5 text-sm text-muted-foreground">Bank account {maskAccount(account.accountLast4)}</p>}
                 {account.ifsc && <p className="text-sm text-muted-foreground">IFSC {account.ifsc}</p>}
                 {account.upiId && <p className="break-all text-sm text-muted-foreground">UPI {account.upiId}</p>}
-                <p className="text-sm text-muted-foreground">PAN ending {account.panLast4}</p>
+                <p className="text-sm text-muted-foreground">PAN {maskPan(account.panLast4)}</p>
               </div>
             </div>
             <Button type="button" variant="outline" size="lg" onClick={() => setEditing(true)} disabled={locked} className="h-10">

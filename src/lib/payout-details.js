@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { maskAccount } from "@/lib/mask";
 
 // Validation for where a creator wants to be paid. The PAN and the bank account number are
 // encrypted before they are stored, and only the last four digits are ever shown again.
@@ -26,7 +27,7 @@ export const legalNameSchema = z.string().trim().min(2, "Enter the name on your 
 
 // A short, safe description of where the money goes, kept on each payout request.
 export function destinationLabel({ accountLast4, ifsc, upiId }) {
-  if (accountLast4 && ifsc) return `Bank account ending ${accountLast4} · IFSC ${ifsc}`;
+  if (accountLast4 && ifsc) return `Bank account ${maskAccount(accountLast4)} · IFSC ${ifsc}`;
   if (upiId) return `UPI ${upiId}`;
   return "Payout details missing";
 }
