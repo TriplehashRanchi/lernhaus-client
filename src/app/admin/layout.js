@@ -1,36 +1,53 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { LogOut } from "lucide-react";
+import { Search } from "lucide-react";
+import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin";
 import { AdminNav } from "@/components/admin/admin-nav";
+import { AdminTopbar } from "@/components/admin/topbar";
+import { AuthProvider } from "@/components/auth-provider";
 import { FullPageSpinner } from "@/components/ui/spinner";
 
 export const metadata = { title: "Admin", robots: { index: false } };
 
-// The platform owner's area. Every page and action checks admin access on the server again.
+// The platform owner's area, built like the creator dashboard: a top bar, a left menu with search,
+// and a main area that scrolls on its own. Every page and action checks admin access on the server again.
 async function Frame({ children }) {
   await connection();
   const user = await requireAdmin("/admin");
+  const [payouts, details] = await Promise.all([
+    db.payout.count({ where: { status: "REQUESTED" } }),
+    db.payoutAccount.count({ where: { status: "PENDING" } }),
+  ]);
+  const waiting = { payouts, details };
+  const authUser = { id: user.id, email: user.email, name: user.name || "Admin", avatarUrl: null, role: user.role };
+
   return (
-    <div className="flex min-h-screen flex-col bg-surface">
-      <header className="sticky top-0 z-40 border-b border-border bg-background">
-        <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
-          <div className="flex items-center gap-6">
-            <span className="text-xl font-semibold tracking-tight text-brand-700">Admin</span>
-            <AdminNav />
-          </div>
-          <div className="flex items-center gap-4 text-sm">
-            <span className="hidden text-muted-foreground sm:inline">{user.email}</span>
-            <form action="/auth/signout" method="post">
-              <button type="submit" className="inline-flex items-center gap-1.5 font-medium text-slate-700 hover:text-slate-900">
-                <LogOut className="h-4 w-4" aria-hidden /> Logout
-              </button>
+    <AuthProvider initialUser={authUser}>
+      <div className="flex min-h-screen flex-col bg-surface">
+        <AdminTopbar waiting={waiting} />
+        <div className="flex flex-1 flex-col md:h-[calc(100vh-73px)] md:flex-none md:flex-row md:overflow-hidden">
+          <aside className="border-b border-border bg-background md:h-full md:w-80 md:shrink-0 md:overflow-y-auto md:border-b-0 md:border-r">
+            <form action="/admin/orders" role="search" className="relative hidden border-b border-border px-4 py-4 md:block">
+              <Search className="pointer-events-none absolute left-8 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-700" aria-hidden />
+              <input
+                type="search"
+                name="q"
+                placeholder="Search…"
+                aria-label="Search all orders"
+                className="h-12 w-full rounded-lg border border-border bg-background pl-12 pr-3 text-base outline-none placeholder:text-slate-500 focus:border-ring focus:ring-3 focus:ring-ring/50"
+              />
             </form>
-          </div>
+            <div className="px-3 py-3 md:px-4 md:py-4">
+              <AdminNav waiting={waiting} />
+            </div>
+          </aside>
+          <main className="min-w-0 flex-1 px-4 py-6 sm:px-8 sm:py-8 md:h-full md:overflow-y-auto">
+            <div className="mx-auto max-w-7xl">{children}</div>
+          </main>
         </div>
-      </header>
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8">{children}</main>
-    </div>
+      </div>
+    </AuthProvider>
   );
 }
 
