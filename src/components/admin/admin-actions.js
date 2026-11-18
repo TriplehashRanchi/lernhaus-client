@@ -37,7 +37,7 @@ function Busy({ pending }) {
 }
 
 // A box that asks for a reason before rejecting.
-function ReasonForm({ label, placeholder, onSubmit, onCancel, ready }) {
+function ReasonForm({ label, placeholder, onSubmit, onCancel, ready, submitLabel = "Reject" }) {
   const [text, setText] = useState("");
   return (
     <form
@@ -49,7 +49,7 @@ function ReasonForm({ label, placeholder, onSubmit, onCancel, ready }) {
     >
       <input autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder} aria-label={label} maxLength={300} className={inputCls} />
       <Button type="submit" size="lg" variant="destructive" disabled={!ready} className="h-10">
-        Reject
+        {submitLabel}
       </Button>
       <Button type="button" size="lg" variant="ghost" onClick={onCancel} className="h-10">
         Cancel
@@ -58,20 +58,33 @@ function ReasonForm({ label, placeholder, onSubmit, onCancel, ready }) {
   );
 }
 
-export function AccountDecision({ creatorId }) {
+// What an admin can do with someone's payout details depends on where they stand:
+//   PENDING   -> verify them, or reject them with a reason
+//   VERIFIED  -> they are already verified, so the only action is to take the verification back
+export function AccountDecision({ creatorId, status = "PENDING" }) {
   const { run, pending, error, ready } = useRun("Done");
   const [rejecting, setRejecting] = useState(false);
+  const verified = status === "VERIFIED";
   return (
     <div className="space-y-2">
       {rejecting ? (
-        <ReasonForm label="Reason for rejecting the details" placeholder="What should the creator fix?" ready={ready} onCancel={() => setRejecting(false)} onSubmit={(t) => run(() => rejectPayoutAccount(creatorId, t))} />
+        <ReasonForm
+          label="Reason for rejecting the details"
+          placeholder="What should the creator fix?"
+          submitLabel={verified ? "Remove verification" : "Reject"}
+          ready={ready}
+          onCancel={() => setRejecting(false)}
+          onSubmit={(t) => run(() => rejectPayoutAccount(creatorId, t))}
+        />
       ) : (
         <div className="flex flex-wrap gap-2">
-          <Button type="button" size="lg" disabled={!ready} onClick={() => run(() => verifyPayoutAccount(creatorId))} className="h-10">
-            <Busy pending={pending} /> Verify
-          </Button>
+          {!verified && (
+            <Button type="button" size="lg" disabled={!ready} onClick={() => run(() => verifyPayoutAccount(creatorId))} className="h-10">
+              <Busy pending={pending} /> Verify
+            </Button>
+          )}
           <Button type="button" size="lg" variant="outline" disabled={!ready} onClick={() => setRejecting(true)} className="h-10">
-            Reject
+            {verified ? "Remove verification" : "Reject"}
           </Button>
         </div>
       )}

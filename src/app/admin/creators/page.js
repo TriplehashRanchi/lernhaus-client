@@ -2,7 +2,7 @@ import Link from "next/link";
 import { BadgeCheck } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin";
-import { formatDateTime } from "@/lib/dates";
+import { formatDate, formatDateTime } from "@/lib/dates";
 import { revealPayoutAccount } from "@/lib/payout-reveal";
 import { AccountDecision } from "@/components/admin/admin-actions";
 import { cn } from "@/lib/utils";
@@ -106,7 +106,16 @@ export default async function AdminCreators({ searchParams }) {
                         <span className={cn("inline-block rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wide", s.cls)}>{s.label}</span>
                         {a.statusNote && <p className="mt-2 max-w-[14rem] text-xs text-red-700">Note to creator: {a.statusNote}</p>}
                       </td>
-                      <td className="min-w-[14rem] px-4 py-5">{a.status !== "REJECTED" ? <AccountDecision creatorId={a.creatorId} /> : <span className="text-muted-foreground">Waiting for the creator to fix it</span>}</td>
+                      <td className="min-w-[14rem] px-4 py-5">
+                        {a.status === "PENDING" && <AccountDecision creatorId={a.creatorId} status="PENDING" />}
+                        {a.status === "VERIFIED" && (
+                          <div className="space-y-2">
+                            <p className="text-sm text-muted-foreground">Verified{a.verifiedAt ? ` on ${formatDate(a.verifiedAt)}` : ""}. Nothing to do.</p>
+                            <AccountDecision creatorId={a.creatorId} status="VERIFIED" />
+                          </div>
+                        )}
+                        {a.status === "REJECTED" && <span className="text-muted-foreground">Waiting for the creator to fix it</span>}
+                      </td>
                     </tr>
                   );
                 })}
