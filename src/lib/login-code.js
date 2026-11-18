@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail } from "@/lib/email";
 import { loginCodeEmail } from "@/lib/email-templates";
+import { isAdminEmail } from "@/lib/admin-emails";
 
 // Passwordless sign-in. Supabase makes the one-time code (via the admin API, so Supabase sends
 // nothing itself); we email it through our own SMTP and Supabase checks it later. The code
@@ -19,7 +20,9 @@ const ago = (ms) => new Date(Date.now() - ms);
 // Asks for a sign-in code to be emailed.
 //   intent "login":  only for emails that already have an account. For any other email nothing
 //                    is sent, but the answer looks the same, so the page cannot be used to find
-//                    out who has an account.
+//                    out who has an account. The one exception is an email listed in ADMIN_EMAILS:
+//                    the owner set it, so its account is created on the first login and the
+//                    owner does not have to sign up.
 //   intent "signup": creates the account if it does not exist yet (name and phone are stored on
 //                    it) and sends the code. The email only becomes usable once the code is entered.
 // Returns { ok: true, resendIn } or { error, waitSeconds? }.
@@ -42,8 +45,10 @@ export async function requestLoginCode({ email, name, phone, intent, ip }) {
 
   const existing = await db.user.findUnique({ where: { email }, select: { id: true } });
 
+  const adminEmail = isAdminEmail(email);
+
   // Unknown email on the login screen: say nothing, send nothing (but still count it).
-  if (intent === "login" && !existing) {
+  if (intent === "login" && !existing && !adminEmail) {
     await db.authEmailLog.create({ data: { email, ip, kind: "code" } });
     return { ok: true, resendIn: RESEND_SECONDS };
   }
@@ -53,7 +58,7 @@ export async function requestLoginCode({ email, name, phone, intent, ip }) {
     type: "magiclink",
     email,
     // Only used when this email has no auth account yet (sign up): becomes the profile details.
-    options: existing ? undefined : { data: { full_name: name, phone } },
+    options: existing ? undefined : { data: { full_name: name ?? (adminEmail ? "Platform Admin" : undefined), phone } },
   });
   const code = data?.properties?.email_otp;
   if (error || !code) {
