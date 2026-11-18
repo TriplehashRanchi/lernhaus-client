@@ -7,6 +7,7 @@ import { safeNext, syncUser } from "@/lib/auth";
 import { emailConfigured } from "@/lib/email";
 import { MAX_WRONG_CODES, noteWrongCode, requestLoginCode, wrongCodeCount } from "@/lib/login-code";
 import { emailSchema, nameSchema, phoneSchema } from "@/lib/validation";
+import { isAdminEmail } from "@/lib/admin-emails";
 import { CODE_LENGTH } from "@/lib/code-length";
 
 async function clientIp() {
@@ -47,9 +48,10 @@ export async function requestCode({ intent, email, name, phone }) {
   }
 }
 
-// Where to send someone who did not ask for a particular page: creators to their dashboard,
-// students to their courses, brand-new accounts to the dashboard (which starts creator setup).
-async function defaultDestination(userId) {
+// Where to send someone who did not ask for a particular page: admins to /admin, creators to their
+// dashboard, students to their courses, brand-new accounts to the dashboard (which starts creator setup).
+async function defaultDestination(userId, email) {
+  if (isAdminEmail(email)) return "/admin";
   const [creator, enrollments] = await Promise.all([
     db.creator.findUnique({ where: { userId }, select: { id: true } }),
     db.enrollment.count({ where: { userId } }),
@@ -91,7 +93,7 @@ export async function verifyCode({ email, code, next }) {
 
     const user = await syncUser(result.data.user);
     const requested = next ? safeNext(next, "") : "";
-    return { ok: true, next: requested || (await defaultDestination(user.id)) };
+    return { ok: true, next: requested || (await defaultDestination(user.id, user.email)) };
   } catch (e) {
     console.error("verifyCode failed", e);
     if (e?.code === "P2002") {

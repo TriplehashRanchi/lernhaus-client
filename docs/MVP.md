@@ -50,13 +50,16 @@ Community and chat, live sessions, WhatsApp automations, affiliates, mobile apps
 | Role | Description | Can do |
 |---|---|---|
 | Visitor | Not logged in | View offer pages and buy an offer as a guest (an account is created from the billing details) |
-| Student | Logged in | Buy offers, watch purchased lessons, track progress |
-| Creator | Logged in, has a creator profile | Everything a student can, plus build courses, create and publish offers, view sales, students and earnings, add payout details and request payouts |
-| Admin | Platform owner | View all users, courses and orders, suspend creators, handle support |
+| Student | Logged in, no creator profile | Buy offers, watch purchased lessons, track progress. Lands on My courses (`/learn`) |
+| Creator | Logged in, has a creator profile | Build courses, create and publish offers, view sales, students and earnings, add payout details and request payouts. Lands on the dashboard (`/dashboard`) |
+| Admin | An email listed in `ADMIN_EMAILS` | Payouts, payout-detail verification, refunds. Lands on `/admin` |
 
-A user starts as a STUDENT. They become a CREATOR when they complete creator onboarding. The ADMIN role is set manually in the database.
+**One account, one role.** Someone who is two things uses two accounts with two emails. Each role sees only its own screens, with no links to the others:
+- A creator opening the student area is sent to the dashboard. A student opening the dashboard is sent to My courses (or to creator setup if they have no courses yet). An admin opening either is sent to `/admin`. Everyone else gets "not found" for `/admin`.
+- A creator or admin email cannot be used to buy: checkout asks for a different email.
+- A person who has bought a course cannot start creator onboarding with that account.
 
----
+A new account starts as a student. It becomes a creator by completing creator onboarding (only when it has no courses). The admin role comes from `ADMIN_EMAILS`, not from the database.
 
 ## 4. Feature scope
 

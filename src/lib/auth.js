@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { db } from "@/lib/db";
 import { nameSchema, phoneSchema } from "@/lib/validation";
+import { isAdminEmail } from "@/lib/admin-emails";
 
 // Only allow same-site relative paths to avoid open redirects.
 export function safeNext(next, fallback = "/dashboard") {
@@ -34,13 +35,21 @@ export async function syncUser(authUser) {
   });
 }
 
-// For the dashboard: returns { user, creator } or redirects to login / onboarding.
+// One account has one role, and each role has its own screens:
+//   admin   -> /admin      (an email listed in ADMIN_EMAILS)
+//   creator -> /dashboard  (has a creator profile)
+//   student -> /learn      (everyone else)
+// Someone who is two things uses two accounts. These guards send each role to its own home.
+export const HOME = { admin: "/admin", creator: "/dashboard", student: "/learn" };
+
+// For the creator dashboard: returns { user, creator }, or redirects to login / the right home.
 export async function requireCreator(path = "/dashboard") {
   // The session check reads the current time, so this must run at request time and
   // never while Next prerenders a page shell. Pages render in parallel with their
   // layout, so every caller needs this, not just the layout.
   await connection();
   const user = await requireUser(path);
+  if (isAdminEmail(user.email)) redirect(HOME.admin);
   const creator = await db.creator.findUnique({ where: { userId: user.id } });
   if (!creator) {
     // A student who found the dashboard goes to their courses; someone new goes to creator setup.
@@ -48,6 +57,16 @@ export async function requireCreator(path = "/dashboard") {
     redirect(courses > 0 ? "/learn" : "/onboarding");
   }
   return { user, creator };
+}
+
+// For the student area: returns the user, or sends an admin or a creator to their own home.
+export async function requireLearner(path = "/learn") {
+  await connection();
+  const user = await requireUser(path);
+  if (isAdminEmail(user.email)) redirect(HOME.admin);
+  const creator = await db.creator.findUnique({ where: { userId: user.id }, select: { id: true } });
+  if (creator) redirect(HOME.creator);
+  return user;
 }
 
 // For Server Components / actions: returns the DB user or redirects to login.

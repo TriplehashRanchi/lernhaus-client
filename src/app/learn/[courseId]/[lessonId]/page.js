@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { ArrowLeft, ArrowRight, ChevronRight, Lock } from "lucide-react";
 import { db } from "@/lib/db";
-import { requireUser } from "@/lib/auth";
+import { requireLearner } from "@/lib/auth";
 import { loadLearning } from "@/lib/learn";
 import { Curriculum, lessonMeta, lockText } from "@/components/learn/curriculum";
 import { CompleteButton } from "@/components/learn/complete-button";
@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 
 async function load(courseId, lessonId) {
   await connection();
-  const user = await requireUser(`/learn/${courseId}/${lessonId}`);
+  const user = await requireLearner(`/learn/${courseId}/${lessonId}`);
   const data = await loadLearning(user.id, courseId);
   const entry = data?.flat.find((l) => l.id === lessonId);
   if (!data || !entry) return null;

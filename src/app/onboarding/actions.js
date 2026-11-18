@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
+import { isAdminEmail } from "@/lib/admin-emails";
 import { createClient } from "@/lib/supabase/server";
 import { slugSchema } from "@/lib/slug";
 import { readImage, uploadPublicImage } from "@/lib/storage";
@@ -17,7 +18,9 @@ const profileSchema = z.object({
 // Creates the creator profile and promotes the user from STUDENT to CREATOR.
 export async function createCreatorProfile(_prev, formData) {
   const user = await requireUser("/onboarding");
+  if (isAdminEmail(user.email)) redirect("/admin");
   if (await db.creator.findUnique({ where: { userId: user.id } })) redirect("/dashboard");
+  if ((await db.enrollment.count({ where: { userId: user.id } })) > 0) redirect("/learn");
 
   const values = {
     displayName: String(formData.get("displayName") ?? ""),

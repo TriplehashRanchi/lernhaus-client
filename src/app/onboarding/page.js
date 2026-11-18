@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
+import { isAdminEmail } from "@/lib/admin-emails";
 import { site } from "@/lib/site";
 import { Spinner } from "@/components/ui/spinner";
 import OnboardingForm from "./onboarding-form";
@@ -12,7 +13,10 @@ export const metadata = { title: "Set up your creator profile" };
 async function Content() {
   await connection(); // session checks use the current time: render at request time
   const user = await requireUser("/onboarding");
+  if (isAdminEmail(user.email)) redirect("/admin");
   if (await db.creator.findUnique({ where: { userId: user.id } })) redirect("/dashboard");
+  // Someone who has bought a course is a student. To teach, they use a different account.
+  if ((await db.enrollment.count({ where: { userId: user.id } })) > 0) redirect("/learn");
   return <OnboardingForm defaultName={user.name ?? ""} />;
 }
 

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { ArrowLeft, ArrowRight, Clock, ImageIcon, Layers, PlayCircle, Trophy } from "lucide-react";
-import { requireUser } from "@/lib/auth";
+import { requireLearner } from "@/lib/auth";
 import { loadLearning } from "@/lib/learn";
 import { isRichEmpty, sanitizeRichText } from "@/lib/rich-text";
 import { Curriculum } from "@/components/learn/curriculum";
@@ -12,7 +12,7 @@ import { FullPageSpinner } from "@/components/ui/spinner";
 
 async function load(courseId) {
   await connection();
-  const user = await requireUser(`/learn/${courseId}`);
+  const user = await requireLearner(`/learn/${courseId}`);
   return loadLearning(user.id, courseId);
 }
 

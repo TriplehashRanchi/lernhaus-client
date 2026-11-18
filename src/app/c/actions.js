@@ -6,6 +6,7 @@ import { completePaidOrder, grantOffer, resolveBuyerAccount } from "@/lib/fulfil
 import { createRazorpayOrder, paymentsConfigured, publicKeyId, verifyPaymentSignature } from "@/lib/razorpay";
 import { receiptPath } from "@/lib/receipt";
 import { emailSchema, nameSchema, phoneSchema } from "@/lib/validation";
+import { isAdminEmail } from "@/lib/admin-emails";
 
 const MAX_CHECKOUTS_PER_EMAIL_PER_HOUR = 10;
 
@@ -52,6 +53,14 @@ export async function startCheckout(offerId, details) {
   if (!email.success) fieldErrors.email = email.error.issues[0].message;
   if (!phone.success) fieldErrors.phone = phone.error.issues[0].message;
   if (Object.keys(fieldErrors).length) return { error: "Please check your details.", fieldErrors };
+
+  // One account has one role. An email that belongs to a creator or an admin account cannot be used
+  // to buy: whoever it is uses a different email for learning.
+  const owner = await db.user.findUnique({ where: { email: email.data }, select: { creator: { select: { id: true } } } });
+  if (owner?.creator || isAdminEmail(email.data)) {
+    const message = "This email is used for a creator or admin account. Please use a different email address to buy.";
+    return { error: message, fieldErrors: { email: message } };
+  }
 
   const offer = await db.offer.findFirst({
     where: { id: String(offerId ?? ""), status: "PUBLISHED" },

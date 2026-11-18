@@ -6,7 +6,6 @@ import {
   BadgePlus,
   Bell,
   BookOpen,
-  GraduationCap,
   Layers,
   LayoutGrid,
   LogOut,
@@ -36,7 +35,6 @@ const tabs = [
   },
   { href: "/dashboard/offers", label: "Offers", icon: Tag, match: (p) => p.startsWith("/dashboard/offers") },
   { href: "/dashboard/courses", label: "Courses", icon: BookOpen, match: (p) => p.startsWith("/dashboard/courses") },
-  { href: "/learn", label: "My learning", icon: GraduationCap, match: (p) => p.startsWith("/learn") },
 ];
 
 function initials(name) {

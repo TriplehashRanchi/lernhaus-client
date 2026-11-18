@@ -1,7 +1,6 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { connection } from "next/server";
-import { ArrowLeft } from "lucide-react";
+import { LogOut } from "lucide-react";
 import { requireAdmin } from "@/lib/admin";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { FullPageSpinner } from "@/components/ui/spinner";
@@ -22,9 +21,11 @@ async function Frame({ children }) {
           </div>
           <div className="flex items-center gap-4 text-sm">
             <span className="hidden text-muted-foreground sm:inline">{user.email}</span>
-            <Link href="/dashboard" className="inline-flex items-center gap-1.5 font-medium text-slate-700 hover:text-slate-900">
-              <ArrowLeft className="h-4 w-4" aria-hidden /> Dashboard
-            </Link>
+            <form action="/auth/signout" method="post">
+              <button type="submit" className="inline-flex items-center gap-1.5 font-medium text-slate-700 hover:text-slate-900">
+                <LogOut className="h-4 w-4" aria-hidden /> Logout
+              </button>
+            </form>
           </div>
         </div>
       </header>

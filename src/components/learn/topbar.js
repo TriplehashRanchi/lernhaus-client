@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, GraduationCap, Layers, LogOut, UserCog } from "lucide-react";
+import { Bell, GraduationCap, LogOut } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -44,11 +44,10 @@ function RowIcon({ children, tone = "default" }) {
 export function StudentTopbar() {
   const pathname = usePathname();
   const { user } = useAuth();
-  const { name, email, avatarUrl, isCreator } = user ?? {};
+  const { name, email, avatarUrl } = user ?? {};
 
   const tabs = [
     { href: "/learn", label: "My courses", icon: GraduationCap, active: pathname.startsWith("/learn") },
-    ...(isCreator ? [{ href: "/dashboard", label: "Dashboard", icon: Layers, active: false }] : []),
   ];
 
   return (
@@ -116,14 +115,6 @@ export function StudentTopbar() {
                   </RowIcon>
                   My courses
                 </DropdownMenuItem>
-                {isCreator && (
-                  <DropdownMenuItem render={<Link href="/dashboard" />} className={rowClass}>
-                    <RowIcon>
-                      <UserCog className="h-5 w-5" aria-hidden />
-                    </RowIcon>
-                    Creator dashboard
-                  </DropdownMenuItem>
-                )}
                 <DropdownMenuSeparator className="my-2" />
                 <DropdownMenuItem
                   variant="destructive"

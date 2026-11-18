@@ -2,18 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { GraduationCap, Layers } from "lucide-react";
-import { useAuth } from "@/components/auth-provider";
+import { GraduationCap } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 // Same sidebar styling as the creator dashboard.
 export function StudentNav() {
   const pathname = usePathname();
-  const { user } = useAuth();
-  const items = [
-    { href: "/learn", label: "My courses", icon: GraduationCap },
-    ...(user?.isCreator ? [{ href: "/dashboard", label: "Creator dashboard", icon: Layers }] : []),
-  ];
+  const items = [{ href: "/learn", label: "My courses", icon: GraduationCap }];
   return (
     <nav aria-label="Student" className="flex gap-1 overflow-x-auto md:flex-col">
       {items.map(({ href, label, icon: Icon }) => {
