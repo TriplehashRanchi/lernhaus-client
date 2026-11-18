@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight, KeyRound, LogOut, UserCircle, UserRound, Wallet } from "lucide-react";
+import { ChevronRight, KeyRound, LogOut, UserCircle, Wallet } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireCreator } from "@/lib/auth";
 import { accountStatusLabel } from "@/lib/payout-details";
@@ -13,11 +13,10 @@ function initials(name) {
 }
 
 // One card of the Settings home: an icon, a title with an arrow, and a line of explanation.
-function SettingsLink({ href, icon: Icon, title, description, badge, external }) {
+function SettingsLink({ href, icon: Icon, title, description, badge }) {
   return (
     <Link
       href={href}
-      {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
       className="group flex flex-col rounded-2xl border border-border bg-background p-7 transition hover:border-slate-300 hover:shadow-sm"
     >
       <span className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-800">
@@ -60,13 +59,6 @@ export default async function SettingsPage() {
       </section>
 
       <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        <SettingsLink
-          href={`/c/${creator.slug}`}
-          external
-          icon={UserRound}
-          title="View profile"
-          description="View your public page as others see it"
-        />
         <SettingsLink
           href="/dashboard/settings/profile"
           icon={UserCircle}

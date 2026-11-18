@@ -49,7 +49,7 @@ Community and chat, live sessions, WhatsApp automations, affiliates, mobile apps
 
 | Role | Description | Can do |
 |---|---|---|
-| Visitor | Not logged in | View storefronts and offer pages, and buy an offer as a guest (an account is created from the billing details) |
+| Visitor | Not logged in | View offer pages and buy an offer as a guest (an account is created from the billing details) |
 | Student | Logged in | Buy offers, watch purchased lessons, track progress |
 | Creator | Logged in, has a creator profile | Everything a student can, plus build courses, create and publish offers, view sales, students and earnings, add payout details and request payouts |
 | Admin | Platform owner | View all users, courses and orders, suspend creators, handle support |
@@ -72,8 +72,8 @@ A user starts as a STUDENT. They become a CREATOR when they complete creator onb
 ### 4.2 Creator onboarding
 - Fields: display name, unique slug, bio, avatar.
 - Slug rules: lowercase letters, numbers and hyphens; 3-30 characters; unique; a reserved list (admin, api, login, dashboard, learn and so on) is blocked.
-- The public storefront lives at `/c/[slug]`.
-- Acceptance: the creator gets a working storefront URL immediately.
+- A creator's offer pages live under `/c/[slug]/...`. There is no separate creator profile page: creators share their offer links directly.
+- Acceptance: the creator gets working offer URLs as soon as an offer is published.
 
 ### 4.3 Payments, earnings and payouts (platform account)
 - **One Razorpay account:** every payment goes through the platform's Razorpay account. The keys live in server environment variables (`RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`) and the secrets never reach the browser. One webhook URL: `/api/webhooks/razorpay`.
@@ -132,7 +132,6 @@ Data fields:
 - A course with students or orders cannot be deleted, only archived.
 
 ### 4.5 Public pages
-- **Storefront** `/c/[slug]`: creator profile and their published offers.
 - **Offer page and checkout** `/c/[slug]/[offerSlug]`: a two-column layout. The left column has the title, "By creator", price (with the original price struck through), cover, description, the included courses with curriculum titles (free-preview lessons playable) and the creator bio. The right column is the checkout (section 4.6). On mobile the checkout sits below the content with a sticky "Buy now" bar. Server-rendered with SEO metadata and Open Graph tags so shared links look good. Only PUBLISHED offers and PUBLISHED courses are public. The creator can open any of their own offers, including drafts, with the editor's Preview button (a banner says it is a preview and the pay button is disabled). Anyone else gets a not-found page marked `noindex`; because the page streams, the HTTP status stays 200 (Next.js behaviour), which can be tightened with cached public data in M8.
 - **Landing page** `/`: platform marketing (hero, features, how it works, pricing for creators, FAQ, CTA).
 
@@ -217,7 +216,7 @@ Defined in `prisma/schema.prisma`.
 | Model | Purpose |
 |---|---|
 | User | Mirrors the Supabase auth user (same UUID), with role |
-| Creator | Storefront profile |
+| Creator | Name, page link (the `slug` in offer URLs), photo and bio (shown under each offer) |
 | PayoutAccount | Where a creator is paid: legal name, encrypted PAN and account number, IFSC or UPI, verification status |
 | LedgerEntry | One row per money movement owed to a creator (sale, refund, payout, reversal, adjustment) with the date it becomes withdrawable |
 | Payout | A withdrawal request: amount, destination snapshot, status (requested, paid, rejected) and transfer reference |
@@ -242,7 +241,6 @@ Additions needed before launch: a `WebhookEvent` table (event ID, creator, paylo
 |---|---|---|
 | `/` | Public | Platform landing page |
 | `/login`, `/signup` | Public | Authentication |
-| `/c/[slug]` | Public | Creator storefront |
 | `/c/[slug]/[offerSlug]` | Public | Offer page and guest checkout |
 | `/learn` | Student | My courses |
 | `/learn/[courseId]` | Enrolled student | Player |

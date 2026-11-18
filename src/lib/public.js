@@ -12,24 +12,6 @@ export async function getPublicCreator(slug) {
   });
 }
 
-// Published offers for a storefront, newest first.
-export async function listPublicOffers(creatorId) {
-  return db.offer.findMany({
-    where: { creatorId, status: "PUBLISHED" },
-    orderBy: { createdAt: "desc" },
-    select: {
-      id: true,
-      slug: true,
-      title: true,
-      description: true,
-      coverUrl: true,
-      type: true,
-      priceInr: true,
-      compareAtPriceInr: true,
-    },
-  });
-}
-
 // One offer for its public page. Visitors only get PUBLISHED offers; the creator who owns the
 // offer can also open a draft or archived one to preview it.
 export async function getPublicOffer(creatorId, offerSlug, { isOwner = false } = {}) {

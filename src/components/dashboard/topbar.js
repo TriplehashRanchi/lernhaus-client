@@ -164,12 +164,6 @@ export function DashboardTopbar() {
                 <p className="min-w-0 truncate text-xl font-semibold">{name}</p>
               </div>
               <div className="mt-1 space-y-1">
-                <DropdownMenuItem render={<Link href={`/c/${slug}`} target="_blank" />} className={rowClass}>
-                  <RowIcon>
-                    <User className="h-5 w-5" aria-hidden />
-                  </RowIcon>
-                  View profile
-                </DropdownMenuItem>
                 <DropdownMenuItem render={<Link href="/dashboard/settings" />} className={rowClass}>
                   <RowIcon>
                     <UserCog className="h-5 w-5" aria-hidden />
