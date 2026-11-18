@@ -3,9 +3,11 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
+import { site } from "@/lib/site";
+import { Spinner } from "@/components/ui/spinner";
 import OnboardingForm from "./onboarding-form";
 
-export const metadata = { title: "Set up your creator page" };
+export const metadata = { title: "Set up your creator profile" };
 
 async function Content() {
   await connection(); // session checks use the current time: render at request time
@@ -16,16 +18,26 @@ async function Content() {
 
 export default function OnboardingPage() {
   return (
-    <main className="mx-auto w-full max-w-md flex-1 px-4 py-12 sm:py-16">
-      <h1 className="text-3xl font-semibold tracking-tight">Set up your creator page</h1>
-      <p className="mt-2 text-muted-foreground">
-        This is the public page where students find your courses. You can change it later.
-      </p>
-      <div className="mt-8">
-        <Suspense fallback={<p className="text-muted-foreground">Loading…</p>}>
-          <Content />
-        </Suspense>
-      </div>
-    </main>
+    <div className="flex-1 bg-surface">
+      <main className="mx-auto w-full max-w-xl px-4 py-10 sm:py-14">
+        <p className="text-lg font-semibold tracking-tight text-brand-700">{site.name}</p>
+        <h1 className="mt-6 text-3xl font-semibold tracking-tight">Set up your creator profile</h1>
+        <p className="mt-2 text-muted-foreground">
+          Choose how you appear to your students: your name and photo show on your offer pages, receipts and emails. You
+          can change everything later in Settings.
+        </p>
+        <div className="mt-8">
+          <Suspense
+            fallback={
+              <div className="flex justify-center py-16">
+                <Spinner size={48} label="Loading" />
+              </div>
+            }
+          >
+            <Content />
+          </Suspense>
+        </div>
+      </main>
+    </div>
   );
 }
