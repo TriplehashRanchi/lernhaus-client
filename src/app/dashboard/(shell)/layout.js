@@ -23,8 +23,8 @@ async function Shell({ children }) {
     <AuthProvider initialUser={authUser}>
     <div className="flex min-h-screen flex-col bg-surface">
       <DashboardTopbar />
-      <div className="flex flex-1 flex-col md:flex-row">
-        <aside className="border-b border-border bg-background md:w-80 md:shrink-0 md:border-b-0 md:border-r">
+      <div className="flex flex-1 flex-col md:h-[calc(100vh-73px)] md:flex-none md:flex-row md:overflow-hidden">
+        <aside className="border-b border-border bg-background md:h-full md:w-80 md:shrink-0 md:overflow-y-auto md:border-b-0 md:border-r">
           <form
             action="/dashboard/courses"
             role="search"
@@ -43,7 +43,7 @@ async function Shell({ children }) {
             <DashboardNav />
           </div>
         </aside>
-        <main className="min-w-0 flex-1 px-4 py-6 sm:px-8 sm:py-8">{children}</main>
+        <main className="min-w-0 flex-1 px-4 py-6 sm:px-8 sm:py-8 md:h-full md:overflow-y-auto">{children}</main>
       </div>
     </div>
     </AuthProvider>

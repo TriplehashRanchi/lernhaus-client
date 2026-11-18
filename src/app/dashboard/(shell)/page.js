@@ -3,6 +3,7 @@ import { ArrowRight, Check, IndianRupee, Users, BookOpen, Tag, TriangleAlert } f
 import { db } from "@/lib/db";
 import { requireCreator } from "@/lib/auth";
 import { formatInr } from "@/lib/money";
+import { formatDateTime } from "@/lib/dates";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/empty-state";
@@ -13,12 +14,23 @@ export const metadata = { title: "Get started" };
 export default async function DashboardOverview() {
   const { user, creator } = await requireCreator("/dashboard");
 
-  const [revenue, students, offers, publishedOffers, courses, published] = await Promise.all([
-    db.order.aggregate({
-      where: { status: "PAID", offer: { creatorId: creator.id } },
-      _sum: { amountInr: true },
+  const mine = { offer: { creatorId: creator.id } };
+  const since = new Date();
+  since.setDate(since.getDate() - 30);
+  const [revenue, monthRevenue, paidCount, students, newEnrollments, recent, offers, publishedOffers, courses, published] = await Promise.all([
+    // Money kept: refunded orders are not counted.
+    db.order.aggregate({ where: { ...mine, status: "PAID" }, _sum: { amountInr: true } }),
+    db.order.aggregate({ where: { ...mine, status: "PAID", createdAt: { gte: since } }, _sum: { amountInr: true } }),
+    db.order.count({ where: { ...mine, status: "PAID", amountInr: { gt: 0 } } }),
+    // People, not enrollments: someone in two courses counts once.
+    db.user.count({ where: { enrollments: { some: { course: { creatorId: creator.id } } } } }),
+    db.enrollment.count({ where: { course: { creatorId: creator.id }, createdAt: { gte: since } } }),
+    db.order.findMany({
+      where: { ...mine, status: "PAID", amountInr: { gt: 0 } },
+      orderBy: { createdAt: "desc" },
+      take: 5,
+      include: { offer: { select: { title: true } } },
     }),
-    db.enrollment.count({ where: { course: { creatorId: creator.id } } }),
     db.offer.count({ where: { creatorId: creator.id } }),
     db.offer.count({ where: { creatorId: creator.id, status: "PUBLISHED" } }),
     db.course.count({ where: { creatorId: creator.id } }),
@@ -39,10 +51,10 @@ export default async function DashboardOverview() {
   const nextIndex = steps.findIndex((s) => !s.done);
 
   const stats = [
-    { label: "Revenue", value: formatInr(revenue._sum.amountInr ?? 0), icon: IndianRupee },
-    { label: "Students", value: students, icon: Users },
-    { label: "Offers", value: offers, icon: Tag },
-    { label: "Courses", value: courses, icon: BookOpen },
+    { label: "Revenue", value: formatInr(revenue._sum.amountInr ?? 0), hint: `${formatInr(monthRevenue._sum.amountInr ?? 0)} in the last 30 days`, icon: IndianRupee },
+    { label: "Students", value: students, hint: `${newEnrollments} ${newEnrollments === 1 ? "enrollment" : "enrollments"} in the last 30 days`, icon: Users },
+    { label: "Offers", value: offers, hint: `${publishedOffers} published`, icon: Tag },
+    { label: "Courses", value: courses, hint: `${published} published`, icon: BookOpen },
   ];
 
   return (
@@ -133,7 +145,7 @@ export default async function DashboardOverview() {
       </Card>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {stats.map(({ label, value, icon: Icon }) => (
+        {stats.map(({ label, value, hint, icon: Icon }) => (
           <Card key={label}>
             <CardHeader>
               <div className="flex items-center justify-between">
@@ -143,17 +155,39 @@ export default async function DashboardOverview() {
             </CardHeader>
             <CardContent>
               <p className="text-3xl font-semibold tracking-tight">{value}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
             </CardContent>
           </Card>
         ))}
       </div>
 
-      <h2 className="mb-3 mt-10 text-lg font-semibold">Recent sales</h2>
-      <EmptyState
-        icon={IndianRupee}
-        title="No sales yet"
-        description="When someone buys one of your offers, it will show up here."
-      />
+      <div className="mb-3 mt-10 flex items-center justify-between gap-3">
+        <h2 className="text-lg font-semibold">Recent sales</h2>
+        {recent.length > 0 && (
+          <Link href="/dashboard/orders" className="flex items-center gap-1 text-sm font-medium text-brand-600 hover:text-brand-700">
+            View all orders <ArrowRight className="h-4 w-4" aria-hidden />
+          </Link>
+        )}
+      </div>
+      {recent.length === 0 ? (
+        <EmptyState icon={IndianRupee} title="No sales yet" description="When someone buys one of your offers, it will show up here." />
+      ) : (
+        <Card>
+          <ul className="divide-y divide-border">
+            {recent.map((o) => (
+              <li key={o.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-5 py-4">
+                <div className="min-w-0">
+                  <p className="break-words font-semibold">{o.buyerName}</p>
+                  <p className="break-words text-sm text-muted-foreground">
+                    {o.offer.title} · {formatDateTime(o.createdAt)}
+                  </p>
+                </div>
+                <p className="text-lg font-semibold">{formatInr(o.amountInr)}</p>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
     </div>
   );
 }
