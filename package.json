@@ -9,8 +9,7 @@
     "lint": "eslint",
     "db:migrate": "node --env-file=.env.local node_modules/prisma/build/index.js migrate dev",
     "db:studio": "node --env-file=.env.local node_modules/prisma/build/index.js studio",
-    "db:generate": "node --env-file=.env.local node_modules/prisma/build/index.js generate",
-    "seed:demo": "node --env-file=.env.local scripts/seed-demo.mjs"
+    "db:generate": "node --env-file=.env.local node_modules/prisma/build/index.js generate"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
