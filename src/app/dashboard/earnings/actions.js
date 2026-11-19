@@ -6,6 +6,7 @@ import { requireCreator } from "@/lib/auth";
 import { creatorBalance, minPayoutPaise } from "@/lib/payments";
 import { destinationLabel } from "@/lib/payout-details";
 import { formatInr } from "@/lib/money";
+import { rateLimit, waitText } from "@/lib/rate-limit";
 
 const PATH = "/dashboard/earnings";
 
@@ -14,6 +15,8 @@ const PATH = "/dashboard/earnings";
 // the payout paid, or rejects it, which returns the amount.
 export async function requestPayout() {
   const { creator } = await requireCreator(PATH);
+  const gate = await rateLimit({ key: `payout:${creator.id}`, max: 10, windowSeconds: 60 * 60 });
+  if (!gate.ok) return { error: `Too many requests. Please try again in ${waitText(gate.retryAfter)}.` };
 
   const account = await db.payoutAccount.findUnique({ where: { creatorId: creator.id } });
   if (!account) return { error: "Add your payout details in Settings first." };

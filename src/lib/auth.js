@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
@@ -22,6 +23,9 @@ export async function syncUser(authUser) {
   const meta = authUser.user_metadata ?? {};
   const name = nameSchema.safeParse(meta.full_name ?? meta.name);
   const phone = phoneSchema.safeParse(meta.phone);
+  // Most requests find the user unchanged, so read first and write only when needed.
+  const existing = await db.user.findUnique({ where: { id: authUser.id } });
+  if (existing && existing.email === authUser.email) return existing;
   return db.user.upsert({
     where: { id: authUser.id },
     create: {
@@ -64,17 +68,27 @@ export async function requireLearner(path = "/learn") {
   await connection();
   const user = await requireUser(path);
   if (isAdminEmail(user.email)) redirect(HOME.admin);
-  const creator = await db.creator.findUnique({ where: { userId: user.id }, select: { id: true } });
-  if (creator) redirect(HOME.creator);
+  if (await hasCreatorProfile(user.id)) redirect(HOME.creator);
   return user;
 }
 
 // For Server Components / actions: returns the DB user or redirects to login.
 export async function requireUser(path = "/dashboard") {
+  const user = await sessionUser();
+  if (!user) redirect(`/login?next=${encodeURIComponent(path)}`);
+  return user;
+}
+
+// A page, its layout and its metadata all ask who is signed in. React's cache() makes them share
+// one answer for the request, so the session is checked with Supabase once, not once per caller.
+const sessionUser = cache(async () => {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect(`/login?next=${encodeURIComponent(path)}`);
-  return syncUser(user);
-}
+  return user ? syncUser(user) : null;
+});
+
+const hasCreatorProfile = cache(async (userId) => {
+  return Boolean(await db.creator.findUnique({ where: { userId }, select: { id: true } }));
+});

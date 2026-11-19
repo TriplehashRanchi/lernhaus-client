@@ -356,3 +356,13 @@ model PayoutAccount {
 
   creator Creator @relation(fields: [creatorId], references: [id], onDelete: Cascade)
 }
+
+// One row per counted action (checkout, upload, payout request ...) for the rate limiter.
+// Rows older than a day are cleaned out as the limiter runs.
+model RateLimitHit {
+  id        String   @id @default(cuid())
+  key       String // what is limited and for whom, e.g. "checkout:ip:1.2.3.4"
+  createdAt DateTime @default(now())
+
+  @@index([key, createdAt])
+}

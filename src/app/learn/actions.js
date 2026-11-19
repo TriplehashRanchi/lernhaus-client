@@ -23,5 +23,15 @@ export async function setLessonComplete({ courseId, lessonId, done }) {
   } else {
     await db.lessonProgress.deleteMany({ where: { userId: user.id, lessonId: lesson.id } });
   }
-  return { ok: true, done: Boolean(done) };
+  if (!done) return { ok: true, done: false };
+
+  // The next lesson, if there is one. When it is already open no second look is needed; only a
+  // locked next lesson might have just been opened by this completion, so check that case again.
+  const at = data.flat.findIndex((l) => l.id === lesson.id);
+  let next = data.flat[at + 1] ?? null;
+  if (next?.locked) {
+    const fresh = await loadLearning(user.id, String(courseId ?? ""));
+    next = fresh?.flat.find((l) => l.id === next.id) ?? null;
+  }
+  return { ok: true, done: true, nextLessonId: next && !next.locked ? next.id : null };
 }

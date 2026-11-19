@@ -9,6 +9,7 @@ import { slugify } from "@/lib/slug";
 import { readImage, uploadPublicImage } from "@/lib/storage";
 import { isRichEmpty, sanitizeRichText } from "@/lib/rich-text";
 import { parseVideoUrl, parseWebUrl } from "@/lib/video";
+import { rateLimit, waitText } from "@/lib/rate-limit";
 import { MAX_VIDEO_BYTES, bunnyConfigured, createUpload, deleteVideo, syncVideoStatus } from "@/lib/bunny";
 import { LESSON_FILE_BUCKET, checkLessonFile, isFileKind, safeFileName } from "@/lib/lesson-files";
 import { fromIstInput, isDripType, parseDripDays } from "@/lib/drip";
@@ -409,6 +410,8 @@ export async function startVideoUpload(lessonId, file) {
   const lesson = await ownLesson(creator.id, lessonId);
   if (!lesson) return { error: "This lesson no longer exists." };
   if (!bunnyConfigured()) return { error: "Video upload is not set up yet." };
+  const gate = await rateLimit({ key: `video-upload:${creator.id}`, max: 40, windowSeconds: 60 * 60 });
+  if (!gate.ok) return { error: `Too many uploads. Please try again in ${waitText(gate.retryAfter)}.` };
 
   const size = Number(file?.size);
   const type = String(file?.type ?? "");
@@ -545,6 +548,8 @@ export async function createLessonUpload(lessonId, { kind, name, size, mime } = 
   const lesson = await ownLesson(creator.id, lessonId);
   if (!lesson) return { error: "This lesson no longer exists." };
   if (!isFileKind(kind)) return { error: "Unknown file type." };
+  const gate = await rateLimit({ key: `file-upload:${creator.id}`, max: 120, windowSeconds: 60 * 60 });
+  if (!gate.ok) return { error: `Too many uploads. Please try again in ${waitText(gate.retryAfter)}.` };
   const problem = checkLessonFile(kind, { size, mime });
   if (problem) return { error: problem };
 
@@ -630,6 +635,8 @@ export async function getLessonFileUrl(lessonId) {
 // Images pasted into lesson text go to the public image bucket (2 MB, JPG/PNG/WebP).
 export async function uploadLessonImage(formData) {
   const { user } = await requireCreator(PATH);
+  const gate = await rateLimit({ key: `image-upload:${user.id}`, max: 120, windowSeconds: 60 * 60 });
+  if (!gate.ok) return { error: `Too many uploads. Please try again in ${waitText(gate.retryAfter)}.` };
   const image = await readImage(formData.get("image"));
   if (image.error) return { error: image.error };
   if (image.empty) return { error: "Choose an image to upload." };

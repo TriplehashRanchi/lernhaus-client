@@ -6,8 +6,9 @@ import { CheckCircle2 } from "lucide-react";
 import { Spinner } from "@/components/ui/spinner";
 import { setLessonComplete } from "@/app/learn/actions";
 
-// "Mark as complete" toggle. It saves right away and refreshes the page so the progress bar and
-// the curriculum tick update, and any section waiting on this one opens.
+// "Mark as complete" toggle. It saves right away. Marking a lesson complete moves the student on to
+// the next open lesson; on the last one (or when the next is still locked) the page just refreshes so
+// the progress bar and the curriculum tick update.
 export function CompleteButton({ courseId, lessonId, initialDone }) {
   const router = useRouter();
   const [done, setDone] = useState(initialDone);
@@ -26,7 +27,8 @@ export function CompleteButton({ courseId, lessonId, initialDone }) {
       }
       if (res?.ok) {
         setDone(want);
-        router.refresh();
+        if (want && res.nextLessonId) router.push(`/learn/${courseId}/${res.nextLessonId}`);
+        else router.refresh();
       } else {
         setError(res?.error ?? "We could not save that. Please try again.");
       }

@@ -111,9 +111,6 @@ export async function LessonMedia({ lesson }) {
     return url ? (
       <div className="flex w-full flex-col gap-3 lg:h-full">
         <iframe title={lesson.title} src={url} className="h-[75vh] w-full rounded-lg border border-slate-200 bg-white lg:h-auto lg:min-h-0 lg:flex-1" />
-        <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-sm font-medium text-brand-700 hover:underline">
-          <FileText className="h-4 w-4" aria-hidden /> Open in a new tab{lesson.fileSize ? ` (${formatBytes(lesson.fileSize)})` : ""}
-        </a>
       </div>
     ) : (
       <Notice>This document is not available.</Notice>

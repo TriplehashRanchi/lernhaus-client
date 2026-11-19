@@ -1,0 +1,66 @@
+# Running the platform: safety nets and routines
+
+What keeps the platform safe once real people and real money are involved.
+
+## 1. Unfinished orders (scheduled check)
+
+A student can pay while their browser closes, and Razorpay's webhook can be missed. The order
+then stays "Unpaid" although the money was taken. `/api/cron/reconcile-orders` asks Razorpay
+about every unpaid order that is older than 5 minutes (and younger than 7 days), and completes the
+ones that were paid. It uses the same exactly-once code as the webhook, so running it often is safe.
+
+Set up:
+1. Put a long random string in `CRON_SECRET` (for example `openssl rand -hex 32`).
+2. Make a scheduler call the address every 10 to 15 minutes with the header
+   `Authorization: Bearer <CRON_SECRET>`. Any of these works: the host's own cron (for example
+   Vercel Cron on a paid plan), GitHub Actions on a schedule, or a free service such as cron-job.org.
+3. Try it once: the answer looks like `{"ok":true,"checked":0,"completed":0,"failed":0}`.
+   `completed` above 0 means a missed payment was just rescued. A wrong or missing secret gives 401.
+
+## 2. Rate limits
+
+Counts are kept in the `RateLimitHit` table, so they work the same on every server.
+
+| Action | Limit |
+|---|---|
+| Starting a checkout | 20 per 10 minutes per internet address, and 10 per hour per email |
+| Confirming a payment | 40 per 10 minutes per internet address |
+| Login and sign-up codes | 5 per hour per email, 20 per hour per address, 1 per minute per email |
+| Requesting a payout | 10 per hour per creator |
+| Starting a video upload | 40 per hour per creator |
+| File and image uploads | 120 per hour per creator |
+
+If the limit check itself fails, the action is allowed, so a problem here never blocks a customer.
+To change a number, edit the `rateLimit({ ... })` call in the action.
+
+## 3. Error pages and monitoring
+
+* Friendly pages exist for "not found" (`src/app/not-found.js`), unexpected errors (`error.js`) and
+  a broken page frame (`global-error.js`).
+* Errors are sent to Sentry when `SENTRY_DSN` (server) and `NEXT_PUBLIC_SENTRY_DSN` (browser) are set.
+  Leave them empty and nothing is sent. To turn it on: create a free Sentry project (platform
+  "Next.js"), copy its DSN into both variables, and add an alert rule that emails you on new issues.
+  No personal details are attached to reports.
+
+## 4. Backups
+
+The database holds orders, the ledger and payout records, so it has to be backed up.
+
+* On Supabase: Project Settings > Database > Backups. The Pro plan keeps daily backups for 7 days,
+  and point-in-time recovery can be added so the database can be restored to any minute.
+  The free plan has no backups. Turn this on before real customers arrive.
+* Uploaded files (images, PDFs, audio) live in Supabase Storage. Videos live on Bunny Stream.
+  Neither is part of the database backup. Keep the originals of important videos.
+* Practise a restore once, on a copy, before you need it: restore the latest backup into a new
+  Supabase project, point a local copy of the app at it and check that orders and ledger rows are there.
+
+## 5. Before going live (checklist)
+
+- [ ] `CRON_SECRET` set and the scheduler running
+- [ ] Sentry DSNs set and a test error received
+- [ ] Supabase backups on (Pro plan), restore tried once
+- [ ] Razorpay live keys, and the webhook pointing at `/api/webhooks/razorpay` with events
+      `payment.captured`, `order.paid` and `refund.processed`
+- [ ] Bunny: the live domain added under Allowed Domains
+- [ ] Supabase Auth: Site URL and redirect URLs set to the live domain; email code length 6
+- [ ] `ADMIN_EMAILS` set to the real admin address

@@ -7,6 +7,7 @@ import { createRazorpayOrder, paymentsConfigured, publicKeyId, verifyPaymentSign
 import { receiptPath } from "@/lib/receipt";
 import { emailSchema, nameSchema, phoneSchema } from "@/lib/validation";
 import { isAdminEmail } from "@/lib/admin-emails";
+import { clientIp, rateLimit, waitText } from "@/lib/rate-limit";
 
 const MAX_CHECKOUTS_PER_EMAIL_PER_HOUR = 10;
 
@@ -54,6 +55,10 @@ export async function startCheckout(offerId, details) {
   if (!phone.success) fieldErrors.phone = phone.error.issues[0].message;
   if (Object.keys(fieldErrors).length) return { error: "Please check your details.", fieldErrors };
 
+  // Per-address limit, so one machine cannot start checkouts for thousands of emails.
+  const gate = await rateLimit({ key: `checkout:ip:${await clientIp()}`, max: 20, windowSeconds: 10 * 60 });
+  if (!gate.ok) return { error: `Too many attempts. Please try again in ${waitText(gate.retryAfter)}.` };
+
   // One account has one role. An email that belongs to a creator or an admin account cannot be used
   // to buy: whoever it is uses a different email for learning.
   const owner = await db.user.findUnique({ where: { email: email.data }, select: { creator: { select: { id: true } } } });
@@ -70,7 +75,7 @@ export async function startCheckout(offerId, details) {
   const published = offer.items.filter((i) => i.course.status === "PUBLISHED");
   if (published.length === 0) return { error: "This offer is not ready yet. Please check back soon." };
 
-  // Basic abuse guard. A real per-IP rate limit comes with the hardening milestone.
+  // Per-email guard (the per-address guard is above).
   const recent = await db.order.count({
     where: { buyerEmail: email.data, createdAt: { gte: new Date(Date.now() - 60 * 60 * 1000) } },
   });
@@ -156,6 +161,8 @@ export async function confirmPayment(response) {
   const paymentId = String(response?.razorpayPaymentId ?? "");
   const signature = String(response?.razorpaySignature ?? "");
   if (!orderId || !paymentId || !signature) return { error: "The payment could not be verified." };
+  const gate = await rateLimit({ key: `confirm:ip:${await clientIp()}`, max: 40, windowSeconds: 10 * 60 });
+  if (!gate.ok) return { error: `Too many attempts. Please try again in ${waitText(gate.retryAfter)}.` };
 
   const order = await db.order.findUnique({
     where: { razorpayOrderId: orderId },

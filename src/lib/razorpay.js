@@ -57,3 +57,9 @@ export function createRazorpayOrder({ amountInr, receipt, notes }) {
 export function refundRazorpayPayment(paymentId, { amountInr, notes } = {}) {
   return client().payments.refund(paymentId, { ...(amountInr ? { amount: amountInr } : {}), speed: "normal", notes });
 }
+
+// Every payment attempt on one Razorpay order (used to double-check orders we never heard back about).
+export async function fetchOrderPayments(razorpayOrderId) {
+  const res = await client().orders.fetchPayments(razorpayOrderId);
+  return res?.items ?? [];
+}

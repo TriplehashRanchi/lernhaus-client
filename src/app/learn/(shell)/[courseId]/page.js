@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { ArrowLeft, ArrowRight, Clock, ImageIcon, Layers, PlayCircle, Trophy } from "lucide-react";
+import { ArrowRight, Clock, ImageIcon, Layers, PlayCircle, Trophy } from "lucide-react";
 import { requireLearner } from "@/lib/auth";
 import { loadLearning } from "@/lib/learn";
 import { isRichEmpty, sanitizeRichText } from "@/lib/rich-text";
@@ -44,17 +44,12 @@ async function Outline({ params }) {
 
   return (
     <div className="mx-auto max-w-6xl">
-      <Link href="/learn" className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900">
-        <ArrowLeft className="h-4 w-4" aria-hidden /> My courses
-      </Link>
-
-      <section aria-label="Course overview" className="relative mt-4 overflow-hidden rounded-3xl bg-gradient-to-br from-brand-600 via-brand-700 to-brand-900 p-6 text-white shadow-lg sm:p-8">
+      <section aria-label="Course overview" className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-600 via-brand-700 to-brand-900 p-6 text-white shadow-lg sm:p-8">
         <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-white/10 blur-2xl" />
         <div aria-hidden className="pointer-events-none absolute -bottom-20 left-1/3 h-56 w-56 rounded-full bg-brand-500/30 blur-3xl" />
         <div className="relative grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/70">Course</p>
-            <h1 className="mt-2 break-words text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">{course.title}</h1>
+            <h1 className="break-words text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">{course.title}</h1>
             <p className="mt-2 text-sm text-white/80">By {course.creator.displayName}</p>
 
             <div className="mt-4 flex flex-wrap gap-2">
@@ -102,7 +97,7 @@ async function Outline({ params }) {
 
       <div className={`mt-8 grid items-start gap-6 ${hasAbout ? "lg:grid-cols-[minmax(0,1fr)_22rem]" : ""}`}>
         <section aria-label="Course content" className="min-w-0">
-          <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold">
+          <h2 className="mb-4 flex items-center gap-2.5 text-2xl font-bold tracking-tight text-slate-900">
             <PlayCircle className="h-5 w-5 text-brand-600" aria-hidden /> Course content
           </h2>
           <Curriculum courseId={course.id} sections={sections} />

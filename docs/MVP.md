@@ -1,6 +1,6 @@
 # Creator Platform: Production-Ready MVP Specification
 
-Status: Draft v2 (adds the Offer model and guest checkout) · Owner: Solo developer · Market: India (INR) · Stack: Next.js (JavaScript), Supabase (Postgres + Auth), Prisma, Razorpay, Cloudflare Stream
+Status: Draft v2 (adds the Offer model and guest checkout) · Owner: Solo developer · Market: India (INR) · Stack: Next.js (JavaScript), Supabase (Postgres + Auth), Prisma, Razorpay, Bunny Stream
 
 > The product name is a placeholder. The UI uses its own brand, palette and copy. It follows common creator-platform layout patterns (hero, feature grid, pricing, dashboards, an offers list with a live-preview editor, a two-column checkout) but does not copy any other product's branding, assets or text.
 
@@ -108,7 +108,7 @@ An offer is what a buyer purchases. It owns the price, the sales page and the ch
 **Create dialog:** a working title (required, up to 100 characters, editable later) and a required dropdown "Link offers to this course" (multi-select with checkboxes, opens as a floating panel, lists the creator's non-archived offers; one course can be linked to many offers). Continue stays disabled until both are set. The course is created as a DRAFT and the editor opens.
 
 **Course editor** (`/dashboard/courses/[id]`): a full-page editor. The top bar has a back arrow, the course title, "Preview changes" and "Publish" (or "Unpublish"). A left menu has three tabs:
-- **Curriculum:** Sections, each with Lessons. Buttons: "Add new section", "Add lesson", rename, delete, and up and down arrows to reorder (drag-and-drop later). Each lesson has a "Free preview" toggle ("make this lesson free for people who have not bought"). "+ Content" opens a type picker. MVP types: **Video** (YouTube or Vimeo link now, Cloudflare Stream upload in M4), **Audio** (MP3, M4A, AAC, WAV, OGG up to 50 MB), **Image** (JPG, PNG, WebP up to 10 MB), **PDF** (up to 25 MB), **Text** (rich-text editor: Normal and headings, bold, italic, bulleted and numbered lists, links, emoji and inline images up to 2 MB) and **Link**. Every type can also carry optional rich-text notes. Later: quiz, assignment, and extra files as resources. New courses start with an Introduction section and one chapter.
+- **Curriculum:** Sections, each with Lessons. Buttons: "Add new section", "Add lesson", rename, delete, and up and down arrows to reorder (drag-and-drop later). Each lesson has a "Free preview" toggle ("make this lesson free for people who have not bought"). "+ Content" opens a type picker. MVP types: **Video** (upload a file, which is stored and streamed by Bunny Stream, or paste a YouTube or Vimeo link), **Audio** (MP3, M4A, AAC, WAV, OGG up to 50 MB), **Image** (JPG, PNG, WebP up to 10 MB), **PDF** (up to 25 MB), **Text** (rich-text editor: Normal and headings, bold, italic, bulleted and numbered lists, links, emoji and inline images up to 2 MB) and **Link**. Every type can also carry optional rich-text notes. Later: quiz, assignment, and extra files as resources. New courses start with an Introduction section and one chapter.
 - **Information:** title, linked offers (required, at least one, add or remove), description (rich-text editor, sanitized on the server), optional total duration (hours and minutes), cover image (recommended 750x422, jpg, png or webp, 2 MB, stored in Supabase Storage).
 - **Drip schedule:** a course-level **drip type** chosen with four radio cards, then one row per section (like TagMango). Saved with one Save button and enforced in the student player.
   - **Student enrolment date:** each section has "will be unlocked [N] days after enrolment" (0 to 365; blank means straight away). Each student has their own clock.
@@ -128,7 +128,7 @@ Data fields:
 - Lesson fields: title, content type, video, text content (sanitized HTML from the rich-text editor), link, file (audio, image or PDF), free-preview flag, duration. Drip is set per section, not per chapter.
 - Lesson files live in a **private** Supabase Storage bucket (`course-files`, 50 MB limit, allow-listed types, folder per creator). Creators upload straight from the browser with a signed upload URL after the server checks the file type and size. The server then verifies the stored object (size and type from Storage) before attaching it. Students never read the bucket directly: after the enrollment check the server hands out short-lived signed URLs (M6). Deleting a lesson, section or course removes its files.
 - Video sources (pluggable):
-  - **Cloudflare Stream**: direct upload from the browser (direct creator upload URL). Signed playback.
+  - **Bunny Stream**: the browser uploads straight to Bunny with a resumable (TUS) upload that the server signs; the library API key never reaches the browser. Bunny converts the video to adaptive HLS. The lesson stores the Bunny video id and a status (UPLOADING, PROCESSING, READY, FAILED); the editor checks Bunny until it is ready. Students get a player link with an expiring token (6 hours), made only after the enrollment check. Deleting a lesson, section or course deletes the videos on Bunny. Videos can be up to 4 GB. Settings: BUNNY_STREAM_LIBRARY_ID, BUNNY_STREAM_API_KEY, BUNNY_STREAM_TOKEN_KEY; in Bunny turn on Token Authentication, add the site domain under Allowed Domains and block direct file access (MediaCage Basic DRM is optional).
   - **YouTube or Vimeo**: paste a link. This is quick, but the creator is responsible for privacy.
 - Draft vs published: only PUBLISHED courses are visible to the public.
 - Acceptance: a creator can create, edit, reorder, publish and unpublish a course without developer help.
@@ -191,15 +191,14 @@ Browser
   │
 Next.js (App Router, JavaScript) ── hosted on Vercel
   ├── Server Components / Server Actions  → Prisma → Supabase Postgres
-  ├── Route Handlers (/api/...)           → Razorpay API, Cloudflare Stream API
+  ├── Route Handlers (/api/...)           → Razorpay API, Bunny Stream API
   ├── src/proxy.js                        → Supabase session refresh + route guard
   └── Webhooks (/api/webhooks/razorpay)
 
 External services
   ├── Supabase: Postgres + Auth
   ├── Razorpay: payments (platform account)
-  ├── Cloudflare Stream: video storage, transcoding, signed playback
-  ├── Cloudflare R2 (optional): thumbnails and PDFs
+  ├── Bunny Stream: video storage, transcoding, signed playback
   ├── Resend / SES: email
   └── Sentry: errors
 ```
@@ -269,7 +268,7 @@ Additions needed before launch: a `WebhookEvent` table (event ID, creator, paylo
 - **Guest checkout:** the Supabase service-role key is used only in server code and never reaches the client or logs. A guest is never signed in to an account that already exists for that email. Order creation is rate limited per IP and per email. Fulfilment is idempotent, so the webhook and the success page can both run it safely.
 - **Input validation:** all inputs validated with Zod on the server.
 - **Rate limiting:** login, checkout creation and webhook endpoints.
-- **Video protection:** Cloudflare Stream signed URLs with short expiry, domain restrictions, and no public download.
+- **Video protection:** Bunny Stream token-signed player links with short expiry, allowed-domain restrictions, and no direct file access.
 - **Headers:** a strict Content-Security-Policy, HSTS, X-Content-Type-Options, a frame policy and a referrer policy.
 - **Database:** enable Row Level Security on Supabase tables as a defense in depth, even though the app accesses data through Prisma on the server.
 - **Dependencies:** `npm audit` in CI and Dependabot.
@@ -354,7 +353,7 @@ Needs review by a lawyer or CA before launch:
 | M3a | Creator onboarding, dashboard shell and redesign (done) | done |
 | M3b | Offers: schema, list page and editor with live preview | 4-5 days |
 | M3c | Course builder: courses page, create dialog with required offer link, editor (Curriculum, Information, Drip), publish rules | 5-7 days |
-| M4 | Video: Cloudflare Stream upload and signed playback | 3-4 days |
+| M4 | Video: Bunny Stream upload and signed playback (done) | 3-4 days |
 | M5 | Public offer pages, platform payments with ledger and payouts, guest checkout (service-role key, custom SMTP) and webhook | 9-12 days |
 | M6 | Student player, progress, drip | 4-5 days |
 | M7 | Email, admin panel, creator reports | 4-5 days |
@@ -396,3 +395,7 @@ About 9-11 weeks of solo work. Order matters: payments (M5) should be built and 
 2. Creator subscription price and free-trial policy.
 3. Whether creators may sell without a verified Razorpay account (free offers only) at launch.
 4. Whether to host the app in an India region (lower latency) or use Vercel's default.
+
+## Hardening (done)
+
+See [OPERATIONS.md](OPERATIONS.md): a scheduled check that completes paid orders whose confirmation was missed (`/api/cron/reconcile-orders`), database-backed rate limits on checkout, payment confirmation, payouts and uploads, friendly error pages, optional Sentry error monitoring, and the backup routine.

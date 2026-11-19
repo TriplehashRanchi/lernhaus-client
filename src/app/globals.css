@@ -178,3 +178,11 @@
   height: 10px;
   background: conic-gradient(from -45deg at bottom, transparent, #fff 1deg 89deg, transparent 90deg) 50% / 16px 100%;
 }
+
+/* Width of the course-contents panel beside a lesson (large screens only). */
+@media (min-width: 1024px) {
+  .lesson-aside {
+    width: min(24rem, 28%);
+    flex-shrink: 0;
+  }
+}
