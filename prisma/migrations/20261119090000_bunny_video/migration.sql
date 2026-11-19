@@ -1,0 +1,2 @@
+ALTER TYPE "VideoProvider" ADD VALUE 'BUNNY_STREAM';
+ALTER TABLE "Lesson" ADD COLUMN "videoStatus" TEXT;

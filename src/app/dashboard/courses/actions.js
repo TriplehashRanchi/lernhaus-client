@@ -9,6 +9,7 @@ import { slugify } from "@/lib/slug";
 import { readImage, uploadPublicImage } from "@/lib/storage";
 import { isRichEmpty, sanitizeRichText } from "@/lib/rich-text";
 import { parseVideoUrl, parseWebUrl } from "@/lib/video";
+import { MAX_VIDEO_BYTES, bunnyConfigured, createUpload, deleteVideo, syncVideoStatus } from "@/lib/bunny";
 import { LESSON_FILE_BUCKET, checkLessonFile, isFileKind, safeFileName } from "@/lib/lesson-files";
 import { fromIstInput, isDripType, parseDripDays } from "@/lib/drip";
 import {
@@ -48,8 +49,25 @@ const ownModule = (creatorId, id) =>
 const ownLesson = (creatorId, id) =>
   db.lesson.findFirst({
     where: { id, module: { course: { creatorId } } },
-    select: { id: true, moduleId: true, filePath: true, module: { select: { courseId: true } } },
+    select: {
+      id: true,
+      moduleId: true,
+      filePath: true,
+      title: true,
+      videoProvider: true,
+      videoRef: true,
+      module: { select: { courseId: true } },
+    },
   });
+
+// Bunny video ids of the lessons matching a filter (read before the lessons are deleted).
+async function bunnyVideosOf(where) {
+  const rows = await db.lesson.findMany({
+    where: { ...where, videoProvider: "BUNNY_STREAM", videoRef: { not: null } },
+    select: { videoRef: true },
+  });
+  return rows.map((r) => r.videoRef);
+}
 
 // Best-effort cleanup of files in Storage; a failure must never block the user action.
 async function removeStoredFiles(paths) {
@@ -233,8 +251,10 @@ export async function deleteCourse(id) {
     where: { module: { courseId: id }, filePath: { not: null } },
     select: { filePath: true },
   });
+  const videos = await bunnyVideosOf({ module: { courseId: id } });
   await db.course.delete({ where: { id } });
   await removeStoredFiles(files.map((f) => f.filePath));
+  await Promise.all(videos.map(deleteVideo));
   revalidatePath(PATH);
   return { ok: true };
 }
@@ -281,8 +301,10 @@ export async function deleteSection(moduleId) {
     where: { moduleId, filePath: { not: null } },
     select: { filePath: true },
   });
+  const videos = await bunnyVideosOf({ moduleId });
   await db.module.delete({ where: { id: moduleId } });
   await removeStoredFiles(files.map((f) => f.filePath));
+  await Promise.all(videos.map(deleteVideo));
   return { ok: true };
 }
 
@@ -323,7 +345,8 @@ export async function addLesson(moduleId, title, isFreePreview = false) {
 // One lesson at a time: title, type, content for that type, free preview and notes.
 export async function saveLesson(lessonId, values) {
   const { creator } = await requireCreator(PATH);
-  if (!(await ownLesson(creator.id, lessonId))) return { error: "This lesson no longer exists." };
+  const existing = await ownLesson(creator.id, lessonId);
+  if (!existing) return { error: "This lesson no longer exists." };
 
   const fieldErrors = {};
   const title = lessonTitleSchema.safeParse(values?.title);
@@ -344,14 +367,19 @@ export async function saveLesson(lessonId, values) {
   if (type === "VIDEO") {
     const raw = String(values?.videoUrl ?? "").trim();
     if (raw === "") {
-      data.videoProvider = null;
-      data.videoRef = null;
+      // An uploaded video is only removed with its own Remove button, never by an empty link box.
+      if (existing.videoProvider !== "BUNNY_STREAM") {
+        data.videoProvider = null;
+        data.videoRef = null;
+        data.videoStatus = null;
+      }
     } else {
       const video = parseVideoUrl(raw);
       if (!video) fieldErrors.videoUrl = "Paste a YouTube or Vimeo link";
       else {
         data.videoProvider = video.provider;
         data.videoRef = video.ref;
+        data.videoStatus = null;
       }
     }
   }
@@ -372,12 +400,77 @@ export async function saveLesson(lessonId, values) {
   return { ok: true };
 }
 
+// ---------------------------------------------------------------- uploaded videos (Bunny)
+
+// Step 1: make an empty video on Bunny and hand the browser what it needs to upload the file.
+// The lesson now points at it (status UPLOADING); an older uploaded video is removed afterwards.
+export async function startVideoUpload(lessonId, file) {
+  const { creator } = await requireCreator(PATH);
+  const lesson = await ownLesson(creator.id, lessonId);
+  if (!lesson) return { error: "This lesson no longer exists." };
+  if (!bunnyConfigured()) return { error: "Video upload is not set up yet." };
+
+  const size = Number(file?.size);
+  const type = String(file?.type ?? "");
+  if (!Number.isFinite(size) || size <= 0) return { error: "That file is empty." };
+  if (size > MAX_VIDEO_BYTES) return { error: "Videos can be up to 4 GB." };
+  if (!type.startsWith("video/")) return { error: "Please choose a video file." };
+
+  let upload;
+  try {
+    upload = await createUpload(String(file?.name ?? lesson.title).replace(/\.[a-z0-9]{1,5}$/i, "") || lesson.title);
+  } catch (error) {
+    console.error("createUpload failed", error.message);
+    return { error: "Could not start the upload. Please try again." };
+  }
+
+  await db.lesson.update({
+    where: { id: lessonId },
+    data: {
+      type: "VIDEO",
+      videoProvider: "BUNNY_STREAM",
+      videoRef: upload.videoId,
+      videoStatus: "UPLOADING",
+      fileName: String(file?.name ?? "").slice(0, 200) || null,
+      fileSize: size <= 2147483647 ? size : null,
+      durationSec: null,
+    },
+  });
+  if (lesson.videoProvider === "BUNNY_STREAM" && lesson.videoRef) await deleteVideo(lesson.videoRef);
+  return { ok: true, endpoint: upload.endpoint, headers: upload.headers, videoId: upload.videoId };
+}
+
+// Step 2 (repeated): ask Bunny how far along the video is and save it.
+export async function checkLessonVideo(lessonId) {
+  const { creator } = await requireCreator(PATH);
+  const lesson = await ownLesson(creator.id, lessonId);
+  if (!lesson || lesson.videoProvider !== "BUNNY_STREAM" || !lesson.videoRef) return { error: "No uploaded video." };
+  const status = await syncVideoStatus(lessonId, lesson.videoRef);
+  return status ? { ok: true, status } : { error: "Could not check the video." };
+}
+
+// The upload itself failed or was cancelled in the browser: forget the half-made video.
+export async function discardLessonVideo(lessonId) {
+  const { creator } = await requireCreator(PATH);
+  const lesson = await ownLesson(creator.id, lessonId);
+  if (!lesson) return { error: "This lesson no longer exists." };
+  if (lesson.videoProvider === "BUNNY_STREAM") {
+    await db.lesson.update({
+      where: { id: lessonId },
+      data: { videoProvider: null, videoRef: null, videoStatus: null, fileName: null, fileSize: null, durationSec: null },
+    });
+    await deleteVideo(lesson.videoRef);
+  }
+  return { ok: true };
+}
+
 export async function deleteLesson(lessonId) {
   const { creator } = await requireCreator(PATH);
   const lesson = await ownLesson(creator.id, lessonId);
   if (!lesson) return { error: "This lesson no longer exists." };
   await db.lesson.delete({ where: { id: lessonId } });
   await removeStoredFiles([lesson.filePath]);
+  if (lesson.videoProvider === "BUNNY_STREAM") await deleteVideo(lesson.videoRef);
   return { ok: true };
 }
 

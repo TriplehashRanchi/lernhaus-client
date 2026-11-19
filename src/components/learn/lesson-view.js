@@ -1,5 +1,6 @@
 import { ExternalLink, FileText } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { signedEmbedUrl, syncVideoStatus } from "@/lib/bunny";
 import { LESSON_FILE_BUCKET, formatBytes } from "@/lib/lesson-files";
 import { sanitizeRichText } from "@/lib/rich-text";
 
@@ -23,8 +24,27 @@ function DarkNotice({ children }) {
 // Videos are shown in a dark full-width band above the lesson text.
 export const hasVideoBand = (lesson) => lesson.type === "VIDEO";
 
-function Video({ lesson }) {
+async function Video({ lesson }) {
   const frame = "aspect-video w-full bg-black lg:h-full lg:w-auto lg:max-w-full";
+  if (lesson.videoProvider === "BUNNY_STREAM" && lesson.videoRef) {
+    // The player link is made here, after the page has checked that this student may watch.
+    let status = lesson.videoStatus;
+    if (status !== "READY") status = await syncVideoStatus(lesson.id, lesson.videoRef);
+    if (status === "FAILED") return <DarkNotice>This video could not be processed. Please contact the creator.</DarkNotice>;
+    if (status !== "READY") return <DarkNotice>This video is still being prepared. Please check back in a few minutes.</DarkNotice>;
+    return (
+      <div className={frame}>
+        <iframe
+          title={lesson.title}
+          src={await signedEmbedUrl(lesson.videoRef)}
+          className="h-full w-full border-0"
+          allow="accelerometer; gyroscope; encrypted-media; picture-in-picture; fullscreen"
+          allowFullScreen
+          referrerPolicy="origin"
+        />
+      </div>
+    );
+  }
   if (lesson.videoProvider === "YOUTUBE" && lesson.videoRef) {
     return (
       <div className={frame}>

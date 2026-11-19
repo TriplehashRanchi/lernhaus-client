@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireCreator } from "@/lib/auth";
+import { syncVideoStatus } from "@/lib/bunny";
 import { CourseEditor } from "@/components/courses/course-editor";
 
 export const metadata = { title: "Edit course" };
@@ -27,6 +28,12 @@ export default async function EditCoursePage({ params }) {
     }),
   ]);
   if (!course) notFound();
+
+  // Uploaded videos that were still processing when the creator left: ask Bunny again.
+  const waiting = course.modules
+    .flatMap((m) => m.lessons)
+    .filter((l) => l.videoProvider === "BUNNY_STREAM" && l.videoRef && l.videoStatus === "PROCESSING");
+  const fresh = new Map(await Promise.all(waiting.map(async (l) => [l.id, await syncVideoStatus(l.id, l.videoRef)])));
 
   const linked = new Set(course.offerItems.map((o) => o.offerId));
   // Archived offers can only be seen if the course is still linked to them.
@@ -55,6 +62,7 @@ export default async function EditCoursePage({ params }) {
           type: l.type,
           videoProvider: l.videoProvider,
           videoRef: l.videoRef,
+          videoStatus: fresh.get(l.id) ?? l.videoStatus,
           linkUrl: l.linkUrl,
           contentHtml: l.contentHtml,
           hasFile: Boolean(l.filePath),

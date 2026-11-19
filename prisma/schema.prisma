@@ -50,6 +50,7 @@ enum LessonType {
 
 enum VideoProvider {
   CLOUDFLARE_STREAM
+  BUNNY_STREAM
   YOUTUBE
   VIMEO
 }
@@ -185,7 +186,9 @@ model Lesson {
   fileSize      Int?
   fileMime      String?
   videoProvider VideoProvider?
-  videoRef      String? // Stream video uid, or YouTube/Vimeo id
+  videoRef      String? // Bunny video id, or YouTube/Vimeo id
+  // Bunny uploads only: UPLOADING, PROCESSING, READY or FAILED
+  videoStatus   String?
   durationSec   Int?
   contentHtml   String?        @db.Text // sanitized HTML from the rich-text editor
   isFreePreview Boolean        @default(false)

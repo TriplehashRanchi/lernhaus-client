@@ -28,6 +28,7 @@ import { Field, inputClass } from "@/components/form-field";
 import { RichTextEditor } from "@/components/rich-text-editor";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useRunner } from "@/components/courses/use-runner";
+import { VideoUpload } from "@/components/courses/video-upload";
 import { createClient } from "@/lib/supabase/client";
 import { FILE_KINDS, LESSON_FILE_BUCKET, checkLessonFile, formatBytes, isFileKind } from "@/lib/lesson-files";
 import { videoWatchUrl } from "@/lib/video";
@@ -88,7 +89,7 @@ function FileTile({ color, children }) {
 // Only types that work today are offered. Uploading video to our own cloud arrives in M4
 // and quizzes later; their tiles come back when they exist.
 const CHOICES = [
-  { id: "VIDEO", label: "Add Video Link", color: "#e05a7a", icon: <Play className="h-5 w-5 fill-white text-white" /> },
+  { id: "VIDEO", label: "Add Video", color: "#e05a7a", icon: <Play className="h-5 w-5 fill-white text-white" /> },
   { id: "AUDIO", label: "Add Audio File", color: "#ff9100", icon: <Headphones className="h-5 w-5 text-white" /> },
   { id: "IMAGE", label: "Add Image", color: "#1782a8", icon: <ImageIcon className="h-5 w-5 text-white" /> },
   { id: "PDF", label: "Add PDF File", color: "#e8272d", icon: <span className="text-[11px] font-extrabold text-white">PDF</span> },
@@ -280,6 +281,10 @@ function plainText(html) {
 function summarize(lesson) {
   switch (lesson.type) {
     case "VIDEO":
+      if (lesson.videoProvider === "BUNNY_STREAM") {
+        const state = { READY: "Ready", FAILED: "Failed", UPLOADING: "Upload not finished" }[lesson.videoStatus] ?? "Processing";
+        return { primary: lesson.fileName ?? "Uploaded video", meta: `Uploaded video • ${state}` };
+      }
       return {
         primary: videoWatchUrl(lesson.videoProvider, lesson.videoRef) ?? "Video",
         meta: lesson.videoProvider === "VIMEO" ? "Vimeo video" : "YouTube video",
@@ -391,7 +396,7 @@ export function LessonBody({ lesson, onClose }) {
     return res.url;
   }
 
-  const label = { VIDEO: "Video link", TEXT: "Text", LINK: "Link", AUDIO: "Audio", IMAGE: "Image", PDF: "PDF" }[type];
+  const label = { VIDEO: "Video", TEXT: "Text", LINK: "Link", AUDIO: "Audio", IMAGE: "Image", PDF: "PDF" }[type];
   // Uploaded files are attached the moment they finish uploading, so a file type has nothing to Save.
   const isFile = isFileKind(type);
   const fileReady = isFile && lesson.hasFile && lesson.type === type;
@@ -407,11 +412,12 @@ export function LessonBody({ lesson, onClose }) {
         </button>
       </div>
 
-      {type === "VIDEO" && (
+      {type === "VIDEO" && <VideoUpload lesson={lesson} />}
+      {type === "VIDEO" && lesson.videoProvider !== "BUNNY_STREAM" && (
         <Field
-          label="Video link"
+          label="Or paste a video link"
           htmlFor={`v-${id}`}
-          hint="Paste a YouTube or Vimeo link. Uploading videos directly comes later."
+          hint="A YouTube or Vimeo link."
           error={errors.videoUrl}
         >
           <input
