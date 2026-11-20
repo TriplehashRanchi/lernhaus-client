@@ -95,7 +95,7 @@ async function Outline({ params }) {
         </div>
       </section>
 
-      <div className={`mt-8 grid items-start gap-6 ${hasAbout ? "lg:grid-cols-[minmax(0,1fr)_22rem]" : ""}`}>
+      <div className={`course-content-grid mt-8 grid items-start gap-6 ${hasAbout ? "" : "no-about"}`}>
         <section aria-label="Course content" className="min-w-0">
           <h2 className="mb-4 flex items-center gap-2.5 text-2xl font-bold tracking-tight text-slate-900">
             <PlayCircle className="h-5 w-5 text-brand-600" aria-hidden /> Course content

@@ -182,7 +182,18 @@
 /* Width of the course-contents panel beside a lesson (large screens only). */
 @media (min-width: 1024px) {
   .lesson-aside {
-    width: min(24rem, 28%);
+    width: min(28rem, 30%);
     flex-shrink: 0;
+  }
+}
+
+/* Course page: the course content list is kept to a comfortable width, with "About this
+   course" beside it (large screens only). */
+@media (min-width: 1024px) {
+  .course-content-grid {
+    grid-template-columns: minmax(0, 40rem) 22rem;
+  }
+  .course-content-grid.no-about {
+    grid-template-columns: minmax(0, 40rem);
   }
 }

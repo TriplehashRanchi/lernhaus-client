@@ -37,7 +37,7 @@ export function CourseContentPanel({ courseId, courseTitle, sections, currentId,
   const totalSec = sections.reduce((n, x) => n + x.lessons.reduce((m, l) => m + (l.durationSec ?? 0), 0), 0);
   const length = hoursAndMinutes(totalSec);
   return (
-    <section aria-label="Course content" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <section aria-label="Course content" className="rounded-2xl   bg-white  ">
       <h2 className="text-2xl font-bold tracking-tight text-slate-900">Course Content</h2>
       <div className="mt-4 border-t border-slate-200 pt-4">
         <p className="break-words text-lg font-semibold leading-snug tracking-tight text-slate-900">{courseTitle}</p>
