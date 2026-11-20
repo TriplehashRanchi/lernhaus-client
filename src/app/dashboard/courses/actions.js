@@ -4,14 +4,14 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireCreator } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
 import { slugify } from "@/lib/slug";
 import { readImage, uploadPublicImage } from "@/lib/storage";
 import { isRichEmpty, sanitizeRichText } from "@/lib/rich-text";
 import { parseVideoUrl, parseWebUrl } from "@/lib/video";
 import { rateLimit, waitText } from "@/lib/rate-limit";
 import { MAX_VIDEO_BYTES, bunnyConfigured, createUpload, deleteVideo, syncVideoStatus } from "@/lib/bunny";
-import { LESSON_FILE_BUCKET, checkLessonFile, isFileKind, safeFileName } from "@/lib/lesson-files";
+import { checkLessonFile, isFileKind, safeFileName } from "@/lib/lesson-files";
+import { deletePrivate, headPrivate, signedDownloadUrl, signedUploadUrl } from "@/lib/r2";
 import { fromIstInput, isDripType, parseDripDays } from "@/lib/drip";
 import {
   courseBlockers,
@@ -70,16 +70,9 @@ async function bunnyVideosOf(where) {
   return rows.map((r) => r.videoRef);
 }
 
-// Best-effort cleanup of files in Storage; a failure must never block the user action.
+// Best-effort cleanup of lesson files on R2; a failure must never block the user action.
 async function removeStoredFiles(paths) {
-  const list = paths.filter(Boolean);
-  if (!list.length) return;
-  try {
-    const supabase = await createClient();
-    await supabase.storage.from(LESSON_FILE_BUCKET).remove(list);
-  } catch (e) {
-    console.error("removeStoredFiles failed", e);
-  }
+  await deletePrivate(paths);
 }
 
 // Offers this creator owns that can receive a course (not archived).
@@ -185,7 +178,7 @@ export async function saveCourseInfo(id, formData) {
 
   try {
     if (!image.empty) {
-      coverUrl = await uploadPublicImage(await createClient(), user.id, image, "course-cover");
+      coverUrl = await uploadPublicImage(user.id, image, "course-cover");
     } else if (formData.get("removeCover") === "1") {
       coverUrl = null;
     }
@@ -555,13 +548,14 @@ export async function createLessonUpload(lessonId, { kind, name, size, mime } = 
 
   const folder = fileFolder(user.id, lesson.module.courseId, lessonId);
   const path = `${folder}/${randomUUID().slice(0, 8)}-${safeFileName(name)}`;
-  const supabase = await createClient();
-  const { data, error } = await supabase.storage.from(LESSON_FILE_BUCKET).createSignedUploadUrl(path);
-  if (error || !data) {
-    console.error("createSignedUploadUrl failed", error);
+  try {
+    // The browser uploads straight to R2 with this one-file URL; the file never passes through us.
+    const uploadUrl = await signedUploadUrl(path, mime);
+    return { ok: true, path, uploadUrl };
+  } catch (e) {
+    console.error("signedUploadUrl failed", e.message);
     return { error: "Could not start the upload. Please try again." };
   }
-  return { ok: true, path: data.path ?? path, token: data.token };
 }
 
 // Step 2: after the browser finished uploading, verify what actually landed in Storage
@@ -577,18 +571,20 @@ export async function attachLessonFile(lessonId, { path, kind } = {}) {
     return { error: "That upload does not belong to this lesson." };
   }
   const objectName = path.slice(folder.length + 1);
-  const supabase = await createClient();
-  const bucket = supabase.storage.from(LESSON_FILE_BUCKET);
 
-  const { data: found, error: listError } = await bucket.list(folder, { search: objectName, limit: 5 });
-  const object = found?.find((o) => o.name === objectName);
-  if (listError || !object) return { error: "The upload did not finish. Please try again." };
+  let object;
+  try {
+    object = await headPrivate(path);
+  } catch (e) {
+    console.error("headPrivate failed", e.message);
+    return { error: "Could not check the upload. Please try again." };
+  }
+  if (!object) return { error: "The upload did not finish. Please try again." };
 
-  const size = Number(object.metadata?.size);
-  const mime = String(object.metadata?.mimetype ?? "");
+  const { size, mime } = object;
   const problem = checkLessonFile(kind, { size, mime });
   if (problem) {
-    await bucket.remove([path]);
+    await deletePrivate([path]);
     return { error: problem };
   }
 
@@ -624,12 +620,11 @@ export async function getLessonFileUrl(lessonId) {
   const { creator } = await requireCreator(PATH);
   const lesson = await ownLesson(creator.id, lessonId);
   if (!lesson?.filePath) return { error: "No file attached." };
-  const supabase = await createClient();
-  const { data, error } = await supabase.storage
-    .from(LESSON_FILE_BUCKET)
-    .createSignedUrl(lesson.filePath, 60 * 60);
-  if (error || !data) return { error: "Could not open the file." };
-  return { ok: true, url: data.signedUrl };
+  try {
+    return { ok: true, url: await signedDownloadUrl(lesson.filePath, 60 * 60) };
+  } catch {
+    return { error: "Could not open the file." };
+  }
 }
 
 // Images pasted into lesson text go to the public image bucket (2 MB, JPG/PNG/WebP).
@@ -641,7 +636,7 @@ export async function uploadLessonImage(formData) {
   if (image.error) return { error: image.error };
   if (image.empty) return { error: "Choose an image to upload." };
   try {
-    const url = await uploadPublicImage(await createClient(), user.id, image, "lesson-image");
+    const url = await uploadPublicImage(user.id, image, "lesson-image");
     return { ok: true, url };
   } catch (e) {
     console.error("uploadLessonImage failed", e);

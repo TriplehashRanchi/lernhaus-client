@@ -5,7 +5,6 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { isAdminEmail } from "@/lib/admin-emails";
-import { createClient } from "@/lib/supabase/server";
 import { slugSchema } from "@/lib/slug";
 import { readImage, uploadPublicImage } from "@/lib/storage";
 
@@ -46,7 +45,7 @@ export async function createCreatorProfile(_prev, formData) {
   let avatarUrl = null;
   if (!image.empty) {
     try {
-      avatarUrl = await uploadPublicImage(await createClient(), user.id, image, "avatar");
+      avatarUrl = await uploadPublicImage(user.id, image, "avatar");
     } catch (err) {
       console.error("avatar upload failed", err);
       return { errors: { avatar: "Could not upload the image. Try again or skip it for now." }, values };

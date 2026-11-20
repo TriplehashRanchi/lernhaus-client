@@ -1,4 +1,5 @@
-const BUCKET = "public-images";
+import { putPublic } from "@/lib/r2";
+
 const MAX_BYTES = 2 * 1024 * 1024; // matches the bucket limit
 
 // Detects the real image type from the first bytes, not the client-supplied type.
@@ -29,12 +30,9 @@ export async function readImage(file) {
   return { buffer, ...kind };
 }
 
-// Uploads into the signed-in user's own folder (enforced by storage policies).
-export async function uploadPublicImage(supabase, userId, image, folder) {
+// Uploads into the user's own folder in the public R2 bucket and returns the public address.
+// The type was checked from the file's first bytes by readImage.
+export async function uploadPublicImage(userId, image, folder) {
   const path = `${userId}/${folder}-${Date.now()}.${image.ext}`;
-  const { error } = await supabase.storage
-    .from(BUCKET)
-    .upload(path, image.buffer, { contentType: image.type, upsert: false });
-  if (error) throw error;
-  return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+  return putPublic(path, image.buffer, image.type);
 }

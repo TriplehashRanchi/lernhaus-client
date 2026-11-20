@@ -29,8 +29,7 @@ import { RichTextEditor } from "@/components/rich-text-editor";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useRunner } from "@/components/courses/use-runner";
 import { VideoUpload } from "@/components/courses/video-upload";
-import { createClient } from "@/lib/supabase/client";
-import { FILE_KINDS, LESSON_FILE_BUCKET, checkLessonFile, formatBytes, isFileKind } from "@/lib/lesson-files";
+import { FILE_KINDS, checkLessonFile, formatBytes, isFileKind } from "@/lib/lesson-files";
 import { videoWatchUrl } from "@/lib/video";
 import { cn } from "@/lib/utils";
 
@@ -188,10 +187,8 @@ function FileContent({ lesson, kind }) {
     try {
       const start = await createLessonUpload(lesson.id, { kind, name: file.name, size: file.size, mime: file.type });
       if (!start?.ok) throw new Error(start?.error ?? "Could not start the upload.");
-      const { error: uploadError } = await createClient()
-        .storage.from(LESSON_FILE_BUCKET)
-        .uploadToSignedUrl(start.path, start.token, file, { contentType: file.type });
-      if (uploadError) throw new Error("The upload failed. Please try again.");
+      const put = await fetch(start.uploadUrl, { method: "PUT", body: file, headers: { "content-type": file.type } }).catch(() => null);
+      if (!put?.ok) throw new Error("The upload failed. Please try again.");
       const done = await attachLessonFile(lesson.id, { path: start.path, kind });
       if (!done?.ok) throw new Error(done?.error ?? "Could not attach the file.");
       toast.success(`${rules.label} uploaded`);

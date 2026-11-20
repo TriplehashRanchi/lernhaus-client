@@ -49,7 +49,7 @@ The database holds orders, the ledger and payout records, so it has to be backed
 * On Supabase: Project Settings > Database > Backups. The Pro plan keeps daily backups for 7 days,
   and point-in-time recovery can be added so the database can be restored to any minute.
   The free plan has no backups. Turn this on before real customers arrive.
-* Uploaded files (images, PDFs, audio) live in Supabase Storage. Videos live on Bunny Stream.
+* Uploaded files (images, PDFs, audio) live on Cloudflare R2. Videos live on Bunny Stream.
   Neither is part of the database backup. Keep the originals of important videos.
 * Practise a restore once, on a copy, before you need it: restore the latest backup into a new
   Supabase project, point a local copy of the app at it and check that orders and ledger rows are there.
@@ -62,5 +62,6 @@ The database holds orders, the ledger and payout records, so it has to be backed
 - [ ] Razorpay live keys, and the webhook pointing at `/api/webhooks/razorpay` with events
       `payment.captured`, `order.paid` and `refund.processed`
 - [ ] Bunny: the live domain added under Allowed Domains
+- [ ] R2: the live site address added to the private bucket's CORS rule; a custom domain for the public bucket (instead of r2.dev)
 - [ ] Supabase Auth: Site URL and redirect URLs set to the live domain; email code length 6
 - [ ] `ADMIN_EMAILS` set to the real admin address

@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireCreator } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
 import { encrypt } from "@/lib/crypto";
 import { slugSchema } from "@/lib/slug";
 import { readImage, uploadPublicImage } from "@/lib/storage";
@@ -43,7 +42,7 @@ export async function saveProfile(formData) {
 
   let avatarUrl;
   try {
-    if (!image.empty) avatarUrl = await uploadPublicImage(await createClient(), user.id, image, "avatar");
+    if (!image.empty) avatarUrl = await uploadPublicImage(user.id, image, "avatar");
     else if (formData.get("removeAvatar") === "1") avatarUrl = null;
   } catch (e) {
     console.error("avatar upload failed", e);

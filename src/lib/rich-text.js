@@ -5,10 +5,10 @@ import sanitizeHtml from "sanitize-html";
 // cannot run code.
 const BASE_TAGS = ["p", "br", "strong", "b", "em", "i", "u", "h2", "h3", "ul", "ol", "li", "a"];
 
-// Images are only accepted from our own public image bucket, never from arbitrary sites.
+// Images are only accepted from our own public image bucket on R2, never from arbitrary sites.
 function imagePrefix() {
-  const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  return base ? `${base.replace(/\/$/, "")}/storage/v1/object/public/public-images/` : null;
+  const base = String(process.env.R2_PUBLIC_URL ?? "").replace(/\/+$/, "");
+  return base ? `${base}/` : null;
 }
 
 function options({ images }) {

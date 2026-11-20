@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireCreator } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
 import { rupeesToPaise } from "@/lib/money";
 import { slugify } from "@/lib/slug";
 import { readImage, uploadPublicImage } from "@/lib/storage";
@@ -88,7 +87,7 @@ export async function saveOffer(id, formData) {
   if (image.error) return { error: image.error, fieldErrors: { cover: image.error } };
   try {
     if (!image.empty) {
-      coverUrl = await uploadPublicImage(await createClient(), user.id, image, "offer-cover");
+      coverUrl = await uploadPublicImage(user.id, image, "offer-cover");
     } else if (formData.get("removeCover") === "1") {
       coverUrl = null;
     }

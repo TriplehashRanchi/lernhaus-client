@@ -1,15 +1,18 @@
 import { ExternalLink, FileText } from "lucide-react";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { signedEmbedUrl, syncVideoStatus } from "@/lib/bunny";
-import { LESSON_FILE_BUCKET, formatBytes } from "@/lib/lesson-files";
+import { formatBytes } from "@/lib/lesson-files";
+import { signedDownloadUrl } from "@/lib/r2";
 import { sanitizeRichText } from "@/lib/rich-text";
 
 // The lesson file is private. After the page has checked the enrollment, hand out a link that
 // stops working after an hour.
 async function signedFileUrl(path) {
   if (!path) return null;
-  const { data, error } = await createAdminClient().storage.from(LESSON_FILE_BUCKET).createSignedUrl(path, 3600);
-  return error ? null : data.signedUrl;
+  try {
+    return await signedDownloadUrl(path, 3600);
+  } catch {
+    return null;
+  }
 }
 
 function Notice({ children }) {
