@@ -2,17 +2,22 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { GraduationCap } from "lucide-react";
+import { Award, GraduationCap } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 // Same sidebar styling as the creator dashboard.
 export function StudentNav() {
   const pathname = usePathname();
-  const items = [{ href: "/learn", label: "My courses", icon: GraduationCap }];
+  const items = [
+    { href: "/learn", label: "My courses", icon: GraduationCap },
+    { href: "/learn/certificates", label: "Certificates", icon: Award },
+  ];
   return (
     <nav aria-label="Student" className="flex gap-1 overflow-x-auto md:flex-col">
       {items.map(({ href, label, icon: Icon }) => {
-        const active = href === "/learn" && pathname.startsWith("/learn");
+        // A course page and a lesson page both belong to "My courses".
+        const onCertificates = pathname.startsWith("/learn/certificates");
+        const active = href === "/learn/certificates" ? onCertificates : pathname.startsWith("/learn") && !onCertificates;
         return (
           <Link
             key={href}

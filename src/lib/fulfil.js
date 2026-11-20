@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { sendAccessEmail } from "@/lib/purchase-email";
 import { recordRefund, recordSale, splitAmount } from "@/lib/payments";
 import { countCouponUse } from "@/lib/coupons";
+import { revokeCertificates } from "@/lib/certificates";
 
 // Everything that turns "someone asked for this offer" into "this person has access".
 // Paid offers will use the same functions once Razorpay confirms a payment.
@@ -173,7 +174,10 @@ export async function refundOrder({ paymentId }) {
         select: { id: true },
       });
       if (other) await tx.enrollment.update({ where: { id: e.id }, data: { orderId: other.id } });
-      else await tx.enrollment.delete({ where: { id: e.id } });
+      else {
+        await tx.enrollment.delete({ where: { id: e.id } });
+        await revokeCertificates(tx, e.userId, e.courseId);
+      }
     }
     return true;
   });

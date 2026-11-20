@@ -2,18 +2,27 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { ArrowRight, Clock, ImageIcon, Layers, PlayCircle, Trophy } from "lucide-react";
+import { ArrowRight, Award, Clock, ImageIcon, Layers, PlayCircle, Trophy } from "lucide-react";
+import { db } from "@/lib/db";
 import { requireLearner } from "@/lib/auth";
 import { loadLearning } from "@/lib/learn";
 import { isRichEmpty, sanitizeRichText } from "@/lib/rich-text";
 import { Curriculum } from "@/components/learn/curriculum";
 import { ProgressBar } from "@/components/learn/progress-bar";
+import { CopyLinkButton } from "@/components/certificates/copy-link-button";
 import { FullPageSpinner } from "@/components/ui/spinner";
 
 async function load(courseId) {
   await connection();
   const user = await requireLearner(`/learn/${courseId}`);
   return loadLearning(user.id, courseId);
+}
+
+// The student's certificate for this course, when they have earned one.
+async function loadCertificate(courseId) {
+  await connection();
+  const user = await requireLearner(`/learn/${courseId}`);
+  return db.certificate.findUnique({ where: { userId_courseId: { userId: user.id, courseId } }, select: { code: true, revokedAt: true } });
 }
 
 export async function generateMetadata({ params }) {
@@ -33,7 +42,7 @@ function Stat({ icon: Icon, children }) {
 
 async function Outline({ params }) {
   const { courseId } = await params;
-  const data = await load(courseId);
+  const [data, certificate] = await Promise.all([load(courseId), loadCertificate(courseId)]);
   if (!data) notFound();
   const { course, sections, total, doneCount, next } = data;
   const started = doneCount > 0;
@@ -94,6 +103,27 @@ async function Outline({ params }) {
           </div>
         </div>
       </section>
+
+      {/* The certificate stays valid, but the card is only shown while every lesson is complete. */}
+      {certificate && !certificate.revokedAt && finished && (
+        <section aria-label="Your certificate" className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-brand-200 bg-brand-50 p-5">
+          <div className="flex items-center gap-3">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-600 text-white">
+              <Award className="h-6 w-6" aria-hidden />
+            </span>
+            <div>
+              <h2 className="text-lg font-semibold">Your certificate is ready</h2>
+              <p className="text-sm text-slate-600">Download it, or share the link to show you finished this course.</p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link href={`/certificates/${certificate.code}`} className="inline-flex h-11 items-center rounded-xl bg-brand-600 px-5 text-base font-semibold text-white hover:bg-brand-700">
+              View and download
+            </Link>
+            <CopyLinkButton path={`/certificates/${certificate.code}`} />
+          </div>
+        </section>
+      )}
 
       <div className={`course-content-grid mt-8 grid items-start gap-6 ${hasAbout ? "" : "no-about"}`}>
         <section aria-label="Course content" className="min-w-0">

@@ -82,6 +82,7 @@ model User {
   enrollments Enrollment[]
   orders      Order[]
   progress    LessonProgress[]
+  certificates Certificate[]
 }
 
 model Creator {
@@ -101,6 +102,7 @@ model Creator {
   ledger        LedgerEntry[]
   payouts       Payout[]
   coupons       Coupon[]
+  certificateTemplates CertificateTemplate[]
 }
 
 // The sellable product. Price, sales page and checkout live here; courses are the
@@ -160,6 +162,8 @@ model Course {
   modules     Module[]
   enrollments Enrollment[]
   offerItems  OfferItem[]
+  certificateTemplate CertificateTemplate?
+  certificates        Certificate[]
 
   @@unique([creatorId, slug])
   @@index([status])
@@ -417,4 +421,53 @@ model CouponOffer {
 
   @@id([couponId, offerId])
   @@index([offerId])
+}
+
+// The certificate a creator hands out when a student finishes a course (one design per course).
+model CertificateTemplate {
+  id         String   @id @default(cuid())
+  creatorId  String
+  courseId   String   @unique
+  title      String // "<br>" breaks the title into two lines
+  body       String
+  design     String   @default("violet") // one of the designs in lib/certificate-text.js
+  logoUrl    String?
+  // [{ imageUrl, label }], at most 2
+  signatures Json     @default("[]")
+  // Show a certificate ID and verify link on the printed certificate.
+  uniqueId   Boolean  @default(true)
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  creator Creator @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  course  Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@index([creatorId])
+}
+
+// One certificate per student per course. The wording is copied here when it is issued, so a
+// later change to the template does not rewrite certificates that already exist.
+model Certificate {
+  id          String    @id @default(cuid())
+  code        String    @unique // public ID, e.g. CP-7K3F-9Q2M
+  userId      String    @db.Uuid
+  courseId    String
+  studentName String
+  courseTitle String
+  creatorName String
+  title       String
+  body        String
+  design      String    @default("violet")
+  logoUrl     String?
+  signatures  Json      @default("[]")
+  showId      Boolean   @default(true)
+  issuedAt    DateTime  @default(now())
+  revokedAt   DateTime?
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId])
+  @@index([courseId])
 }

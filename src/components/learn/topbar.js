@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, GraduationCap, LogOut } from "lucide-react";
+import { Award, Bell, GraduationCap, LogOut } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -46,8 +46,11 @@ export function StudentTopbar() {
   const { user } = useAuth();
   const { name, email, avatarUrl } = user ?? {};
 
+  // A course page and a lesson page both belong to "My courses".
+  const onCertificates = pathname.startsWith("/learn/certificates");
   const tabs = [
-    { href: "/learn", label: "My courses", icon: GraduationCap, active: pathname.startsWith("/learn") },
+    { href: "/learn", label: "My courses", icon: GraduationCap, active: pathname.startsWith("/learn") && !onCertificates },
+    { href: "/learn/certificates", label: "Certificates", icon: Award, active: onCertificates },
   ];
 
   return (
@@ -114,6 +117,12 @@ export function StudentTopbar() {
                     <GraduationCap className="h-5 w-5" aria-hidden />
                   </RowIcon>
                   My courses
+                </DropdownMenuItem>
+                <DropdownMenuItem render={<Link href="/learn/certificates" />} className={rowClass}>
+                  <RowIcon>
+                    <Award className="h-5 w-5" aria-hidden />
+                  </RowIcon>
+                  Certificates
                 </DropdownMenuItem>
                 <DropdownMenuSeparator className="my-2" />
                 <DropdownMenuItem

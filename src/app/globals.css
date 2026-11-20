@@ -216,3 +216,101 @@
 .drawer-backdrop[data-ending-style] {
   opacity: 0;
 }
+
+/* Printing a certificate (the browser's "Save as PDF"): one landscape A4 page, only the certificate. */
+@page {
+  size: A4 landscape;
+  margin: 0;
+}
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  html,
+  body {
+    background: #fff !important;
+    width: 297mm;
+    height: 210mm;
+    margin: 0 !important;
+    overflow: hidden;
+  }
+  .certificate-print {
+    box-shadow: none !important;
+    width: 297mm;
+    height: 210mm;
+    overflow: hidden;
+    break-inside: avoid;
+    break-after: avoid;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  /* Fixed sizes for printing: one unit is 1% of the 297mm sheet width. */
+  .certificate-print .certificate-sheet {
+    width: 297mm !important;
+    height: 210mm !important;
+    aspect-ratio: auto !important;
+    container-type: normal !important;
+  }
+  .certificate-print .certificate-sheet > div {
+    --cu: calc(297mm / 100) !important;
+  }
+  main:has(.certificate-print) {
+    max-width: none !important;
+    width: 297mm;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+}
+
+/* Winner celebration: confetti falling over the page, and the trophy popping in. */
+@keyframes confetti-fall {
+  0% { transform: translate3d(0, -10vh, 0) rotate(0deg); opacity: 1; }
+  100% { transform: translate3d(var(--drift, 0px), 110vh, 0) rotate(var(--spin, 720deg)); opacity: 1; }
+}
+@keyframes trophy-pop {
+  0% { transform: scale(0.2) rotate(-20deg); opacity: 0; }
+  60% { transform: scale(1.2) rotate(8deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); }
+}
+.confetti-piece { position: absolute; top: 0; animation: confetti-fall var(--dur, 3s) var(--delay, 0s) cubic-bezier(0.25, 0.6, 0.5, 1) forwards; }
+.trophy-pop { animation: trophy-pop 0.7s 0.15s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .confetti-piece, .trophy-pop { animation: none; }
+  .confetti-piece { display: none; }
+}
+
+/* Certificate editor on a large screen: the window never scrolls. The form on the left scrolls by
+   itself and the certificate preview on the right stays where it is. */
+@media (min-width: 1024px) {
+  .cert-editor {
+    /* Pinned to the window, so nothing else on the page can make it scroll or leave a gap below. */
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    overflow: hidden;
+  }
+  .cert-editor-grid {
+    grid-template-columns: minmax(0, 28rem) minmax(0, 1fr);
+    /* One row exactly as tall as the space left under the header. Without this the row grows to fit the
+       long form and both columns run off the bottom of the window. */
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 0;
+  }
+  .cert-editor-form {
+    min-height: 0;
+    overflow-y: auto;
+    border-right: 1px solid var(--border);
+  }
+  .cert-editor-preview {
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  /* The certificate is sized to fit the space under the header (A4 landscape is 1.414 times wider than
+     tall), so it never needs scrolling. 9rem covers the header and the padding around it. */
+  .cert-editor-sheet {
+    width: min(100%, 56rem, calc((100dvh - 9rem) * 1.414));
+  }
+}

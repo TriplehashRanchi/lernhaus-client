@@ -405,3 +405,13 @@ See [OPERATIONS.md](OPERATIONS.md): a scheduled check that completes paid orders
 - **Creator side** (`/dashboard/coupons`): create a code (3-20 letters, numbers, - or _; stored in capitals, unique per creator) with **percent off** (1-100%) or a **flat ₹ amount off**, for **all paid offers** or **chosen offers**, an optional **usage limit** and an optional **expiry** (IST). The list shows the discount, offers, uses (and what buyers saved), expiry and status (Active, Paused, Expired, Used up). Coupons can be paused or resumed; only an unused coupon can be deleted.
 - **Checkout**: "Have a coupon code?" opens a box; Apply shows the discount and the new total (a preview, limited to 30 tries per 10 minutes per address against guessing). The server checks the code again and works out the price from the database when the checkout starts. A discounted price is either ₹0 (100% off: access straight away, no payment window) or at least ₹1 (Razorpay's minimum).
 - **Money**: the order stores the coupon, its code and the discount; `amountInr` is the discounted amount actually charged, so the 5% commission and the creator's share are worked out on what was paid. A use is counted once, when the order is marked paid. Refunds do not give the use back.
+
+## Certificates
+
+- A creator makes one certificate per course (Dashboard → Certificates): logo, title (`<br>` for a second line), message, up to two signatures, and a switch for showing a unique ID.
+- The student gets it automatically when the last lesson is marked complete (`issueCertificateIfComplete`, called from `setLessonComplete`). Students who finished before the design existed get theirs when the creator saves it (`backfillCertificates`).
+- The wording is copied onto the `Certificate` row when it is issued, so later edits do not change certificates already given. Pausing or deleting a design does not revoke certificates.
+- The public page `/certificates/[code]` shows the certificate and whether it is still valid. "Download PDF" uses the browser's print dialog (the page's print style makes one landscape A4 page), so no PDF library is needed.
+- A refund that takes away the student's access revokes the certificate (`refundOrder`).
+- The student's name is their profile name; if they have none, the part of their email before the `@`.
+- Needs migration `20261121090000_certificates` (`prisma migrate deploy`).
