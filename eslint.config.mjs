@@ -10,6 +10,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Local side builds and previews (see next.config.mjs NEXT_DIST_DIR).
+    ".next-build/**",
+    ".next-preview/**",
   ]),
 ]);
 

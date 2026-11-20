@@ -1,0 +1,66 @@
+# Runs on every push and pull request: lint, the tests (against a throwaway Postgres) and a build.
+# A red result means something broke; do not deploy until it is green.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: creator_platform_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      # Tests use the Postgres service above, never a real database.
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/creator_platform_test
+      # Placeholder values so the app can build; nothing here is a real secret.
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/creator_platform_test
+      DIRECT_URL: postgresql://postgres:postgres@localhost:5432/creator_platform_test
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      R2_PUBLIC_URL: https://files.example.test
+      NEXT_TELEMETRY_DISABLED: "1"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Prisma client
+        run: npx prisma generate
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Tests
+        run: npm test
+
+      - name: Build
+        run: npm run build

@@ -65,3 +65,23 @@ The database holds orders, the ledger and payout records, so it has to be backed
 - [ ] R2: the live site address added to the private bucket's CORS rule; a custom domain for the public bucket (instead of r2.dev)
 - [ ] Supabase Auth: Site URL and redirect URLs set to the live domain; email code length 6
 - [ ] `ADMIN_EMAILS` set to the real admin address
+
+## 6. Tests and CI
+
+`npm test` runs the automated tests. They start their own temporary Postgres (with every migration
+applied), so they never touch the real database, and they replace Razorpay, email and Supabase
+account creation with stand-ins. `npm run test:watch` re-runs them while you edit.
+
+| File | What it protects |
+|---|---|
+| `tests/money/orders.test.js` | Paid orders: 5% / 95% split, access, 7-day hold, exactly-once completion, refunds |
+| `tests/money/payouts.test.js` | Payout requests: ₹500 minimum, verified details, no double payout, admin pay / reject |
+| `tests/money/reconcile.test.js` | The missed-payment check |
+| `tests/money/rate-limit.test.js` | Rate limits |
+| `tests/rules/access-and-safety.test.js` | Drip unlocking, upload rules, link and text cleaning, encryption, PAN / IFSC checks |
+
+`.github/workflows/ci.yml` runs lint, the tests and a build on every push once the project is on
+GitHub. Deploy only when it is green.
+
+On Windows, run the tests from a terminal whose path starts with a capital drive letter
+(`D:\GitHub\...`); a lowercase `d:` makes Vitest load itself twice and every test fails to start.
