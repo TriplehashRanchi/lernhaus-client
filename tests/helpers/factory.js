@@ -6,8 +6,17 @@ export async function resetDb() {
   const rows = await db.$queryRawUnsafe(
     `SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> '_prisma_migrations'`
   );
-  if (rows.length) {
-    await db.$executeRawUnsafe(`TRUNCATE ${rows.map((r) => `"${r.tablename}"`).join(", ")} RESTART IDENTITY CASCADE`);
+  if (!rows.length) return;
+  const sql = `TRUNCATE ${rows.map((r) => `"${r.tablename}"`).join(", ")} RESTART IDENTITY CASCADE`;
+  // A test that failed mid-way can leave queries running for a moment; wait and try again.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await db.$executeRawUnsafe(sql);
+      return;
+    } catch (error) {
+      if (attempt >= 5 || !/40P01|deadlock/.test(String(error?.message))) throw error;
+      await new Promise((r) => setTimeout(r, 200 * attempt));
+    }
   }
 }
 

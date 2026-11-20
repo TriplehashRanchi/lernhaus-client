@@ -6,6 +6,22 @@ import { recordRefund, recordSale, splitAmount } from "@/lib/payments";
 // Everything that turns "someone asked for this offer" into "this person has access".
 // Paid offers will use the same functions once Razorpay confirms a payment.
 
+// The app's User row for an auth account. The browser's confirmation and Razorpay's webhook can
+// both get here at the same moment for a new buyer; whichever writes second finds the row the
+// first one just made instead of failing.
+async function ensureUserRow({ id, email, name, phone }) {
+  const existing = await db.user.findUnique({ where: { id } });
+  if (existing) return existing;
+  try {
+    return await db.user.create({ data: { id, email, name, phone } });
+  } catch (error) {
+    if (error?.code !== "P2002") throw error;
+    const row = await db.user.findUnique({ where: { id } });
+    if (!row) throw error;
+    return row;
+  }
+}
+
 // Finds the buyer's account by email, or creates it. Returns { user, created }.
 //   created: true  -> brand-new account made just now for this purchase.
 // An account that already existed is never changed, and never signed in automatically
@@ -28,12 +44,12 @@ export async function resolveBuyerAccount({ name, email, phone }) {
     const link = await admin.auth.admin.generateLink({ type: "magiclink", email });
     const id = link.data?.user?.id;
     if (!id) throw error ?? new Error("Could not create the buyer account");
-    const row = await db.user.upsert({ where: { id }, create: { id, email, name, phone }, update: {} });
+    const row = await ensureUserRow({ id, email, name, phone });
     return { user: row, created: false };
   }
 
   const id = data.user.id;
-  const row = await db.user.upsert({ where: { id }, create: { id, email, name, phone }, update: {} });
+  const row = await ensureUserRow({ id, email, name, phone });
   return { user: row, created: true };
 }
 
