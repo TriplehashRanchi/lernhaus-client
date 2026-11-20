@@ -55,6 +55,11 @@ enum VideoProvider {
   VIMEO
 }
 
+enum CouponType {
+  PERCENT // percentOff of the price
+  FLAT // amountOffInr off the price
+}
+
 enum OrderStatus {
   CREATED
   PAID
@@ -95,6 +100,7 @@ model Creator {
   payoutAccount PayoutAccount?
   ledger        LedgerEntry[]
   payouts       Payout[]
+  coupons       Coupon[]
 }
 
 // The sellable product. Price, sales page and checkout live here; courses are the
@@ -117,6 +123,7 @@ model Offer {
   creator Creator     @relation(fields: [creatorId], references: [id], onDelete: Cascade)
   items   OfferItem[]
   orders  Order[]
+  coupons CouponOffer[]
 
   @@unique([creatorId, slug])
   @@index([creatorId, status])
@@ -215,11 +222,17 @@ model Order {
   status            OrderStatus @default(CREATED)
   razorpayOrderId   String?     @unique // null for free offers
   razorpayPaymentId String?     @unique
+  // A coupon used at checkout: which one, its code at the time, and how much it took off the price
+  // (amountInr is already the discounted amount that was charged).
+  couponId          String?
+  couponCode        String?
+  discountInr       Int         @default(0)
   createdAt         DateTime    @default(now())
   paidAt            DateTime?
 
   user        User?         @relation(fields: [userId], references: [id])
   offer       Offer         @relation(fields: [offerId], references: [id])
+  coupon      Coupon?      @relation(fields: [couponId], references: [id], onDelete: SetNull)
   enrollments Enrollment[]
   ledger      LedgerEntry[]
 
@@ -365,4 +378,43 @@ model RateLimitHit {
   createdAt DateTime @default(now())
 
   @@index([key, createdAt])
+}
+
+// ---------------------------------------------------------------------------------------
+// Coupons. A creator's discount code for their offers: percent or flat amount off, for all of
+// their offers or chosen ones, with an optional usage limit and expiry. Codes are stored in
+// capitals and are unique per creator. usedCount counts completed purchases that used the code.
+
+model Coupon {
+  id           String     @id @default(cuid())
+  creatorId    String
+  code         String
+  type         CouponType
+  percentOff   Int? // 1-100, for PERCENT
+  amountOffInr Int? // paise, for FLAT
+  allOffers    Boolean    @default(true) // false: only the offers in CouponOffer
+  maxUses      Int? // null: no limit
+  usedCount    Int        @default(0)
+  startsAt     DateTime? // null: works straight away
+  expiresAt    DateTime? // null: never expires
+  active       Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  creator Creator       @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  offers  CouponOffer[]
+  orders  Order[]
+
+  @@unique([creatorId, code])
+}
+
+model CouponOffer {
+  couponId String
+  offerId  String
+
+  coupon Coupon @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  offer  Offer  @relation(fields: [offerId], references: [id], onDelete: Cascade)
+
+  @@id([couponId, offerId])
+  @@index([offerId])
 }

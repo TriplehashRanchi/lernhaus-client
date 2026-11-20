@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db";
 import { completePaidOrder, refundOrder } from "@/lib/fulfil";
@@ -8,26 +7,7 @@ import { resetDb, makeCreator, makeOffer, makePendingOrder, makeUser, days } fro
 
 // Outside services are replaced: no real emails, no real Supabase accounts.
 vi.mock("@/lib/purchase-email", () => ({ sendAccessEmail: vi.fn(async () => {}) }));
-// Behaves like Supabase: one auth account per email; a second createUser for the same email fails,
-// and generateLink returns the account that already exists.
-vi.mock("@/lib/supabase/admin", () => {
-  const accounts = new Map();
-  return {
-    createAdminClient: () => ({
-      auth: {
-        admin: {
-          createUser: async ({ email }) => {
-            if (accounts.has(email)) return { data: null, error: new Error("already registered") };
-            const id = randomUUID();
-            accounts.set(email, id);
-            return { data: { user: { id } }, error: null };
-          },
-          generateLink: async ({ email }) => ({ data: { user: accounts.has(email) ? { id: accounts.get(email) } : null } }),
-        },
-      },
-    }),
-  };
-});
+vi.mock("@/lib/supabase/admin", async () => (await import("../helpers/fake-supabase.js")).fakeSupabaseAdmin());
 
 
 

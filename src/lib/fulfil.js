@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendAccessEmail } from "@/lib/purchase-email";
 import { recordRefund, recordSale, splitAmount } from "@/lib/payments";
+import { countCouponUse } from "@/lib/coupons";
 
 // Everything that turns "someone asked for this offer" into "this person has access".
 // Paid offers will use the same functions once Razorpay confirms a payment.
@@ -56,7 +57,9 @@ export async function resolveBuyerAccount({ name, email, phone }) {
 // Gives `user` access to every published course in the offer and records the order.
 // Safe to run twice: enrollments are unique per (user, course), so a repeat changes nothing.
 // Returns { already: true } when the user already had everything.
-export async function grantOffer({ offer, user, buyer, amountInr = 0, razorpay = null }) {
+//   coupon: { id, code, discountInr } when a coupon brought the price to ₹0; it is recorded on the
+//   order and counted once.
+export async function grantOffer({ offer, user, buyer, amountInr = 0, razorpay = null, coupon = null }) {
   const courseIds = offer.items.filter((i) => i.course.status === "PUBLISHED").map((i) => i.courseId);
   if (courseIds.length === 0) throw new Error("This offer has no published courses");
 
@@ -79,8 +82,10 @@ export async function grantOffer({ offer, user, buyer, amountInr = 0, razorpay =
         status: "PAID",
         paidAt: new Date(),
         ...(razorpay ?? {}),
+        ...(coupon ? { couponId: coupon.id, couponCode: coupon.code, discountInr: coupon.discountInr } : {}),
       },
     });
+    if (coupon) await countCouponUse(tx, coupon.id);
     await tx.enrollment.createMany({
       data: courseIds.filter((id) => !have.has(id)).map((courseId) => ({ userId: user.id, courseId, orderId: order.id })),
       skipDuplicates: true,
@@ -130,6 +135,8 @@ export async function completePaidOrder({ orderId, paymentId }) {
       data: { status: "PAID", razorpayPaymentId: paymentId, paidAt, userId: user.id, ...split },
     });
     if (switched.count === 0) return false; // another request finished it first
+    // A coupon used for this order is counted now, once, when the payment is confirmed.
+    await countCouponUse(tx, order.couponId);
     await tx.enrollment.createMany({
       data: courseIds.map((courseId) => ({ userId: user.id, courseId, orderId: order.id })),
       skipDuplicates: true,

@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useSyncExternalStore, useTransition } from "react";
-import { CheckCircle2, ChevronDown } from "lucide-react";
-import { confirmPayment, startCheckout } from "@/app/c/actions";
+import { CheckCircle2, ChevronDown, TicketPercent, X } from "lucide-react";
+import { confirmPayment, previewCoupon, startCheckout } from "@/app/c/actions";
 import { IndiaFlag } from "@/components/icons/india-flag";
 import { Spinner } from "@/components/ui/spinner";
 import { emailSchema, nameSchema, phoneSchema } from "@/lib/validation";
@@ -67,7 +67,14 @@ export function CheckoutCard({ offerId, title, type, priceInr, compareAtPriceInr
   // idle | paying (Razorpay window open) | confirming (checking the payment) | redirecting
   const [phase, setPhase] = useState("idle");
   const [unconfirmed, setUnconfirmed] = useState(null);
+  // Coupon: the box is shown on request; "applied" is the server's preview of the new price.
+  const [couponOpen, setCouponOpen] = useState(false);
+  const [couponInput, setCouponInput] = useState("");
+  const [applied, setApplied] = useState(null);
+  const [couponError, setCouponError] = useState("");
+  const [applying, setApplying] = useState(false);
   const free = type === "FREE";
+  const payable = applied ? applied.finalInr : priceInr;
   const showCompare = !free && compareAtPriceInr != null && compareAtPriceInr > priceInr;
   const phoneDigits = viewer?.phone ? viewer.phone.replace(/^\+91/, "") : "";
   const busy = pending || phase !== "idle";
@@ -138,6 +145,36 @@ export function CheckoutCard({ offerId, title, type, priceInr, compareAtPriceInr
     checkout.open();
   }
 
+  async function applyCode() {
+    const code = couponInput.trim();
+    if (!code) {
+      setCouponError("Enter a coupon code.");
+      return;
+    }
+    setApplying(true);
+    setCouponError("");
+    try {
+      const res = await previewCoupon(offerId, code);
+      if (res?.ok) {
+        setApplied(res);
+        setCouponInput(res.code);
+      } else {
+        setApplied(null);
+        setCouponError(res?.error ?? "This coupon code is not valid.");
+      }
+    } catch {
+      setCouponError("Network problem. Please try again.");
+    } finally {
+      setApplying(false);
+    }
+  }
+
+  function removeCoupon() {
+    setApplied(null);
+    setCouponInput("");
+    setCouponError("");
+  }
+
   function submit(e) {
     e.preventDefault();
     setNotice("");
@@ -146,6 +183,7 @@ export function CheckoutCard({ offerId, title, type, priceInr, compareAtPriceInr
       name: String(fd.get("name") ?? ""),
       email: String(fd.get("email") ?? ""),
       phone: String(fd.get("phone") ?? ""),
+      coupon: applied?.code ?? "",
     };
     const checks = {
       name: nameSchema.safeParse(values.name),
@@ -160,7 +198,16 @@ export function CheckoutCard({ offerId, title, type, priceInr, compareAtPriceInr
     startTransition(async () => {
       try {
         const res = await startCheckout(offerId, values);
-        if (res?.fieldErrors) setErrors(res.fieldErrors);
+        if (res?.fieldErrors?.coupon) {
+          // The coupon stopped working (expired, used up) since it was applied.
+          setApplied(null);
+          setCouponOpen(true);
+          setCouponError(res.fieldErrors.coupon);
+        }
+        if (res?.fieldErrors) {
+          const { coupon: _coupon, ...rest } = res.fieldErrors;
+          setErrors(rest);
+        }
         if (res?.payment) await pay(res.payment, checks.email.data);
         else if (res?.ok) handleResult(res, checks.email.data);
         else if (res?.error) setNotice(res.error);
@@ -261,9 +308,76 @@ export function CheckoutCard({ offerId, title, type, priceInr, compareAtPriceInr
                 <span className="font-medium">{free ? "Free" : formatInr(priceInr)}</span>
               </span>
             </div>
+            {!free && (
+              <div className="mt-4">
+                {applied ? (
+                  <div className="flex items-center justify-between gap-3 rounded-lg bg-green-50 px-3 py-2.5 text-green-800">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <TicketPercent className="h-4 w-4 shrink-0" aria-hidden />
+                      <span className="truncate">
+                        <span className="font-semibold">{applied.code}</span> applied · {applied.label}
+                      </span>
+                    </span>
+                    <button type="button" onClick={removeCoupon} disabled={busy} aria-label="Remove coupon" className="rounded-md p-1 hover:bg-green-100">
+                      <X className="h-4 w-4" aria-hidden />
+                    </button>
+                  </div>
+                ) : couponOpen ? (
+                  <div>
+                    <div className="flex gap-2">
+                      <label htmlFor="coupon-code" className="sr-only">
+                        Coupon code
+                      </label>
+                      <input
+                        id="coupon-code"
+                        value={couponInput}
+                        onChange={(e) => {
+                          setCouponInput(e.target.value.toUpperCase());
+                          setCouponError("");
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            applyCode();
+                          }
+                        }}
+                        placeholder="Enter coupon code"
+                        autoComplete="off"
+                        maxLength={20}
+                        aria-invalid={Boolean(couponError)}
+                        className="h-11 min-w-0 flex-1 rounded-lg border border-border bg-background px-3 text-sm uppercase outline-none placeholder:normal-case focus:border-ring focus:ring-3 focus:ring-ring/50 aria-invalid:border-destructive"
+                      />
+                      <button
+                        type="button"
+                        onClick={applyCode}
+                        disabled={applying || busy || !hydrated}
+                        className="h-11 shrink-0 rounded-lg border border-brand-600 px-4 text-sm font-semibold text-brand-700 hover:bg-brand-50 disabled:opacity-60"
+                      >
+                        {applying ? "Checking…" : "Apply"}
+                      </button>
+                    </div>
+                    {couponError && (
+                      <p role="alert" className="mt-1.5 text-sm text-red-600">
+                        {couponError}
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <button type="button" onClick={() => setCouponOpen(true)} className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 hover:underline">
+                    <TicketPercent className="h-4 w-4" aria-hidden /> Have a coupon code?
+                  </button>
+                )}
+              </div>
+            )}
+            {applied && (
+              <div className="mt-3 flex items-center justify-between gap-4 text-green-700">
+                <span>Coupon discount</span>
+                <span className="font-medium">− {formatInr(applied.discountInr)}</span>
+              </div>
+            )}
             <div className="mt-4 flex items-center justify-between border-t border-dashed border-border pt-4 text-base font-semibold">
               <span>Amount to be paid :</span>
-              <span>{free ? "₹0" : formatInr(priceInr)}</span>
+              <span>{free ? "₹0" : formatInr(payable)}</span>
             </div>
           </div>
         </div>
@@ -304,7 +418,9 @@ export function CheckoutCard({ offerId, title, type, priceInr, compareAtPriceInr
                   ? "Please wait…"
                   : free
                     ? "Get access"
-                    : `Proceed to pay ${formatInr(priceInr)}`}
+                    : payable === 0
+                      ? "Get access"
+                      : `Proceed to pay ${formatInr(payable)}`}
         </button>
         {!free && (
           <p className="text-center text-xs text-muted-foreground">

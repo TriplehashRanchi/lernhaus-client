@@ -197,3 +197,22 @@
     grid-template-columns: minmax(0, 40rem);
   }
 }
+
+/* Side drawer (e.g. Create Coupon): slides in from the right over a dimmed page. Base UI sets
+   data-starting-style while opening and data-ending-style while closing. */
+.drawer-panel {
+  transform: translateX(0);
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.drawer-panel[data-starting-style],
+.drawer-panel[data-ending-style] {
+  transform: translateX(100%);
+}
+.drawer-backdrop {
+  opacity: 1;
+  transition: opacity 200ms ease;
+}
+.drawer-backdrop[data-starting-style],
+.drawer-backdrop[data-ending-style] {
+  opacity: 0;
+}

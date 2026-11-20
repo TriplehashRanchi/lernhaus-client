@@ -399,3 +399,9 @@ About 9-11 weeks of solo work. Order matters: payments (M5) should be built and 
 ## Hardening (done)
 
 See [OPERATIONS.md](OPERATIONS.md): a scheduled check that completes paid orders whose confirmation was missed (`/api/cron/reconcile-orders`), database-backed rate limits on checkout, payment confirmation, payouts and uploads, friendly error pages, optional Sentry error monitoring, and the backup routine.
+
+## Coupons (done)
+
+- **Creator side** (`/dashboard/coupons`): create a code (3-20 letters, numbers, - or _; stored in capitals, unique per creator) with **percent off** (1-100%) or a **flat ₹ amount off**, for **all paid offers** or **chosen offers**, an optional **usage limit** and an optional **expiry** (IST). The list shows the discount, offers, uses (and what buyers saved), expiry and status (Active, Paused, Expired, Used up). Coupons can be paused or resumed; only an unused coupon can be deleted.
+- **Checkout**: "Have a coupon code?" opens a box; Apply shows the discount and the new total (a preview, limited to 30 tries per 10 minutes per address against guessing). The server checks the code again and works out the price from the database when the checkout starts. A discounted price is either ₹0 (100% off: access straight away, no payment window) or at least ₹1 (Razorpay's minimum).
+- **Money**: the order stores the coupon, its code and the discount; `amountInr` is the discounted amount actually charged, so the 5% commission and the creator's share are worked out on what was paid. A use is counted once, when the order is marked paid. Refunds do not give the use back.

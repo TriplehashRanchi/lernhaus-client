@@ -8,6 +8,7 @@ import { receiptPath } from "@/lib/receipt";
 import { emailSchema, nameSchema, phoneSchema } from "@/lib/validation";
 import { isAdminEmail } from "@/lib/admin-emails";
 import { clientIp, rateLimit, waitText } from "@/lib/rate-limit";
+import { applyCoupon, couponLabel } from "@/lib/coupons";
 
 const MAX_CHECKOUTS_PER_EMAIL_PER_HOUR = 10;
 
@@ -75,6 +76,17 @@ export async function startCheckout(offerId, details) {
   const published = offer.items.filter((i) => i.course.status === "PUBLISHED");
   if (published.length === 0) return { error: "This offer is not ready yet. Please check back soon." };
 
+  // A coupon is checked again here from the database; the price shown in the browser is only a preview.
+  let applied = null;
+  const couponCode = String(details?.coupon ?? "").trim();
+  if (couponCode && offer.type !== "FREE") {
+    const res = await applyCoupon(offer, couponCode);
+    if (res.error) return { error: res.error, fieldErrors: { coupon: res.error } };
+    applied = res;
+  }
+  const amountInr = applied ? applied.finalInr : offer.priceInr;
+  const couponFields = applied ? { couponId: applied.coupon.id, couponCode: applied.coupon.code, discountInr: applied.discountInr } : {};
+
   // Per-email guard (the per-address guard is above).
   const recent = await db.order.count({
     where: { buyerEmail: email.data, createdAt: { gte: new Date(Date.now() - 60 * 60 * 1000) } },
@@ -90,6 +102,19 @@ export async function startCheckout(offerId, details) {
     if (offer.type === "FREE") {
       const { user } = await resolveBuyerAccount(buyer);
       const granted = await grantOffer({ offer, user, buyer });
+      return finish({ user, offer, already: granted.already, viewerId: viewer, order: granted.order });
+    }
+
+    // A coupon that takes the whole price off: access straight away, no payment window.
+    if (amountInr === 0 && applied) {
+      const { user } = await resolveBuyerAccount(buyer);
+      const granted = await grantOffer({
+        offer,
+        user,
+        buyer,
+        amountInr: 0,
+        coupon: { id: applied.coupon.id, code: applied.coupon.code, discountInr: applied.discountInr },
+      });
       return finish({ user, offer, already: granted.already, viewerId: viewer, order: granted.order });
     }
 
@@ -116,14 +141,15 @@ export async function startCheckout(offerId, details) {
         buyerName: buyer.name,
         buyerEmail: buyer.email,
         buyerPhone: buyer.phone,
-        amountInr: offer.priceInr, // always from our database
+        amountInr, // always worked out from our database (price minus any coupon)
         status: "CREATED",
+        ...couponFields,
       },
     });
     let rzp;
     try {
       rzp = await createRazorpayOrder({
-        amountInr: offer.priceInr,
+        amountInr,
         receipt: row.id,
         notes: { orderId: row.id, offerId: offer.id },
       });
@@ -139,7 +165,7 @@ export async function startCheckout(offerId, details) {
       payment: {
         keyId: publicKeyId(),
         orderId: rzp.id,
-        amount: offer.priceInr,
+        amount: amountInr,
         currency: "INR",
         name: creator.displayName,
         description: offer.title,
@@ -192,4 +218,16 @@ export async function confirmPayment(response) {
     console.error("confirmPayment failed", e);
     return { error: "We received your payment but could not finish setting up access. Please do not pay again. Contact the creator if it does not appear within a few minutes." };
   }
+}
+
+// "Apply" in checkout: shows what a coupon would take off, without starting a checkout. Limited per
+// address so codes cannot be guessed by trying thousands of them.
+export async function previewCoupon(offerId, code) {
+  const gate = await rateLimit({ key: `coupon:ip:${await clientIp()}`, max: 30, windowSeconds: 10 * 60 });
+  if (!gate.ok) return { error: `Too many tries. Please try again in ${waitText(gate.retryAfter)}.` };
+  const offer = await db.offer.findFirst({ where: { id: String(offerId ?? ""), status: "PUBLISHED" } });
+  if (!offer) return { error: "This offer is no longer available." };
+  const res = await applyCoupon(offer, code);
+  if (res.error) return { error: res.error };
+  return { ok: true, code: res.coupon.code, label: couponLabel(res.coupon), discountInr: res.discountInr, finalInr: res.finalInr };
 }

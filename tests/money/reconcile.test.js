@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db";
 import { reconcileOrders } from "@/lib/reconcile";
@@ -8,9 +7,7 @@ import { resetDb, makeCreator, makeOffer, makePendingOrder } from "../helpers/fa
 // Razorpay is replaced: each test says which payments it "has" for an order.
 vi.mock("@/lib/razorpay", () => ({ paymentsConfigured: () => true, fetchOrderPayments: vi.fn() }));
 vi.mock("@/lib/purchase-email", () => ({ sendAccessEmail: vi.fn(async () => {}) }));
-vi.mock("@/lib/supabase/admin", () => ({
-  createAdminClient: () => ({ auth: { admin: { createUser: async () => ({ data: { user: { id: randomUUID() } }, error: null }) } } }),
-}));
+vi.mock("@/lib/supabase/admin", async () => (await import("../helpers/fake-supabase.js")).fakeSupabaseAdmin());
 
 beforeEach(async () => {
   await resetDb();
