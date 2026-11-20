@@ -50,8 +50,11 @@ jobs:
           node-version: 22
           cache: npm
 
+      # npm ci is stricter, but npm leaves an optional package (@emnapi/runtime, used by sharp on
+      # WebAssembly) out of package-lock.json, and npm ci then refuses to install on Linux.
+      # npm install fills it in and otherwise keeps the locked versions.
       - name: Install
-        run: npm ci
+        run: npm install --no-audit --no-fund
 
       - name: Prisma client
         run: npx prisma generate
