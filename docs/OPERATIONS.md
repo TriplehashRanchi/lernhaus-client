@@ -66,7 +66,7 @@ The database holds orders, the ledger and payout records, so it has to be backed
 - [ ] Supabase Auth: Site URL and redirect URLs set to the live domain; email code length 6
 - [ ] `ADMIN_EMAILS` set to the real admin address
 
-## 6. Tests and CI
+## 6. Tests
 
 `npm test` runs the automated tests. They start their own temporary Postgres (with every migration
 applied), so they never touch the real database, and they replace Razorpay, email and Supabase
@@ -80,8 +80,7 @@ account creation with stand-ins. `npm run test:watch` re-runs them while you edi
 | `tests/money/rate-limit.test.js` | Rate limits |
 | `tests/rules/access-and-safety.test.js` | Drip unlocking, upload rules, link and text cleaning, encryption, PAN / IFSC checks |
 
-`.github/workflows/ci.yml` runs lint, the tests and a build on every push once the project is on
-GitHub. Deploy only when it is green.
+There is no automatic run on GitHub for now: run `npm test` (and `npm run lint`) before you deploy.
 
 On Windows, run the tests from a terminal whose path starts with a capital drive letter
 (`D:\GitHub\...`); a lowercase `d:` makes Vitest load itself twice and every test fails to start.
