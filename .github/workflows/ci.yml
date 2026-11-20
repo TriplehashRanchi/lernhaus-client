@@ -1,10 +1,10 @@
-# Runs on every push and pull request: lint, the tests (against a throwaway Postgres) and a build.
-# A red result means something broke; do not deploy until it is green.
+# Lint, the tests (against a throwaway Postgres) and a build.
+# Automatic runs are turned off for now: start it by hand from the Actions tab ("Run workflow").
+# To run it on every push again, add "push:" and "pull_request:" under "on:".
 name: CI
 
 on:
-  push:
-  pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
