@@ -13,7 +13,6 @@ import {
   renameSection,
 } from "@/app/dashboard/courses/actions";
 import { inputClass } from "@/components/form-field";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -61,39 +60,14 @@ function RoundIconButton({ label, onClick, disabled, children }) {
   );
 }
 
-function Switch({ checked, onChange, label }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      onClick={() => onChange(!checked)}
-      className={cn(
-        "relative h-6 w-11 shrink-0 rounded-full outline-none transition focus-visible:ring-3 focus-visible:ring-ring/50",
-        checked ? "bg-brand-600" : "bg-slate-400"
-      )}
-    >
-      <span
-        aria-hidden
-        className={cn(
-          "absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all",
-          checked ? "left-[1.375rem]" : "left-0.5"
-        )}
-      />
-    </button>
-  );
-}
-
-// Shared by "Add more chapters" and the pencil button: title plus the free-preview switch.
-function ChapterForm({ number, colon, initialTitle = "", initialFree = false, placeholder, onSubmit, onCancel, pending }) {
+// Shared by "Add more chapters" and the pencil button: just the chapter title.
+function ChapterForm({ number, colon, initialTitle = "", placeholder, onSubmit, onCancel, pending }) {
   const [title, setTitle] = useState(initialTitle);
-  const [free, setFree] = useState(initialFree);
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        if (title.trim()) onSubmit(title, free);
+        if (title.trim()) onSubmit(title);
       }}
       onKeyDown={(e) => e.key === "Escape" && onCancel()}
       className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-3 px-4 py-3"
@@ -117,18 +91,6 @@ function ChapterForm({ number, colon, initialTitle = "", initialFree = false, pl
         aria-label="Chapter title"
         className="h-11 w-full rounded-lg border border-amber-400 bg-background px-3 text-sm outline-none focus:ring-3 focus:ring-amber-400/30"
       />
-      <span aria-hidden />
-      <div className="flex items-center gap-3 text-sm">
-        <Switch checked={free} onChange={setFree} label="Make this chapter free to preview" />
-        <span>Make this chapter free for people who have not bought</span>
-        <span
-          title="Visitors can open this chapter from the offer page without buying."
-          aria-label="Visitors can open this chapter from the offer page without buying."
-          className="flex h-4 w-4 cursor-help items-center justify-center rounded-full border border-slate-500 text-[10px] font-semibold text-slate-600"
-        >
-          i
-        </span>
-      </div>
       <span aria-hidden />
       <div className="flex justify-end gap-2">
         <Button
@@ -170,11 +132,10 @@ function ChapterRow({ lesson, number, index, total, open, onToggle, onClose, run
           number={number}
           colon
           initialTitle={lesson.title}
-          initialFree={lesson.isFreePreview}
           pending={pending}
           onCancel={() => setEditing(false)}
-          onSubmit={(title, free) =>
-            run(() => renameLesson(lesson.id, title, free), {
+          onSubmit={(title) =>
+            run(() => renameLesson(lesson.id, title), {
               success: "Chapter updated",
               onDone: () => setEditing(false),
             })
@@ -222,7 +183,6 @@ function ChapterRow({ lesson, number, index, total, open, onToggle, onClose, run
         </div>
         {/* Empty space in the row also toggles it. */}
         <button type="button" aria-hidden tabIndex={-1} onClick={onToggle} className="h-8 min-w-0 flex-1" />
-        {lesson.isFreePreview && <Badge variant="secondary">Free preview</Badge>}
         {!withContent && (
           <Button
             variant="secondary"
@@ -342,8 +302,8 @@ function Section({ module, index, total, expandedId, setExpandedId }) {
                 placeholder="Add a title…"
                 pending={pending}
                 onCancel={() => setAdding(false)}
-                onSubmit={(title, free) =>
-                  run(() => addLesson(module.id, title, free), {
+                onSubmit={(title) =>
+                  run(() => addLesson(module.id, title), {
                     success: "Lesson added",
                     onDone: (res) => {
                       setAdding(false);
