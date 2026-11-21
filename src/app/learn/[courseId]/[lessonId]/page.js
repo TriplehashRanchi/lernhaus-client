@@ -7,6 +7,8 @@ import { requireLearner } from "@/lib/auth";
 import { loadLearning } from "@/lib/learn";
 import { CourseContentPanel, lockText } from "@/components/learn/curriculum";
 import { CompleteButton } from "@/components/learn/complete-button";
+import { LessonProgressProvider } from "@/components/learn/lesson-progress";
+import { LessonAttachments } from "@/components/learn/attachments";
 import { LessonMedia, LessonText, hasVideoBand } from "@/components/learn/lesson-view";
 import { FullPageSpinner } from "@/components/ui/spinner";
 
@@ -40,10 +42,15 @@ async function Player({ params }) {
   const isText = lesson?.type === "TEXT";
   // The bar under the lesson: its title on the left, the complete button on the right.
   const actions = (
-    <div className="shrink-0 border-t border-slate-200 bg-background">
+    <div className="relative shrink-0 border-t border-slate-200 bg-background">
       <div className="flex w-full flex-wrap items-center justify-between gap-3 px-4 py-3">
         <h1 className="min-w-0 flex-1 break-words text-xl font-semibold leading-snug tracking-tight text-slate-900 sm:text-2xl">{entry.title}</h1>
-        {lesson && <CompleteButton key={entry.id} courseId={course.id} lessonId={entry.id} initialDone={entry.done} />}
+        {lesson && (
+          <div className="flex flex-wrap items-center gap-2">
+            <LessonAttachments lessonId={entry.id} />
+            <CompleteButton />
+          </div>
+        )}
       </div>
     </div>
   );
@@ -86,6 +93,7 @@ async function Player({ params }) {
   }
 
   return (
+    <LessonProgressProvider key={entry.id} courseId={course.id} lessonId={entry.id} initialDone={entry.done}>
     <div className="flex flex-1 flex-col bg-surface lg:fixed lg:inset-x-0 lg:bottom-0 lg:top-[73px] lg:flex-none lg:flex-row lg:overflow-hidden">
       <main className="flex min-w-0 flex-1 flex-col lg:min-h-0">
         <article aria-label="Lesson" className="flex flex-1 flex-col lg:min-h-0">
@@ -103,6 +111,7 @@ async function Player({ params }) {
         </div>
       </aside>
     </div>
+    </LessonProgressProvider>
   );
 }
 

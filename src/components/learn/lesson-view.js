@@ -3,6 +3,7 @@ import { signedEmbedUrl, syncVideoStatus } from "@/lib/bunny";
 import { formatBytes } from "@/lib/lesson-files";
 import { signedDownloadUrl } from "@/lib/r2";
 import { sanitizeRichText } from "@/lib/rich-text";
+import { VideoFrame } from "@/components/learn/video-frame";
 
 // The lesson file is private. After the page has checked the enrollment, hand out a link that
 // stops working after an hour.
@@ -37,12 +38,12 @@ async function Video({ lesson }) {
     if (status !== "READY") return <DarkNotice>This video is still being prepared. Please check back in a few minutes.</DarkNotice>;
     return (
       <div className={frame}>
-        <iframe
+        <VideoFrame
+          provider="BUNNY_STREAM"
           title={lesson.title}
           src={await signedEmbedUrl(lesson.videoRef)}
           className="h-full w-full border-0"
           allow="accelerometer; gyroscope; encrypted-media; picture-in-picture; fullscreen"
-          allowFullScreen
           referrerPolicy="origin"
         />
       </div>
@@ -51,12 +52,12 @@ async function Video({ lesson }) {
   if (lesson.videoProvider === "YOUTUBE" && lesson.videoRef) {
     return (
       <div className={frame}>
-        <iframe
+        <VideoFrame
+          provider="YOUTUBE"
           title={lesson.title}
           src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(lesson.videoRef)}?rel=0`}
           className="h-full w-full"
           allow="accelerometer; encrypted-media; picture-in-picture; fullscreen"
-          allowFullScreen
           referrerPolicy="strict-origin-when-cross-origin"
         />
       </div>
@@ -65,12 +66,12 @@ async function Video({ lesson }) {
   if (lesson.videoProvider === "VIMEO" && lesson.videoRef) {
     return (
       <div className={frame}>
-        <iframe
+        <VideoFrame
+          provider="VIMEO"
           title={lesson.title}
           src={`https://player.vimeo.com/video/${encodeURIComponent(lesson.videoRef)}`}
           className="h-full w-full"
           allow="encrypted-media; picture-in-picture; fullscreen"
-          allowFullScreen
           referrerPolicy="strict-origin-when-cross-origin"
         />
       </div>

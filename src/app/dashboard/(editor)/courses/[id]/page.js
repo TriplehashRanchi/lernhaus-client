@@ -16,7 +16,7 @@ export default async function EditCoursePage({ params }) {
       include: {
         modules: {
           orderBy: { position: "asc" },
-          include: { lessons: { orderBy: { position: "asc" } } },
+          include: { lessons: { orderBy: { position: "asc" }, include: { attachments: { orderBy: { position: "asc" } } } } },
         },
         offerItems: { select: { offerId: true } },
       },
@@ -70,6 +70,7 @@ export default async function EditCoursePage({ params }) {
           fileSize: l.fileSize,
           fileMime: l.fileMime,
           isFreePreview: l.isFreePreview,
+          attachments: l.attachments.map((x) => ({ id: x.id, name: x.name, size: x.fileSize })),
         })),
       }))}
       offers={visibleOffers}

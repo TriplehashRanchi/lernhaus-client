@@ -415,3 +415,8 @@ See [OPERATIONS.md](OPERATIONS.md): a scheduled check that completes paid orders
 - A refund that takes away the student's access revokes the certificate (`refundOrder`).
 - The student's name is their profile name; if they have none, the part of their email before the `@`.
 - Needs migration `20261121090000_certificates` (`prisma migrate deploy`).
+
+## Lesson attachments and auto-complete (done)
+
+- **Attachments:** a creator adds up to 10 files per lesson (PDF, Office, CSV/TXT, ZIP, EPUB, images, audio; 100 MB each) in the course builder. They upload straight to the private R2 bucket and are checked on the server (type by extension, size and presence from R2). Students see them under the lesson; each link is signed for an hour and forces a download under the file's own name. They are deleted from R2 with their lesson, section or course. Table `LessonAttachment` (migration `20261122090000_lesson_attachments`).
+- **Auto-complete:** `VideoFrame` listens to the player's `postMessage` events (Bunny and Vimeo: Player.js / Vimeo events; YouTube: `enablejsapi`) and, when the video ends, marks the lesson complete through the same `setLessonComplete` action as the button. It stays on the lesson and shows a toast with a "Next lesson" button; on the last lesson of a course the congratulations popup opens instead. Messages are only trusted from the player's own origin and iframe window.

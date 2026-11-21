@@ -11,6 +11,7 @@ import { parseVideoUrl, parseWebUrl } from "@/lib/video";
 import { rateLimit, waitText } from "@/lib/rate-limit";
 import { MAX_VIDEO_BYTES, bunnyConfigured, createUpload, deleteVideo, syncVideoStatus } from "@/lib/bunny";
 import { checkLessonFile, isFileKind, safeFileName } from "@/lib/lesson-files";
+import { MAX_ATTACHMENTS, attachmentContentType, checkAttachment, displayName } from "@/lib/lesson-attachments";
 import { deletePrivate, headPrivate, signedDownloadUrl, signedUploadUrl } from "@/lib/r2";
 import { fromIstInput, isDripType, parseDripDays } from "@/lib/drip";
 import {
@@ -68,6 +69,12 @@ async function bunnyVideosOf(where) {
     select: { videoRef: true },
   });
   return rows.map((r) => r.videoRef);
+}
+
+// R2 keys of the attachments of the lessons matching a filter (read before the lessons are deleted).
+async function attachmentPathsOf(lessonWhere) {
+  const rows = await db.lessonAttachment.findMany({ where: { lesson: lessonWhere }, select: { filePath: true } });
+  return rows.map((r) => r.filePath);
 }
 
 // Best-effort cleanup of lesson files on R2; a failure must never block the user action.
@@ -246,8 +253,9 @@ export async function deleteCourse(id) {
     select: { filePath: true },
   });
   const videos = await bunnyVideosOf({ module: { courseId: id } });
+  const attached = await attachmentPathsOf({ module: { courseId: id } });
   await db.course.delete({ where: { id } });
-  await removeStoredFiles(files.map((f) => f.filePath));
+  await removeStoredFiles([...files.map((f) => f.filePath), ...attached]);
   await Promise.all(videos.map(deleteVideo));
   revalidatePath(PATH);
   return { ok: true };
@@ -296,8 +304,9 @@ export async function deleteSection(moduleId) {
     select: { filePath: true },
   });
   const videos = await bunnyVideosOf({ moduleId });
+  const attached = await attachmentPathsOf({ moduleId });
   await db.module.delete({ where: { id: moduleId } });
-  await removeStoredFiles(files.map((f) => f.filePath));
+  await removeStoredFiles([...files.map((f) => f.filePath), ...attached]);
   await Promise.all(videos.map(deleteVideo));
   return { ok: true };
 }
@@ -464,8 +473,9 @@ export async function deleteLesson(lessonId) {
   const { creator } = await requireCreator(PATH);
   const lesson = await ownLesson(creator.id, lessonId);
   if (!lesson) return { error: "This lesson no longer exists." };
+  const attached = await attachmentPathsOf({ id: lessonId });
   await db.lesson.delete({ where: { id: lessonId } });
-  await removeStoredFiles([lesson.filePath]);
+  await removeStoredFiles([lesson.filePath, ...attached]);
   if (lesson.videoProvider === "BUNNY_STREAM") await deleteVideo(lesson.videoRef);
   return { ok: true };
 }
@@ -625,6 +635,80 @@ export async function getLessonFileUrl(lessonId) {
   } catch {
     return { error: "Could not open the file." };
   }
+}
+
+// ------------------------------------------------------- lesson attachments
+
+// Step 1: checks the file and returns a one-file upload link. The browser must send the returned
+// contentType with the upload.
+export async function createAttachmentUpload(lessonId, { name, size } = {}) {
+  const { user, creator } = await requireCreator(PATH);
+  const lesson = await ownLesson(creator.id, lessonId);
+  if (!lesson) return { error: "This lesson no longer exists." };
+  // Resources come after the lesson's main content.
+  const content = await db.lesson.findUnique({ where: { id: lessonId }, select: { videoRef: true, linkUrl: true, filePath: true, contentHtml: true } });
+  const hasContent = Boolean(content?.videoRef || content?.linkUrl || content?.filePath || content?.contentHtml?.trim());
+  if (!hasContent) return { error: "Add the chapter's content first, then upload resources." };
+  const problem = checkAttachment({ name, size });
+  if (problem) return { error: problem };
+  const count = await db.lessonAttachment.count({ where: { lessonId } });
+  if (count >= MAX_ATTACHMENTS) return { error: `A chapter can have up to ${MAX_ATTACHMENTS} resources.` };
+  const gate = await rateLimit({ key: `file-upload:${creator.id}`, max: 120, windowSeconds: 60 * 60 });
+  if (!gate.ok) return { error: `Too many uploads. Please try again in ${waitText(gate.retryAfter)}.` };
+
+  const contentType = attachmentContentType(name);
+  const path = `${fileFolder(user.id, lesson.module.courseId, lessonId)}/att-${randomUUID().slice(0, 8)}-${safeFileName(name)}`;
+  try {
+    return { ok: true, path, contentType, uploadUrl: await signedUploadUrl(path, contentType) };
+  } catch (e) {
+    console.error("signedUploadUrl failed", e.message);
+    return { error: "Could not start the upload. Please try again." };
+  }
+}
+
+// Step 2: after the browser finished, check what actually landed in R2 and attach it to the lesson.
+export async function addLessonAttachment(lessonId, { path, name } = {}) {
+  const { user, creator } = await requireCreator(PATH);
+  const lesson = await ownLesson(creator.id, lessonId);
+  if (!lesson) return { error: "This lesson no longer exists." };
+
+  const folder = fileFolder(user.id, lesson.module.courseId, lessonId);
+  if (typeof path !== "string" || !path.startsWith(`${folder}/att-`) || path.includes("..")) {
+    return { error: "That upload does not belong to this lesson." };
+  }
+  let object;
+  try {
+    object = await headPrivate(path);
+  } catch (e) {
+    console.error("headPrivate failed", e.message);
+    return { error: "Could not check the upload. Please try again." };
+  }
+  if (!object) return { error: "The upload did not finish. Please try again." };
+
+  const shown = displayName(name);
+  const problem = checkAttachment({ name: shown, size: object.size });
+  const count = await db.lessonAttachment.count({ where: { lessonId } });
+  if (problem || count >= MAX_ATTACHMENTS) {
+    await deletePrivate([path]);
+    return { error: problem ?? `A chapter can have up to ${MAX_ATTACHMENTS} resources.` };
+  }
+  await db.lessonAttachment.create({
+    data: { lessonId, name: shown, filePath: path, fileSize: object.size, fileMime: attachmentContentType(shown), position: count },
+  });
+  revalidatePath(PATH);
+  return { ok: true };
+}
+
+export async function removeLessonAttachment(attachmentId) {
+  const { creator } = await requireCreator(PATH);
+  const attachment = await db.lessonAttachment.findFirst({
+    where: { id: String(attachmentId ?? ""), lesson: { module: { course: { creatorId: creator.id } } } },
+    select: { id: true, filePath: true },
+  });
+  if (!attachment) return { error: "This resource no longer exists." };
+  await db.lessonAttachment.delete({ where: { id: attachment.id } });
+  await removeStoredFiles([attachment.filePath]);
+  return { ok: true };
 }
 
 // Images pasted into lesson text go to the public image bucket (2 MB, JPG/PNG/WebP).

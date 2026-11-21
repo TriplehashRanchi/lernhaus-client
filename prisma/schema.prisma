@@ -204,8 +204,9 @@ model Lesson {
   contentHtml   String?        @db.Text // sanitized HTML from the rich-text editor
   isFreePreview Boolean        @default(false)
 
-  module   Module           @relation(fields: [moduleId], references: [id], onDelete: Cascade)
-  progress LessonProgress[]
+  module      Module             @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  progress    LessonProgress[]
+  attachments LessonAttachment[]
 
   @@index([moduleId, position])
 }
@@ -470,4 +471,21 @@ model Certificate {
 
   @@unique([userId, courseId])
   @@index([courseId])
+}
+
+// Extra files a creator attaches to any lesson (a workbook, project files...). They live in the
+// private R2 bucket and students get short-lived download links after the enrollment check.
+model LessonAttachment {
+  id        String   @id @default(cuid())
+  lessonId  String
+  name      String // the file name shown to students
+  filePath  String // key in the private bucket
+  fileSize  Int
+  fileMime  String
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@index([lessonId, position])
 }

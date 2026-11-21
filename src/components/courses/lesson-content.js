@@ -28,6 +28,7 @@ import { Field, inputClass } from "@/components/form-field";
 import { RichTextEditor } from "@/components/rich-text-editor";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useRunner } from "@/components/courses/use-runner";
+import { LessonAttachments } from "@/components/courses/lesson-attachments";
 import { VideoUpload } from "@/components/courses/video-upload";
 import { FILE_KINDS, checkLessonFile, formatBytes, isFileKind } from "@/lib/lesson-files";
 import { videoWatchUrl } from "@/lib/video";
@@ -348,17 +349,20 @@ export function LessonBody({ lesson, onClose }) {
   }
   if (mode === "view") {
     return (
-      <SummaryCard
-        lesson={lesson}
-        onEdit={() => {
-          setType(lesson.type);
-          setVideoUrl(videoWatchUrl(lesson.videoProvider, lesson.videoRef) ?? "");
-          setLinkUrl(lesson.linkUrl ?? "");
-          setContentHtml(lesson.contentHtml ?? "");
-          setErrors({});
-          setMode("edit");
-        }}
-      />
+      <>
+        <SummaryCard
+          lesson={lesson}
+          onEdit={() => {
+            setType(lesson.type);
+            setVideoUrl(videoWatchUrl(lesson.videoProvider, lesson.videoRef) ?? "");
+            setLinkUrl(lesson.linkUrl ?? "");
+            setContentHtml(lesson.contentHtml ?? "");
+            setErrors({});
+            setMode("edit");
+          }}
+        />
+        <LessonAttachments lesson={lesson} />
+      </>
     );
   }
   if (mode === "pick") {

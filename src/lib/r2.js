@@ -46,9 +46,11 @@ export function signedUploadUrl(key, contentType, seconds = 10 * 60) {
   });
 }
 
-// A link to read a private file that stops working after `seconds`.
-export function signedDownloadUrl(key, seconds = 60 * 60) {
-  return getSignedUrl(s3(), new GetObjectCommand({ Bucket: privateBucket(), Key: key }), { expiresIn: seconds });
+// A link to read a private file that stops working after `seconds`. With `filename` the browser is told
+// to save the file under that name instead of opening it.
+export function signedDownloadUrl(key, seconds = 60 * 60, filename) {
+  const disposition = filename ? `attachment; filename*=UTF-8''${encodeURIComponent(filename)}` : undefined;
+  return getSignedUrl(s3(), new GetObjectCommand({ Bucket: privateBucket(), Key: key, ResponseContentDisposition: disposition }), { expiresIn: seconds });
 }
 
 // What actually landed in the private bucket: { size, mime }, or null if nothing is there.
