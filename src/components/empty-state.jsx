@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 // Reusable empty state for lists (courses, students, orders...).
-export function EmptyState({ icon: Icon, title, description, action, className }) {
+export function EmptyState({ icon: Icon, illustration, title, description, action, className, titleClassName, descriptionClassName }) {
   return (
     <div
       className={cn(
@@ -9,14 +9,15 @@ export function EmptyState({ icon: Icon, title, description, action, className }
         className
       )}
     >
-      {Icon && (
+      {illustration && <div className="mb-4">{illustration}</div>}
+      {Icon && !illustration && (
         <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-brand-600">
           <Icon className="h-6 w-6" aria-hidden />
         </div>
       )}
-      <h3 className="text-base font-semibold">{title}</h3>
+      <h3 className={cn("text-base font-semibold", titleClassName)}>{title}</h3>
       {description && (
-        <p className="mt-1 max-w-sm text-sm text-muted-foreground">{description}</p>
+        <p className={cn("mt-1 max-w-sm text-sm text-muted-foreground", descriptionClassName)}>{description}</p>
       )}
       {action && <div className="mt-5">{action}</div>}
     </div>

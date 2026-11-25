@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Clock, Copy, Eye, Heart, Link2, MessageCircle, MessageSquareOff, MoreHorizontal, Pencil, Pin, PinOff, Repeat2, Trash2, ExternalLink } from "lucide-react";
+import { Clock, Copy, Eye, Heart, Link2, MessageCircle, MessageSquareOff, MoreHorizontal, Pencil, Pin, PinOff, Repeat2, Trash2, Users, ExternalLink } from "lucide-react";
 import { likePost, recordPostView } from "@/app/community/actions";
 import { pinPost, removePost, turnCommentsOff } from "@/app/dashboard/community/actions";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -149,6 +149,12 @@ export function PostCard({ post: initial, role, onEdit, onRepost, single = false
             {post.pinned && (
               <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
                 <Pin className="h-3 w-3" aria-hidden /> Pinned
+              </span>
+            )}
+            {isCreator && !post.audience.all && (
+              <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+                <Users className="h-3 w-3 shrink-0" aria-hidden />
+                <span className="truncate">{post.audience.courses.length ? post.audience.courses.map((c) => c.title).join(", ") : "No course"}</span>
               </span>
             )}
             {post.editedAt && <span className="text-xs">edited</span>}

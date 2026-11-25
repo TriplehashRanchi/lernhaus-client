@@ -78,14 +78,14 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  creator     Creator?
-  enrollments Enrollment[]
-  orders      Order[]
-  progress    LessonProgress[]
+  creator      Creator?
+  enrollments  Enrollment[]
+  orders       Order[]
+  progress     LessonProgress[]
   certificates Certificate[]
   postComments PostComment[]
-  postLikes   PostLike[]
-  postViews   PostView[]
+  postLikes    PostLike[]
+  postViews    PostView[]
 }
 
 model Creator {
@@ -98,15 +98,15 @@ model Creator {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  courses       Course[]
-  offers        Offer[]
-  payoutAccount PayoutAccount?
-  ledger        LedgerEntry[]
-  payouts       Payout[]
-  coupons       Coupon[]
+  user                 User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courses              Course[]
+  offers               Offer[]
+  payoutAccount        PayoutAccount?
+  ledger               LedgerEntry[]
+  payouts              Payout[]
+  coupons              Coupon[]
   certificateTemplates CertificateTemplate[]
-  posts         Post[]
+  posts                Post[]
 }
 
 // The sellable product. Price, sales page and checkout live here; courses are the
@@ -126,7 +126,7 @@ model Offer {
   createdAt         DateTime    @default(now())
   updatedAt         DateTime    @updatedAt
 
-  creator Creator     @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  creator Creator       @relation(fields: [creatorId], references: [id], onDelete: Cascade)
   items   OfferItem[]
   orders  Order[]
   coupons CouponOffer[]
@@ -162,12 +162,13 @@ model Course {
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
 
-  creator     Creator      @relation(fields: [creatorId], references: [id], onDelete: Cascade)
-  modules     Module[]
-  enrollments Enrollment[]
-  offerItems  OfferItem[]
+  creator             Creator              @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  modules             Module[]
+  enrollments         Enrollment[]
+  offerItems          OfferItem[]
   certificateTemplate CertificateTemplate?
   certificates        Certificate[]
+  postAudiences       PostCourse[]
 
   @@unique([creatorId, slug])
   @@index([status])
@@ -241,7 +242,7 @@ model Order {
 
   user        User?         @relation(fields: [userId], references: [id])
   offer       Offer         @relation(fields: [offerId], references: [id])
-  coupon      Coupon?      @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  coupon      Coupon?       @relation(fields: [couponId], references: [id], onDelete: SetNull)
   enrollments Enrollment[]
   ledger      LedgerEntry[]
 
@@ -510,7 +511,12 @@ model Post {
   // original is deleted the repost stays and says the original is gone (isRepost tells them apart).
   isRepost    Boolean   @default(false)
   repostOfId  String?
+  // Who sees it: every student of the creator (audienceAll), or only students of the chosen courses.
+  // The flag is kept apart from the course list so that deleting a chosen course can never turn a
+  // targeted post into one for everybody.
+  audienceAll Boolean   @default(true)
 
+  courses  PostCourse[]
   creator  Creator       @relation(fields: [creatorId], references: [id], onDelete: Cascade)
   repostOf Post?         @relation("Reposts", fields: [repostOfId], references: [id], onDelete: SetNull)
   reposts  Post[]        @relation("Reposts")
@@ -521,6 +527,18 @@ model Post {
 
   @@index([creatorId, publishAt])
   @@index([creatorId, pinned])
+}
+
+// A course a post is meant for (only used when the post's audienceAll is false).
+model PostCourse {
+  postId   String
+  courseId String
+
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@id([postId, courseId])
+  @@index([courseId])
 }
 
 model PostImage {

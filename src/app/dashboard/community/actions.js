@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireCreator } from "@/lib/auth";
-import { MAX_IMAGES, createPost, createRepost, deletePost, loadFeed, ownPost, postTextSchema, repostCaptionSchema, setCommentsOff, setPinned, updatePost } from "@/lib/community";
+import { MAX_IMAGES, createPost, createRepost, deletePost, loadFeed, ownPost, postTextSchema, repostCaptionSchema, resolveAudience, setCommentsOff, setPinned, updatePost } from "@/lib/community";
 import { fromIstInput } from "@/lib/drip";
 import { rateLimit, waitText } from "@/lib/rate-limit";
 import { deletePublicUrls } from "@/lib/r2";
@@ -12,7 +12,8 @@ const PATH = "/dashboard/community";
 
 // Creates a post, or edits one when `id` is set.
 //   formData: id, repostOfId (to repost that post; the caption may then be empty), body, publishAt ("YYYY-MM-DDTHH:mm" in IST, empty = now), keepImageIds (JSON array of
-//   the images of an edited post to keep), image0..image3 (new files)
+//   the images of an edited post to keep), image0..image3 (new files), audience ("all" or "courses") with
+//   audienceCourseIds (JSON array of course ids) when it is "courses"
 // A post can only be scheduled while it is new or still waiting; a post that is already live keeps its time.
 export async function savePost(formData) {
   const { user, creator } = await requireCreator(PATH);
@@ -29,6 +30,20 @@ export async function savePost(formData) {
   const at = fromIstInput(formData.get("publishAt"));
   if (at.error) fieldErrors.publishAt = at.error;
   else if (at.value && at.value <= new Date()) fieldErrors.publishAt = "Choose a time in the future, or leave it empty to post now";
+
+  // Who sees the post: everyone, or the chosen courses. A repost follows the post inside it instead.
+  let audience;
+  if (!isRepost) {
+    let courseIds = [];
+    try {
+      const parsed = JSON.parse(String(formData.get("audienceCourseIds") ?? "[]"));
+      if (Array.isArray(parsed)) courseIds = parsed;
+    } catch {
+      courseIds = [];
+    }
+    audience = await resolveAudience(creator.id, { all: formData.get("audience") !== "courses", courseIds });
+    if (audience.error) fieldErrors.audience = audience.error;
+  }
 
   let keepImageIds = [];
   try {
@@ -62,7 +77,7 @@ export async function savePost(formData) {
       const made = await createRepost({ creatorId: creator.id, postId: repostOfId, body: body.data, publishAt: at.value ?? new Date() });
       if (!made.ok) return { error: made.error };
     } else {
-      await createPost({ creatorId: creator.id, body: body.data, imageUrls, publishAt: at.value ?? new Date() });
+      await createPost({ creatorId: creator.id, body: body.data, imageUrls, publishAt: at.value ?? new Date(), audience });
     }
   } else {
     if (!existing) {
@@ -78,6 +93,7 @@ export async function savePost(formData) {
       publishAt: stillScheduled ? (at.value ?? new Date()) : undefined,
       keepImageIds: isRepost ? [] : keepImageIds,
       newImageUrls: imageUrls,
+      audience,
     });
     if (!res.ok) {
       await deletePublicUrls(imageUrls);

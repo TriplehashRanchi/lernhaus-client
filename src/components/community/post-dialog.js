@@ -3,10 +3,11 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Camera, Clock, X } from "lucide-react";
+import { Camera, ChevronDown, Clock, Globe2, Users, X } from "lucide-react";
 import { savePost } from "@/app/dashboard/community/actions";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { AudiencePicker } from "@/components/community/audience-picker";
 import { EmbeddedPost } from "@/components/community/embedded-post";
 import { MAX_IMAGES, POST_MAX } from "@/lib/community-text";
 import { toIstInput } from "@/lib/drip";
@@ -22,7 +23,7 @@ function initials(name) {
 
 // The form inside the window. It is mounted fresh each time the window opens, so it always starts from
 // the post being edited (or blank) with no syncing needed. `post` is null for a new post.
-function PostForm({ onOpenChange, post, repostOf, creator }) {
+function PostForm({ onOpenChange, post, repostOf, creator, courses }) {
   const router = useRouter();
   // A repost shows an earlier post inside it. Reposting a repost shows the original, never a repost within a repost.
   const embedded = post?.isRepost ? post.repost : repostOf ? (repostOf.isRepost ? repostOf.repost : repostOf) : null;
@@ -35,6 +36,10 @@ function PostForm({ onOpenChange, post, repostOf, creator }) {
   const [scheduling, setScheduling] = useState(Boolean(post?.scheduled));
   const [publishAt, setPublishAt] = useState(post?.scheduled ? toIstInput(post.publishAt) : "");
   const [errors, setErrors] = useState({});
+  // Who sees the post. A repost has no choice: it is for the same people as the post inside it.
+  const [audience, setAudience] = useState({ all: post?.audience?.all ?? true, ids: post?.audience?.courses.map((c) => c.id) ?? [] });
+  const [picking, setPicking] = useState(false);
+  const audienceLabel = audience.all ? "Everyone" : audience.ids.length === 1 ? (courses.find((c) => c.id === audience.ids[0])?.title ?? "1 course") : `${audience.ids.length} courses`;
 
   // A live post keeps its time; only a new or still-waiting post can be scheduled.
   const canSchedule = !post || post.scheduled;
@@ -54,6 +59,8 @@ function PostForm({ onOpenChange, post, repostOf, creator }) {
     fd.set("repostOfId", !post && repostOf ? repostOf.id : "");
     fd.set("body", body);
     fd.set("publishAt", canSchedule && scheduling ? publishAt : "");
+    fd.set("audience", audience.all ? "all" : "courses");
+    fd.set("audienceCourseIds", JSON.stringify(audience.ids));
     fd.set("keepImageIds", JSON.stringify(kept.map((i) => i.id)));
     added.forEach((a, i) => fd.set(`image${i}`, a.file));
     startTransition(async () => {
@@ -81,6 +88,22 @@ function PostForm({ onOpenChange, post, repostOf, creator }) {
     ...added.map((a, i) => ({ key: a.preview, url: a.preview, remove: () => setAdded((x) => x.filter((_, j) => j !== i)) })),
   ];
 
+  if (picking) {
+    return (
+      <AudiencePicker
+        courses={courses}
+        value={audience}
+        onBack={() => setPicking(false)}
+        onClose={() => onOpenChange(false)}
+        onSave={(next) => {
+          setAudience(next);
+          setErrors((e) => ({ ...e, audience: undefined }));
+          setPicking(false);
+        }}
+      />
+    );
+  }
+
   return (
     <>
       <div className="relative shrink-0 px-6 pb-3 pt-5 text-center">
@@ -98,8 +121,27 @@ function PostForm({ onOpenChange, post, repostOf, creator }) {
             {creator.avatarUrl && <AvatarImage src={creator.avatarUrl} alt="" />}
             <AvatarFallback className="bg-brand-100 font-semibold text-brand-700">{initials(creator.name)}</AvatarFallback>
           </Avatar>
-          <p className="text-lg font-semibold">{creator.name}</p>
+          <div className="min-w-0">
+            <p className="text-lg font-semibold leading-tight">{creator.name}</p>
+            {!isRepost && (
+              <button
+                type="button"
+                onClick={() => setPicking(true)}
+                aria-label={`Who can see this post: ${audienceLabel}. Change`}
+                className="mt-1 inline-flex max-w-full items-center gap-1.5 rounded-md bg-slate-100 px-2.5 py-1 text-sm font-medium text-slate-700 transition hover:bg-slate-200"
+              >
+                {audience.all ? <Globe2 className="h-4 w-4 shrink-0" aria-hidden /> : <Users className="h-4 w-4 shrink-0" aria-hidden />}
+                <span className="truncate">{audienceLabel}</span>
+                <ChevronDown className="h-4 w-4 shrink-0" aria-hidden />
+              </button>
+            )}
+          </div>
         </div>
+        {errors.audience && (
+          <p role="alert" className="mt-2 text-sm text-destructive">
+            {errors.audience}
+          </p>
+        )}
 
         {/* No box around the text: it is just a page to write on. It grows as you type. */}
         <textarea
@@ -198,7 +240,7 @@ function PostForm({ onOpenChange, post, repostOf, creator }) {
 
 // "Create new post" window (also used to edit a post, or to repost one with `repostOf`): text, up to four
 // pictures (none on a repost), and an optional time to publish later. No border, just a soft shadow.
-export function PostDialog({ open, onOpenChange, post, repostOf, creator }) {
+export function PostDialog({ open, onOpenChange, post, repostOf, creator, courses = [] }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -206,7 +248,7 @@ export function PostDialog({ open, onOpenChange, post, repostOf, creator }) {
         className="gap-0 overflow-hidden p-0"
         style={{ maxWidth: "34rem", minHeight: "min(33rem, 85vh)", maxHeight: "85vh", display: "flex", flexDirection: "column", boxShadow: "0 24px 60px rgba(15, 23, 42, 0.25)" }}
       >
-        <PostForm onOpenChange={onOpenChange} post={post} repostOf={repostOf} creator={creator} />
+        <PostForm onOpenChange={onOpenChange} post={post} repostOf={repostOf} creator={creator} courses={courses} />
       </DialogContent>
     </Dialog>
   );

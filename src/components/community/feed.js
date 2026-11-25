@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { MessagesSquare, PlusCircle } from "lucide-react";
+import { MessagesSquare, Plus, PlusCircle } from "lucide-react";
 import { loadMoreStudentPosts } from "@/app/community/actions";
 import { loadMoreCreatorPosts } from "@/app/dashboard/community/actions";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/empty-state";
+import { EmptyBox } from "@/components/community/empty-box";
 import { PostCard } from "@/components/community/post-card";
 import { PostDialog } from "@/components/community/post-dialog";
 import { cn } from "@/lib/utils";
@@ -29,9 +31,9 @@ const FILTERS = [
 // The feed. The creator's version has the "Share what's on your mind…" bar, the filters and the
 // post window; the student's is only the list. `initialPosts` is the first page from the server;
 // "Load more" fetches the next ones.
-//   mode "creator": creator = { name, avatarUrl }, filter = "all" | "pinned" | "scheduled"
-//   mode "student": creatorId = whose feed this is
-export function Feed({ mode, initialPosts, initialHasMore, creator, filter = "all", creatorId }) {
+//   mode "creator": creator = { name, avatarUrl }, courses = [{ id, title, status }] for "who can see this", filter = "all" | "pinned" | "scheduled"
+//   mode "student": the posts of all the creators the student learns from, in one list
+export function Feed({ mode, initialPosts, initialHasMore, creator, courses, filter = "all" }) {
   const [posts, setPosts] = useState(initialPosts);
   const [hasMore, setHasMore] = useState(initialHasMore);
   const [loading, setLoading] = useState(false);
@@ -41,7 +43,7 @@ export function Feed({ mode, initialPosts, initialHasMore, creator, filter = "al
   async function more() {
     setLoading(true);
     try {
-      const res = isCreator ? await loadMoreCreatorPosts({ filter, skip: posts.length }) : await loadMoreStudentPosts({ creatorId, skip: posts.length });
+      const res = isCreator ? await loadMoreCreatorPosts({ filter, skip: posts.length }) : await loadMoreStudentPosts({ skip: posts.length });
       if (res?.ok) {
         setPosts((x) => [...x, ...res.posts.filter((p) => !x.some((y) => y.id === p.id))]);
         setHasMore(res.hasMore);
@@ -89,6 +91,10 @@ export function Feed({ mode, initialPosts, initialHasMore, creator, filter = "al
       {posts.length === 0 ? (
         <EmptyState
           icon={MessagesSquare}
+          illustration={<EmptyBox className="mx-auto h-40 w-auto" />}
+          className="border-0 bg-transparent"
+          titleClassName="text-2xl font-bold tracking-tight text-foreground"
+          descriptionClassName="mt-3 max-w-xl text-base leading-relaxed"
           title={isCreator ? (filter === "all" ? "Start creating content!" : "Nothing here yet") : "No posts yet"}
           description={
             isCreator
@@ -98,6 +104,17 @@ export function Feed({ mode, initialPosts, initialHasMore, creator, filter = "al
                   ? "Posts you schedule for later will wait here until their time."
                   : "Pin a post from its menu and it will show here."
               : "When your creator shares something, you will see it here."
+          }
+          action={
+            isCreator && filter === "all" ? (
+              <Button
+                type="button"
+                onClick={() => setDialog({ open: true, post: null, repostOf: null })}
+                className="h-9 px-4 text-sm font-semibold"
+              >
+                <Plus aria-hidden /> Create a post
+              </Button>
+            ) : null
           }
         />
       ) : (
@@ -115,7 +132,7 @@ export function Feed({ mode, initialPosts, initialHasMore, creator, filter = "al
         </div>
       )}
 
-      {isCreator && <PostDialog open={dialog.open} onOpenChange={(open) => setDialog((d) => ({ ...d, open }))} post={dialog.post} repostOf={dialog.repostOf} creator={creator} />}
+      {isCreator && <PostDialog open={dialog.open} onOpenChange={(open) => setDialog((d) => ({ ...d, open }))} post={dialog.post} repostOf={dialog.repostOf} creator={creator} courses={courses} />}
     </div>
   );
 }

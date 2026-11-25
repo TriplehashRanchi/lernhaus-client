@@ -24,6 +24,29 @@ export async function isStudentOf(userId, creatorId) {
   return Boolean(found);
 }
 
+// A post is for everyone, or only for students of the courses chosen for it. This is the condition a
+// student has to meet; the creator is not held to it. Use it in a query's `where` for a student.
+function audienceFilter(userId) {
+  return { OR: [{ audienceAll: true }, { courses: { some: { course: { enrollments: { some: { userId } } } } } }] };
+}
+
+// Whether this student is in the post's audience.
+async function studentSees(postId, userId) {
+  return (await db.post.count({ where: { id: postId, ...audienceFilter(userId) } })) > 0;
+}
+
+// Checks an audience the creator chose: { all: true } or { all: false, courseIds: [...] }. Only the
+// creator's own courses count, and "selected courses" needs at least one. Returns { all, courseIds } or { error }.
+export async function resolveAudience(creatorId, audience) {
+  if (!audience || audience.all !== false) return { all: true, courseIds: [] };
+  const wanted = [...new Set((audience.courseIds ?? []).filter((v) => typeof v === "string"))];
+  const own = wanted.length ? await db.course.findMany({ where: { creatorId, id: { in: wanted } }, select: { id: true } }) : [];
+  if (own.length === 0) return { error: "Choose at least one course, or show the post to everyone." };
+  return { all: false, courseIds: own.map((c) => c.id) };
+}
+
+const audienceData = (a) => ({ audienceAll: a.all, courses: { create: a.courseIds.map((courseId) => ({ courseId })) } });
+
 // What this person is to a post: "creator" (they own the feed), "student" (they can read it) or null.
 async function roleFor(userId, creatorId) {
   const creator = await db.creator.findUnique({ where: { id: creatorId }, select: { userId: true } });
@@ -37,6 +60,7 @@ async function roleFor(userId, creatorId) {
 const postInclude = {
   images: { orderBy: { position: "asc" }, select: { id: true, url: true } },
   creator: { select: { displayName: true, avatarUrl: true } },
+  courses: { select: { courseId: true, course: { select: { title: true } } } },
   // The post inside a repost.
   repostOf: {
     select: {
@@ -67,6 +91,8 @@ function shape(p, { likedIds, now }) {
         : { missing: true }
       : null,
     images: p.images,
+    // Who the post is for: everyone, or the listed courses.
+    audience: { all: p.audienceAll, courses: p.courses.map((c) => ({ id: c.courseId, title: c.course.title })) },
     author: { name: p.creator.displayName, avatarUrl: p.creator.avatarUrl },
     likes: p._count.likes,
     comments: p._count.comments,
@@ -79,10 +105,11 @@ function shape(p, { likedIds, now }) {
 //   mode "student": only posts whose time has come. Pinned first, then newest.
 //   mode "creator": filter "all" (live and scheduled), "pinned" or "scheduled" (soonest first).
 // The caller has already checked who is asking. Returns { posts, hasMore }.
-export async function loadFeed({ creatorId, viewerId, mode, filter = "all", skip = 0, take = PAGE_SIZE, now = new Date() }) {
+//   For a student, `creatorIds` (instead of `creatorId`) reads several creators' feeds as one.
+export async function loadFeed({ creatorId, creatorIds, viewerId, mode, filter = "all", skip = 0, take = PAGE_SIZE, now = new Date() }) {
   let where;
   let orderBy = [{ pinned: "desc" }, { publishAt: "desc" }];
-  if (mode === "student") where = { creatorId, publishAt: { lte: now } };
+  if (mode === "student") where = { creatorId: creatorIds ? { in: creatorIds } : creatorId, publishAt: { lte: now }, ...audienceFilter(viewerId) };
   else if (filter === "scheduled") {
     where = { creatorId, publishAt: { gt: now } };
     orderBy = [{ publishAt: "asc" }];
@@ -98,6 +125,14 @@ export async function loadFeed({ creatorId, viewerId, mode, filter = "all", skip
   return { posts: page.map((p) => shape(p, { likedIds, now })), hasMore: rows.length > take };
 }
 
+// A student's whole feed: the posts of every creator they have bought a course from, in one list (pinned
+// first, then newest), each post meant for them. The creators come from their enrolments, never from the caller.
+export async function loadStudentFeed({ userId, skip = 0, take = PAGE_SIZE, now = new Date() }) {
+  const creators = await creatorsOfStudent(userId);
+  if (creators.length === 0) return { posts: [], hasMore: false };
+  return loadFeed({ creatorIds: creators.map((c) => c.id), viewerId: userId, mode: "student", skip, take, now });
+}
+
 // A single post for its own page, or null when this person may not see it.
 export async function loadPost({ postId, userId, now = new Date() }) {
   const p = await db.post.findUnique({ where: { id: postId }, include: postInclude });
@@ -105,6 +140,7 @@ export async function loadPost({ postId, userId, now = new Date() }) {
   const role = await roleFor(userId, p.creatorId);
   if (!role) return null;
   if (role === "student" && p.publishAt > now) return null; // scheduled posts are the creator's alone
+  if (role === "student" && !(await studentSees(postId, userId))) return null; // not meant for this student
   const liked = await db.postLike.findUnique({ where: { postId_userId: { postId, userId } }, select: { postId: true } });
   return { role, post: shape(p, { likedIds: new Set(liked ? [postId] : []), now }) };
 }
@@ -116,6 +152,7 @@ export async function loadComments({ postId, userId, skip = 0, take = COMMENTS_P
   if (!post) return null;
   const role = await roleFor(userId, post.creatorId);
   if (!role || (role === "student" && post.publishAt > now)) return null;
+  if (role === "student" && !(await studentSees(postId, userId))) return null;
 
   const rows = await db.postComment.findMany({
     where: { postId },
@@ -143,12 +180,14 @@ export async function loadComments({ postId, userId, skip = 0, take = COMMENTS_P
 // ---------------------------------------------------------------- the creator's changes
 
 // `imageUrls` are public addresses already uploaded by the caller.
-export function createPost({ creatorId, body, imageUrls = [], publishAt = new Date() }) {
+// `audience` is what resolveAudience returned (everyone by default).
+export function createPost({ creatorId, body, imageUrls = [], publishAt = new Date(), audience = { all: true, courseIds: [] } }) {
   return db.post.create({
     data: {
       creatorId,
       body,
       publishAt,
+      ...audienceData(audience),
       images: { create: imageUrls.slice(0, MAX_IMAGES).map((url, position) => ({ url, position })) },
     },
   });
@@ -166,21 +205,39 @@ export async function createRepost({ creatorId, postId, body = "", publishAt = n
     if (!target.repostOfId) return { error: "The original of this post was deleted, so it cannot be reposted." };
     originalId = target.repostOfId;
   }
-  const post = await db.post.create({ data: { creatorId, body, publishAt, isRepost: true, repostOfId: originalId } });
+  // A repost is for the same people as the post inside it, so it can never show that post to anyone who
+  // was not meant to see it.
+  const original = await db.post.findUnique({ where: { id: originalId }, select: { audienceAll: true, courses: { select: { courseId: true } } } });
+  const audience = { all: original.audienceAll, courseIds: original.courses.map((c) => c.courseId) };
+  const post = await db.post.create({ data: { creatorId, body, publishAt, isRepost: true, repostOfId: originalId, ...audienceData(audience) } });
   return { ok: true, post };
 }
 
 // Loads a post the creator owns, or null.
 export const ownPost = (postId, creatorId) => db.post.findFirst({ where: { id: postId, creatorId }, include: { images: { orderBy: { position: "asc" } } } });
 
-export async function updatePost({ postId, creatorId, body, publishAt, keepImageIds, newImageUrls = [] }) {
+// `audience` (from resolveAudience) changes who the post is for; leave it out to keep it. A repost always
+// follows the post inside it, so its own audience cannot be changed, and changing a post's audience
+// changes it for the reposts of that post too.
+export async function updatePost({ postId, creatorId, body, publishAt, keepImageIds, newImageUrls = [], audience }) {
   const post = await ownPost(postId, creatorId);
   if (!post) return { error: "This post no longer exists." };
   const keep = post.images.filter((i) => keepImageIds.includes(i.id));
   if (keep.length + newImageUrls.length > MAX_IMAGES) return { error: `A post can have up to ${MAX_IMAGES} images.` };
   const removed = post.images.filter((i) => !keepImageIds.includes(i.id));
 
+  const audienceWrites = [];
+  if (audience && !post.isRepost) {
+    const ids = [postId, ...(await db.post.findMany({ where: { repostOfId: postId, creatorId }, select: { id: true } })).map((r) => r.id)];
+    audienceWrites.push(
+      db.postCourse.deleteMany({ where: { postId: { in: ids } } }),
+      db.postCourse.createMany({ data: ids.flatMap((id) => audience.courseIds.map((courseId) => ({ postId: id, courseId }))) }),
+      db.post.updateMany({ where: { id: { in: ids } }, data: { audienceAll: audience.all } })
+    );
+  }
+
   await db.$transaction([
+    ...audienceWrites,
     db.postImage.deleteMany({ where: { id: { in: removed.map((i) => i.id) } } }),
     db.postImage.createMany({ data: newImageUrls.map((url, i) => ({ postId, url, position: keep.length + i })) }),
     db.post.update({ where: { id: postId }, data: { body, ...(publishAt ? { publishAt } : {}), editedAt: new Date() } }),
@@ -212,7 +269,7 @@ export async function deletePost({ postId, creatorId }) {
 // Likes or unlikes. Only students can like, and only posts that are live.
 export async function toggleLike({ postId, userId, now = new Date() }) {
   const post = await db.post.findUnique({ where: { id: postId }, select: { creatorId: true, publishAt: true } });
-  if (!post || post.publishAt > now || !(await isStudentOf(userId, post.creatorId))) return { error: "You cannot like this post." };
+  if (!post || post.publishAt > now || !(await isStudentOf(userId, post.creatorId)) || !(await studentSees(postId, userId))) return { error: "You cannot like this post." };
   const key = { postId_userId: { postId, userId } };
   const existing = await db.postLike.findUnique({ where: key });
   let liked;
@@ -233,7 +290,7 @@ export async function addComment({ postId, userId, body, now = new Date() }) {
   const post = await db.post.findUnique({ where: { id: postId }, select: { creatorId: true, publishAt: true, commentsOff: true } });
   if (!post) return { error: "This post no longer exists." };
   const role = await roleFor(userId, post.creatorId);
-  if (!role || post.publishAt > now) return { error: "You cannot comment on this post." };
+  if (!role || post.publishAt > now || (role === "student" && !(await studentSees(postId, userId)))) return { error: "You cannot comment on this post." };
   if (post.commentsOff) return { error: "Comments are turned off for this post." };
   const comment = await db.postComment.create({ data: { postId, userId, body } });
   return { ok: true, id: comment.id, comments: await db.postComment.count({ where: { postId } }) };
@@ -251,7 +308,7 @@ export async function deleteComment({ commentId, userId }) {
 // Counts a student's first look at a post. Safe to call again and again.
 export async function recordView({ postId, userId, now = new Date() }) {
   const post = await db.post.findUnique({ where: { id: postId }, select: { creatorId: true, publishAt: true } });
-  if (!post || post.publishAt > now || !(await isStudentOf(userId, post.creatorId))) return { ok: false };
+  if (!post || post.publishAt > now || !(await isStudentOf(userId, post.creatorId)) || !(await studentSees(postId, userId))) return { ok: false };
   await db.postView.createMany({ data: [{ postId, userId }], skipDuplicates: true });
   return { ok: true };
 }

@@ -1,7 +1,7 @@
 "use server";
 
 import { requireUser } from "@/lib/auth";
-import { addComment, commentTextSchema, deleteComment, isStudentOf, loadComments, loadFeed, recordView, toggleLike } from "@/lib/community";
+import { addComment, commentTextSchema, deleteComment, loadComments, loadStudentFeed, recordView, toggleLike } from "@/lib/community";
 import { rateLimit, waitText } from "@/lib/rate-limit";
 
 // Actions used by both sides of the feed. Each one works out who is asking from the session, and the
@@ -42,10 +42,8 @@ export async function recordPostView(postId) {
 }
 
 // "Load more" on a student's feed.
-export async function loadMoreStudentPosts({ creatorId, skip } = {}) {
+export async function loadMoreStudentPosts({ skip } = {}) {
   const user = await requireUser("/learn/community");
-  const id = String(creatorId ?? "");
-  if (!(await isStudentOf(user.id, id))) return { error: "You cannot open this feed." };
   const start = Math.max(0, Math.floor(Number(skip) || 0));
-  return { ok: true, ...(await loadFeed({ creatorId: id, viewerId: user.id, mode: "student", skip: start })) };
+  return { ok: true, ...(await loadStudentFeed({ userId: user.id, skip: start })) };
 }
