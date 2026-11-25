@@ -83,6 +83,9 @@ model User {
   orders      Order[]
   progress    LessonProgress[]
   certificates Certificate[]
+  postComments PostComment[]
+  postLikes   PostLike[]
+  postViews   PostView[]
 }
 
 model Creator {
@@ -103,6 +106,7 @@ model Creator {
   payouts       Payout[]
   coupons       Coupon[]
   certificateTemplates CertificateTemplate[]
+  posts         Post[]
 }
 
 // The sellable product. Price, sales page and checkout live here; courses are the
@@ -488,4 +492,83 @@ model LessonAttachment {
   lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
 
   @@index([lessonId, position])
+}
+
+// The community feed: a creator writes posts, their students like and comment. One feed per creator.
+// A post with a publishAt in the future is scheduled: it stays hidden until that moment (no cron job;
+// the feed simply only shows posts whose time has passed).
+model Post {
+  id          String    @id @default(cuid())
+  creatorId   String
+  body        String // plain text; shown with line breaks, never as HTML
+  pinned      Boolean   @default(false)
+  commentsOff Boolean   @default(false)
+  publishAt   DateTime  @default(now())
+  editedAt    DateTime?
+  createdAt   DateTime  @default(now())
+  // A repost shows an earlier post of the same creator inside it, with an optional caption. If the
+  // original is deleted the repost stays and says the original is gone (isRepost tells them apart).
+  isRepost    Boolean   @default(false)
+  repostOfId  String?
+
+  creator  Creator       @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  repostOf Post?         @relation("Reposts", fields: [repostOfId], references: [id], onDelete: SetNull)
+  reposts  Post[]        @relation("Reposts")
+  images   PostImage[]
+  comments PostComment[]
+  likes    PostLike[]
+  views    PostView[]
+
+  @@index([creatorId, publishAt])
+  @@index([creatorId, pinned])
+}
+
+model PostImage {
+  id       String @id @default(cuid())
+  postId   String
+  url      String // public image address
+  position Int    @default(0)
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([postId, position])
+}
+
+model PostComment {
+  id        String   @id @default(cuid())
+  postId    String
+  userId    String   @db.Uuid
+  body      String
+  createdAt DateTime @default(now())
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([postId, createdAt])
+}
+
+// One like per student per post.
+model PostLike {
+  postId    String
+  userId    String   @db.Uuid
+  createdAt DateTime @default(now())
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([postId, userId])
+  @@index([userId])
+}
+
+// A student has seen the post (counted once per student).
+model PostView {
+  postId    String
+  userId    String   @db.Uuid
+  createdAt DateTime @default(now())
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([postId, userId])
+  @@index([userId])
 }

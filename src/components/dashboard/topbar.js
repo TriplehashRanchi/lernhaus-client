@@ -9,6 +9,7 @@ import {
   Layers,
   LayoutGrid,
   LogOut,
+  MessagesSquare,
   Settings,
   Tag,
   User,
@@ -31,8 +32,12 @@ const tabs = [
     label: "Dashboard",
     icon: Layers,
     match: (p) =>
-      p.startsWith("/dashboard") && !p.startsWith("/dashboard/courses") && !p.startsWith("/dashboard/offers"),
+      p.startsWith("/dashboard") &&
+      !p.startsWith("/dashboard/courses") &&
+      !p.startsWith("/dashboard/offers") &&
+      !p.startsWith("/dashboard/community"),
   },
+  { href: "/dashboard/community", label: "Community", icon: MessagesSquare, match: (p) => p.startsWith("/dashboard/community") },
   { href: "/dashboard/offers", label: "Offers", icon: Tag, match: (p) => p.startsWith("/dashboard/offers") },
   { href: "/dashboard/courses", label: "Courses", icon: BookOpen, match: (p) => p.startsWith("/dashboard/courses") },
 ];

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Award, BookOpen, Receipt, Rocket, Settings, Tag, TicketPercent, Users, Wallet } from "lucide-react";
+import { Award, BookOpen, MessagesSquare, Receipt, Rocket, Settings, Tag, TicketPercent, Users, Wallet } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const items = [
@@ -11,6 +11,7 @@ const items = [
   { href: "/dashboard/courses", label: "Courses", icon: BookOpen },
   { href: "/dashboard/coupons", label: "Coupons", icon: TicketPercent },
   { href: "/dashboard/certificates", label: "Certificates", icon: Award },
+  { href: "/dashboard/community", label: "Community", icon: MessagesSquare },
   { href: "/dashboard/students", label: "Students", icon: Users },
   { href: "/dashboard/orders", label: "Orders", icon: Receipt },
   { href: "/dashboard/earnings", label: "Earnings", icon: Wallet },

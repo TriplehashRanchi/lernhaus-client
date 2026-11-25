@@ -91,3 +91,16 @@ export async function deletePrivate(keys) {
     console.error("Could not delete files on R2", error.message);
   }
 }
+
+// Removes files from the public bucket, given the addresses they were served from. Addresses that do
+// not belong to this bucket are ignored. Best effort, like deletePrivate.
+export async function deletePublicUrls(urls) {
+  const base = `${publicBase()}/`;
+  const keys = urls.filter((u) => typeof u === "string" && u.startsWith(base)).map((u) => u.slice(base.length));
+  if (!keys.length) return;
+  try {
+    await s3().send(new DeleteObjectsCommand({ Bucket: publicBucket(), Delete: { Objects: keys.map((Key) => ({ Key })) } }));
+  } catch (error) {
+    console.error("Could not delete public files on R2", error.message);
+  }
+}

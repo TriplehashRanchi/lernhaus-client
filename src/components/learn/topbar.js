@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Award, Bell, GraduationCap, LogOut } from "lucide-react";
+import { Award, Bell, GraduationCap, LogOut, MessagesSquare } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -48,8 +48,10 @@ export function StudentTopbar() {
 
   // A course page and a lesson page both belong to "My courses".
   const onCertificates = pathname.startsWith("/learn/certificates");
+  const onCommunity = pathname.startsWith("/learn/community");
   const tabs = [
-    { href: "/learn", label: "My courses", icon: GraduationCap, active: pathname.startsWith("/learn") && !onCertificates },
+    { href: "/learn", label: "My courses", icon: GraduationCap, active: pathname.startsWith("/learn") && !onCertificates && !onCommunity },
+    { href: "/learn/community", label: "Community", icon: MessagesSquare, active: onCommunity },
     { href: "/learn/certificates", label: "Certificates", icon: Award, active: onCertificates },
   ];
 
@@ -117,6 +119,12 @@ export function StudentTopbar() {
                     <GraduationCap className="h-5 w-5" aria-hidden />
                   </RowIcon>
                   My courses
+                </DropdownMenuItem>
+                <DropdownMenuItem render={<Link href="/learn/community" />} className={rowClass}>
+                  <RowIcon>
+                    <MessagesSquare className="h-5 w-5" aria-hidden />
+                  </RowIcon>
+                  Community
                 </DropdownMenuItem>
                 <DropdownMenuItem render={<Link href="/learn/certificates" />} className={rowClass}>
                   <RowIcon>
