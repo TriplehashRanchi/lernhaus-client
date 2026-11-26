@@ -83,6 +83,20 @@ describe("dashboard numbers", () => {
     expect(s.series.filter((d) => d.sales === 0)).toHaveLength(6);
   });
 
+  it("count a sale just after midnight in India on the new Indian day", async () => {
+    const { creator } = await makeCreator();
+    const { offer } = await makeOffer(creator);
+    // 20:00 in UTC is 01:30 the next morning in India.
+    const at = daysAgo(3);
+    at.setUTCHours(20, 0, 0, 0);
+    const order = await sale(offer, { ago: 3 });
+    await db.order.update({ where: { id: order.id }, data: { paidAt: at, createdAt: at } });
+
+    const s = await loadDashboardStats({ creatorId: creator.id, days: 7 });
+    const next = new Date(at.getTime() + DAY).toISOString().slice(0, 10);
+    expect(s.series.filter((d) => d.sales === 1).map((d) => d.day)).toEqual([next]);
+  });
+
   it("draw a long period by week", async () => {
     const { creator } = await makeCreator();
     const s = await loadDashboardStats({ creatorId: creator.id, days: 365 });

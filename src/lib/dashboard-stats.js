@@ -5,7 +5,8 @@ import { db } from "@/lib/db";
 //   "Earnings"  = the creator's share of paid orders (the platform's commission is taken off).
 //   "Sales"     = paid orders that cost money. Free sign-ups and refunded orders are left out.
 //   "Students"  = people counted once, on the day they first joined any of the creator's courses.
-// Dates are cut into days with the Indian calendar, so a sale at 11pm still belongs to that day.
+// Dates are cut into days with the Indian calendar, so a sale at 1am belongs to that day in India. (The
+// database stores UTC without a time zone, so a value is first read as UTC and then moved to India.)
 
 export const RANGES = [
   { value: "7", days: 7, label: "Last 7 days" },
@@ -55,7 +56,7 @@ export async function loadDashboardStats({ creatorId, days, now = new Date() }) 
 
   const [orderRows, studentRows, offerRows, courseRows, recent, totalStudents] = await Promise.all([
     db.$queryRaw`
-      SELECT to_char((COALESCE(o."paidAt", o."createdAt") AT TIME ZONE 'Asia/Kolkata')::date, 'YYYY-MM-DD') AS day,
+      SELECT to_char(((COALESCE(o."paidAt", o."createdAt") AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Kolkata')::date, 'YYYY-MM-DD') AS day,
              count(*)::int AS sales,
              COALESCE(sum(o."creatorShareInr"), 0)::bigint AS earned,
              COALESCE(sum(o."amountInr"), 0)::bigint AS gross
@@ -64,7 +65,7 @@ export async function loadDashboardStats({ creatorId, days, now = new Date() }) 
         AND COALESCE(o."paidAt", o."createdAt") >= ${prevStart}
       GROUP BY 1`,
     db.$queryRaw`
-      SELECT to_char((t.first AT TIME ZONE 'Asia/Kolkata')::date, 'YYYY-MM-DD') AS day, count(*)::int AS students
+      SELECT to_char(((t.first AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Kolkata')::date, 'YYYY-MM-DD') AS day, count(*)::int AS students
       FROM (
         SELECT e."userId", min(e."createdAt") AS first
         FROM "Enrollment" e JOIN "Course" c ON c.id = e."courseId"

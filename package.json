@@ -11,7 +11,8 @@
     "db:studio": "node --env-file=.env.local node_modules/prisma/build/index.js studio",
     "db:generate": "node --env-file=.env.local node_modules/prisma/build/index.js generate",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "automations": "node --env-file=.env.local scripts/run-automations.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1173.0",

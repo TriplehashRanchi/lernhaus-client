@@ -287,7 +287,8 @@
     position: fixed;
     inset: 0;
     z-index: 40;
-    overflow: hidden;
+    /* `clip`, not `hidden`: a hidden box can still be scrolled by the browser to show a focused field. */
+    overflow: clip;
   }
   .cert-editor-grid {
     grid-template-columns: minmax(0, 28rem) minmax(0, 1fr);

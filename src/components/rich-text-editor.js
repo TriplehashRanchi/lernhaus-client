@@ -74,6 +74,8 @@ export function RichTextEditor({
   emoji = false,
   onImageUpload,
   minHeight = "min-h-40",
+  onReady, // (editor) => void, for a caller that inserts text itself
+  onFocus,
 }) {
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkValue, setLinkValue] = useState("");
@@ -109,6 +111,8 @@ export function RichTextEditor({
       },
     },
     onUpdate: ({ editor: ed }) => onChange?.(ed.isEmpty ? "" : ed.getHTML()),
+    onCreate: ({ editor: ed }) => onReady?.(ed),
+    onFocus: () => onFocus?.(),
   });
 
   const state = editor

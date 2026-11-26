@@ -25,7 +25,9 @@ function Err({ children }) {
 // A small image picker that shows a local preview of the chosen file.
 function ImagePick({ value, onPick, onClear, hint, id }) {
   return (
-    <div>
+    // `relative` keeps the hidden file input beside its button. Without it the input lands far down the
+    // page, and the browser scrolls the whole editor to reach it when "Upload image" is clicked.
+    <div className="relative">
       <div className="flex h-24 items-center justify-center overflow-hidden rounded-xl border border-dashed border-border bg-muted/40">
         {value ? (
           // eslint-disable-next-line @next/next/no-img-element

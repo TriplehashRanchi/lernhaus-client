@@ -17,6 +17,17 @@ Set up:
 3. Try it once: the answer looks like `{"ok":true,"checked":0,"completed":0,"failed":0}`.
    `completed` above 0 means a missed payment was just rescued. A wrong or missing secret gives 401.
 
+## Automatic emails (scheduled check)
+
+The creators' automatic emails that depend on time (drop-off reminder, not started, come back, course completed) are
+sent by `/api/cron/automations`. Schedule it every 15 minutes, with the same header as the unfinished-orders check:
+`Authorization: Bearer <CRON_SECRET>`. Running it more often, or twice at once, is harmless: nobody gets the same email twice.
+Each run sends at most 100 emails. On your own computer, start the site and run `npm run automations`.
+
+Before real use, switch SMTP to a sending service (Gmail limits how many emails a day it accepts) and set up SPF, DKIM
+and DMARC for the sending domain. `NEXT_PUBLIC_SITE_URL` must be the live address: it is used for the links in emails.
+Changing `ENCRYPTION_KEY` breaks the "Stop these emails" links already sent.
+
 ## 2. Rate limits
 
 Counts are kept in the `RateLimitHit` table, so they work the same on every server.

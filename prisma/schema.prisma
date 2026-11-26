@@ -107,6 +107,10 @@ model Creator {
   coupons              Coupon[]
   certificateTemplates CertificateTemplate[]
   posts                Post[]
+  emailSettings        EmailSettings?
+  emailTemplates       EmailTemplate[]
+  emailSends           EmailSend[]
+  emailOptOuts         EmailOptOut[]
 }
 
 // The sellable product. Price, sales page and checkout live here; courses are the
@@ -589,4 +593,78 @@ model PostView {
 
   @@id([postId, userId])
   @@index([userId])
+}
+
+// ---------------------------------------------------------------- email automations
+
+enum EmailKind {
+  PURCHASE_CONFIRMATION
+  PURCHASE_DROPOFF
+  NOT_STARTED
+  COME_BACK
+  COURSE_COMPLETED
+}
+
+enum EmailSendStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+// How a creator's automatic emails are signed. The sending address is always the platform's.
+model EmailSettings {
+  creatorId String   @id
+  fromName  String?
+  replyTo   String?
+  updatedAt DateTime @updatedAt
+
+  creator Creator @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+}
+
+// One automatic email of a creator. No row means: off, with the standard wording.
+model EmailTemplate {
+  creatorId  String
+  kind       EmailKind
+  enabled    Boolean   @default(false)
+  // When it was last switched on. Only things that happen from then on can trigger it.
+  enabledAt  DateTime?
+  subject    String
+  body       String    @db.Text // sanitized HTML from the rich-text editor
+  buttonText String
+  // The wait before it is sent: hours for PURCHASE_DROPOFF, days for NOT_STARTED and COME_BACK.
+  delay      Int       @default(0)
+  updatedAt  DateTime  @updatedAt
+
+  creator Creator @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  @@id([creatorId, kind])
+  @@index([kind, enabled])
+}
+
+// Every automatic email we took on. The unique key is what stops anyone getting the same one twice.
+model EmailSend {
+  id        String          @id @default(cuid())
+  creatorId String
+  kind      EmailKind
+  dedupeKey String // "<userId>:<courseId>" for progress emails, "<offerId>:<email>" for drop-offs
+  status    EmailSendStatus @default(PENDING)
+  attempts  Int             @default(1)
+  createdAt DateTime        @default(now())
+  sentAt    DateTime?
+
+  creator Creator @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  @@unique([kind, dedupeKey])
+  @@index([creatorId, kind, status])
+}
+
+// Someone who asked not to get a creator's automatic emails (receipts and sign-in codes still arrive).
+model EmailOptOut {
+  creatorId String
+  email     String // lower case
+  createdAt DateTime @default(now())
+
+  creator Creator @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  @@id([creatorId, email])
 }

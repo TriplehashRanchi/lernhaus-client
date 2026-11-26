@@ -1,0 +1,104 @@
+import { site } from "@/lib/site";
+
+// Turns a creator's template into the email that is sent. Used by the server when sending and by the
+// editor for its live preview, so what the creator sees is what arrives.
+//
+// The body is HTML that was sanitised before it was stored. Everything put into it afterwards (names,
+// titles, addresses) is escaped, so a student's name can never add markup.
+
+const BRAND = "#4f46e5";
+
+export const escapeHtml = (v) =>
+  String(v ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
+// "A", "A and B", "A, B and C": the courses an offer holds, in a sentence. `fallback` when it has none.
+export function courseNames(titles, fallback = "") {
+  if (titles.length === 0) return fallback;
+  if (titles.length === 1) return titles[0];
+  return `${titles.slice(0, -1).join(", ")} and ${titles.at(-1)}`;
+}
+
+// "{name}" and friends. An unknown word in braces is left as the creator typed it.
+export function fill(text, vars, transform = (v) => v) {
+  return String(text ?? "").replace(/\{([a-z]+)\}/g, (whole, key) => (Object.hasOwn(vars, key) ? transform(String(vars[key] ?? "")) : whole));
+}
+
+// Mail programs ignore style sheets, so the formatting is written on the tags themselves.
+function inlineStyles(html) {
+  return String(html ?? "")
+    .replace(/<p>/g, '<p style="margin:0 0 16px">')
+    .replace(/<h2>/g, '<h2 style="margin:0 0 12px;font-size:20px;line-height:1.35">')
+    .replace(/<h3>/g, '<h3 style="margin:0 0 10px;font-size:17px;line-height:1.4">')
+    .replace(/<ul>/g, '<ul style="margin:0 0 16px;padding-left:22px">')
+    .replace(/<ol>/g, '<ol style="margin:0 0 16px;padding-left:22px">')
+    .replace(/<li><p style="margin:0 0 16px">/g, '<li><p style="margin:0 0 4px">')
+    .replace(/<img /g, '<img style="display:block;max-width:100%;height:auto;border-radius:10px;margin:0 0 16px" ');
+}
+
+// The plain-text twin of the HTML body: one line per paragraph or list item.
+function toText(html) {
+  return String(html ?? "")
+    .replace(/<li[^>]*>/g, "- ")
+    .replace(/<\/(p|h2|h3|li|ul|ol)>/g, "\n")
+    .replace(/<br\s*\/?>/g, "\n")
+    .replace(/<a [^>]*href="([^"]*)"[^>]*>(.*?)<\/a>/g, "$2 ($1)")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, "&")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+//   template: { subject, body, buttonText }
+//   vars:     { name, email, phone, course, creator, amount, link }
+//   from:     the name shown at the top of the email (the creator's)
+//   receipt:  [[label, value]] shown under the message (purchase confirmation)
+//   unsubscribeUrl: adds the "stop these emails" line (left out for receipts)
+export function renderAutomation({ template, vars, from, receipt, unsubscribeUrl }) {
+  // A subject is one line of plain text, whatever a variable holds.
+  const subject = fill(template.subject, vars).replace(/[\r\n]+/g, " ").trim();
+  const message = fill(template.body, vars, escapeHtml);
+  const header = from || site.name;
+
+  const receiptHtml = receipt?.length
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px;background:#f8fafc;border-radius:12px;padding:16px;font-size:14px">${receipt
+        .map(([k, v]) => `<tr><td style="color:#64748b;padding:3px 0">${escapeHtml(k)}</td><td align="right" style="padding:3px 0;font-weight:600">${escapeHtml(v)}</td></tr>`)
+        .join("")}</table>`
+    : "";
+  const button = vars.link
+    ? `<p style="margin:4px 0 0"><a href="${escapeHtml(vars.link)}" style="display:inline-block;background:${BRAND};color:#ffffff;text-decoration:none;font-weight:600;padding:12px 24px;border-radius:10px">${escapeHtml(fill(template.buttonText, vars))}</a></p>`
+    : "";
+  const footer = unsubscribeUrl
+    ? `You are receiving this because you joined or started to join a course by ${escapeHtml(header)}. <a href="${escapeHtml(unsubscribeUrl)}" style="color:#64748b">Stop these emails</a>.`
+    : `You are receiving this email because of activity on ${escapeHtml(site.name)}.`;
+
+  const html = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#f1f5f9;font-family:Segoe UI,Arial,sans-serif;color:#0f172a">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9;padding:24px 12px"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:16px;padding:32px;text-align:left">
+<tr><td style="font-size:18px;font-weight:600;color:${BRAND};padding-bottom:20px">${escapeHtml(header)}</td></tr>
+<tr><td style="font-size:15px;line-height:1.6;word-break:break-word">${inlineStyles(message)}${receiptHtml}${button}</td></tr>
+</table>
+<p style="max-width:520px;font-size:12px;line-height:1.5;color:#64748b;margin:16px auto 0">${footer}</p>
+</td></tr></table></body></html>`;
+
+  const text = [
+    toText(message),
+    receipt?.length ? receipt.map(([k, v]) => `${k}: ${v}`).join("\n") : "",
+    vars.link ? `${fill(template.buttonText, vars)}: ${vars.link}` : "",
+    unsubscribeUrl ? `Stop these emails: ${unsubscribeUrl}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+
+  return { subject, html, text };
+}

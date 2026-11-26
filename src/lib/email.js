@@ -42,15 +42,21 @@ export function emailConfigured() {
   return settings() !== null;
 }
 
+// "Creator Platform <hello@x.com>" -> "hello@x.com"
+const addressIn = (from) => /<([^>]+)>/.exec(from)?.[1] ?? from;
+
 // Returns { ok: true } or { ok: false, error }. The error is for logs and tests, never for buyers.
-export async function sendEmail({ to, subject, text, html }) {
+//   fromName: shown as the sender's name (the address stays the platform's)
+//   replyTo:  where replies go        headers: extra headers such as List-Unsubscribe
+export async function sendEmail({ to, subject, text, html, fromName, replyTo, headers }) {
   const s = settings();
   if (!s) {
     console.error("sendEmail skipped: SMTP is not configured");
     return { ok: false, error: "not configured" };
   }
   try {
-    await transportFor(s).sendMail({ from: s.from, to, subject, text, html });
+    const from = fromName ? { name: fromName, address: addressIn(s.from) } : s.from;
+    await transportFor(s).sendMail({ from, to, subject, text, html, ...(replyTo ? { replyTo } : {}), ...(headers ? { headers } : {}) });
     return { ok: true };
   } catch (e) {
     // Log the reason, never the recipient or the message.
