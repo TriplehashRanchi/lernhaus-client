@@ -6,7 +6,7 @@ import { StudentNav } from "@/components/learn/nav";
 export default function ShellLayout({ children }) {
   return (
     <div className="flex flex-1 flex-col md:h-[calc(100vh-73px)] md:flex-none md:flex-row md:overflow-hidden">
-      <aside className="border-b border-border bg-background md:h-full md:w-80 md:shrink-0 md:overflow-y-auto md:border-b-0 md:border-r">
+      <aside className="side-scroll border-b border-border bg-background md:h-full md:w-80 md:shrink-0 md:overflow-y-auto md:border-b-0 md:border-r">
         <form action="/learn" role="search" className="relative hidden border-b border-border px-4 py-4 md:block">
           <Search className="pointer-events-none absolute left-8 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-700" aria-hidden />
           <input

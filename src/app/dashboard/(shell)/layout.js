@@ -24,7 +24,7 @@ async function Shell({ children }) {
     <div className="flex min-h-screen flex-col bg-surface">
       <DashboardTopbar />
       <div className="flex flex-1 flex-col md:h-[calc(100vh-73px)] md:flex-none md:flex-row md:overflow-hidden">
-        <aside className="border-b border-border bg-background md:h-full md:w-80 md:shrink-0 md:overflow-y-auto md:border-b-0 md:border-r">
+        <aside className="side-scroll border-b border-border bg-background md:h-full md:w-80 md:shrink-0 md:overflow-y-auto md:border-b-0 md:border-r">
           <form
             action="/dashboard/courses"
             role="search"

@@ -421,6 +421,14 @@ See [OPERATIONS.md](OPERATIONS.md): a scheduled check that completes paid orders
 - **Attachments:** a creator adds up to 10 files per lesson (PDF, Office, CSV/TXT, ZIP, EPUB, images, audio; 100 MB each) in the course builder. They upload straight to the private R2 bucket and are checked on the server (type by extension, size and presence from R2). Students see them under the lesson; each link is signed for an hour and forces a download under the file's own name. They are deleted from R2 with their lesson, section or course. Table `LessonAttachment` (migration `20261122090000_lesson_attachments`).
 - **Auto-complete:** `VideoFrame` listens to the player's `postMessage` events (Bunny and Vimeo: Player.js / Vimeo events; YouTube: `enablejsapi`) and, when the video ends, marks the lesson complete through the same `setLessonComplete` action as the button. It stays on the lesson and shows a toast with a "Next lesson" button; on the last lesson of a course the congratulations popup opens instead. Messages are only trusted from the player's own origin and iframe window.
 
+## Gamification (done)
+
+- **Creator:** sidebar Gamification → Points (icon from a collection or uploaded, name up to 6 characters, value of each action), Badges (name, icon from our medal collection or uploaded, earned automatically at a number of points; there is no giving by hand), Leaderboard (top 5; ranked table for all time, this month, this week; search; CSV export; add or remove points per student) and Settings (switch per course; whether students see the leaderboard). All courses are off at first.
+- **Earning:** daily activity (first lesson, like or comment of the day), like a post (once per post), comment (up to 5 a day; removed with the comment), finish a lesson, every further 10% of a course, finish a course. Only in switched-on courses and only for activity after switching on. A unique row per action means nothing pays twice; a changed value applies to new actions. A student who loses access leaves the leaderboard.
+- **Student:** Learn → Achievements shows points, badges (earned and locked), rank and the leaderboard (others as first name and initial, never contact details).
+- Code: `src/lib/gamification.js`, `gamification-meta.js`; tests `tests/rules/gamification.test.js`; migration `20261130090000_gamification`.
+- **Not in the first version:** chat rooms and student posts (the platform has none), streaks, rewards for points, per-course point values.
+
 ## Email automations (done)
 
 - **Dashboard → Automations:** the sender settings (From name and Reply-to; the sending address is always the platform's) and a table of five emails, each with a sent count, an on/off switch (all off at first) and an editor.

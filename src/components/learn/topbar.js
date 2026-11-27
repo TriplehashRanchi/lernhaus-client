@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Award, Bell, GraduationCap, LogOut, MessagesSquare } from "lucide-react";
+import { Award, Bell, GraduationCap, LogOut, MessagesSquare, Trophy } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -49,10 +49,12 @@ export function StudentTopbar() {
   // A course page and a lesson page both belong to "My courses".
   const onCertificates = pathname.startsWith("/learn/certificates");
   const onCommunity = pathname.startsWith("/learn/community");
+  const onAchievements = pathname.startsWith("/learn/achievements");
   const tabs = [
-    { href: "/learn", label: "My courses", icon: GraduationCap, active: pathname.startsWith("/learn") && !onCertificates && !onCommunity },
+    { href: "/learn", label: "My courses", icon: GraduationCap, active: pathname.startsWith("/learn") && !onCertificates && !onCommunity && !onAchievements },
     { href: "/learn/community", label: "Community", icon: MessagesSquare, active: onCommunity },
     { href: "/learn/certificates", label: "Certificates", icon: Award, active: onCertificates },
+    { href: "/learn/achievements", label: "Achievements", icon: Trophy, active: onAchievements },
   ];
 
   return (
@@ -131,6 +133,12 @@ export function StudentTopbar() {
                     <Award className="h-5 w-5" aria-hidden />
                   </RowIcon>
                   Certificates
+                </DropdownMenuItem>
+                <DropdownMenuItem render={<Link href="/learn/achievements" />} className={rowClass}>
+                  <RowIcon>
+                    <Trophy className="h-5 w-5" aria-hidden />
+                  </RowIcon>
+                  Achievements
                 </DropdownMenuItem>
                 <DropdownMenuSeparator className="my-2" />
                 <DropdownMenuItem

@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { loadLearning } from "@/lib/learn";
 import { issueCertificateIfComplete, studentDisplayName } from "@/lib/certificates";
+import { onLessonCompleted } from "@/lib/gamification";
 
 // Marks a lesson done or not done for the signed-in student. The lesson must belong to a
 // course they are enrolled in, and its section must be open (a locked lesson cannot be
@@ -25,6 +26,9 @@ export async function setLessonComplete({ courseId, lessonId, done }) {
     await db.lessonProgress.deleteMany({ where: { userId: user.id, lessonId: lesson.id } });
   }
   if (!done) return { ok: true, done: false };
+
+  // Points and badges, where the creator switched them on.
+  await onLessonCompleted({ userId: user.id, lessonId: lesson.id });
 
   // Finishing the last lesson earns the certificate, if the creator set one up.
   const certificate = await issueCertificateIfComplete(user.id, String(courseId));

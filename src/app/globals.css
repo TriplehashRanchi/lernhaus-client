@@ -315,3 +315,38 @@
     width: min(100%, 56rem, calc((100dvh - 9rem) * 1.414));
   }
 }
+
+/* The sidebar's scrollbar: a slim rounded bar with no track or arrows. It is faint until the pointer is
+   over the sidebar, and darker while the bar itself is hovered or dragged. */
+.side-scroll::-webkit-scrollbar {
+  width: 10px;
+}
+.side-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.side-scroll::-webkit-scrollbar-button {
+  display: none;
+}
+.side-scroll::-webkit-scrollbar-thumb {
+  /* The clear border leaves a 4px bar inside a 10px area that is easy to grab. */
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+  background-color: #cbd5e1;
+}
+.side-scroll:hover::-webkit-scrollbar-thumb {
+  background-color: #94a3b8;
+}
+.side-scroll::-webkit-scrollbar-thumb:hover,
+.side-scroll::-webkit-scrollbar-thumb:active {
+  border-width: 2px;
+  background-color: #64748b;
+}
+/* Firefox has no such parts to style, only a width and two colours. (Chrome would ignore all of the
+   above if it were given these.) */
+@supports not selector(::-webkit-scrollbar) {
+  .side-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: #94a3b8 transparent;
+  }
+}

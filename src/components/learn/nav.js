@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Award, GraduationCap, MessagesSquare } from "lucide-react";
+import { Award, GraduationCap, MessagesSquare, Trophy } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 // Same sidebar styling as the creator dashboard.
@@ -12,6 +12,7 @@ export function StudentNav() {
     { href: "/learn", label: "My courses", icon: GraduationCap },
     { href: "/learn/community", label: "Community", icon: MessagesSquare },
     { href: "/learn/certificates", label: "Certificates", icon: Award },
+    { href: "/learn/achievements", label: "Achievements", icon: Trophy },
   ];
   return (
     <nav aria-label="Student" className="flex gap-1 overflow-x-auto md:flex-col">

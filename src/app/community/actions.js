@@ -2,6 +2,7 @@
 
 import { requireUser } from "@/lib/auth";
 import { addComment, commentTextSchema, deleteComment, loadComments, loadStudentFeed, recordView, toggleLike } from "@/lib/community";
+import { onComment, onCommentRemoved, onPostLiked } from "@/lib/gamification";
 import { rateLimit, waitText } from "@/lib/rate-limit";
 
 // Actions used by both sides of the feed. Each one works out who is asking from the session, and the
@@ -12,7 +13,9 @@ export async function likePost(postId) {
   const user = await requireUser("/learn/community");
   const gate = await rateLimit({ key: `like:${user.id}`, max: 300, windowSeconds: 60 * 60 });
   if (!gate.ok) return { error: "Slow down a little." };
-  return toggleLike({ postId: String(postId ?? ""), userId: user.id });
+  const res = await toggleLike({ postId: String(postId ?? ""), userId: user.id });
+  if (res.ok && res.liked) await onPostLiked({ userId: user.id, postId: String(postId) });
+  return res;
 }
 
 export async function postComment(postId, text) {
@@ -21,12 +24,16 @@ export async function postComment(postId, text) {
   if (!body.success) return { error: body.error.issues[0].message };
   const gate = await rateLimit({ key: `comment:${user.id}`, max: 60, windowSeconds: 60 * 60 });
   if (!gate.ok) return { error: `Too many comments. Try again in ${waitText(gate.retryAfter)}.` };
-  return addComment({ postId: String(postId ?? ""), userId: user.id, body: body.data });
+  const res = await addComment({ postId: String(postId ?? ""), userId: user.id, body: body.data });
+  if (res.ok) await onComment({ userId: user.id, postId: String(postId), commentId: res.id });
+  return res;
 }
 
 export async function removeComment(commentId) {
   const user = await requireUser("/learn/community");
-  return deleteComment({ commentId: String(commentId ?? ""), userId: user.id });
+  const res = await deleteComment({ commentId: String(commentId ?? ""), userId: user.id });
+  if (res.ok) await onCommentRemoved({ commentId: String(commentId) });
+  return res;
 }
 
 export async function listComments(postId, skip = 0) {

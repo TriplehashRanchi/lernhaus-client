@@ -86,6 +86,8 @@ model User {
   postComments PostComment[]
   postLikes    PostLike[]
   postViews    PostView[]
+  pointEvents  PointEvent[]
+  badgeAwards  BadgeAward[]
 }
 
 model Creator {
@@ -111,6 +113,9 @@ model Creator {
   emailTemplates       EmailTemplate[]
   emailSends           EmailSend[]
   emailOptOuts         EmailOptOut[]
+  gamification         GamificationSettings?
+  pointEvents          PointEvent[]
+  badges               Badge[]
 }
 
 // The sellable product. Price, sales page and checkout live here; courses are the
@@ -173,6 +178,7 @@ model Course {
   certificateTemplate CertificateTemplate?
   certificates        Certificate[]
   postAudiences       PostCourse[]
+  gamification        GamificationCourse?
 
   @@unique([creatorId, slug])
   @@index([status])
@@ -667,4 +673,83 @@ model EmailOptOut {
   creator Creator @relation(fields: [creatorId], references: [id], onDelete: Cascade)
 
   @@id([creatorId, email])
+}
+
+// ---------------------------------------------------------------- gamification (points, badges, leaderboard)
+
+enum PointAction {
+  DAILY
+  LIKE
+  COMMENT
+  LESSON
+  PROGRESS
+  COMPLETION
+  MANUAL
+}
+
+// How a creator's points look and what each action is worth. No row means the standard values.
+model GamificationSettings {
+  creatorId        String  @id
+  pointName        String  @default("XP")
+  pointIcon        String  @default("star") // a built-in icon id, or the address of an uploaded picture
+  showLeaderboard  Boolean @default(true) // whether students see the ranking
+  dailyPoints      Int     @default(5)
+  likePoints       Int     @default(1)
+  commentPoints    Int     @default(2)
+  lessonPoints     Int     @default(10)
+  progressPoints   Int     @default(5) // for every further 10% of a course
+  completionPoints Int     @default(100)
+
+  creator Creator @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+}
+
+// A course with gamification switched on. Only activity from enabledAt onwards earns points.
+model GamificationCourse {
+  courseId  String   @id
+  enabledAt DateTime @default(now())
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+}
+
+// Points a student earned (or the creator added or removed). The unique key means one action never pays twice.
+model PointEvent {
+  id        String      @id @default(cuid())
+  creatorId String
+  userId    String      @db.Uuid
+  action    PointAction
+  dedupeKey String
+  points    Int
+  createdAt DateTime    @default(now())
+
+  creator Creator @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([creatorId, userId, action, dedupeKey])
+  @@index([creatorId, createdAt])
+}
+
+model Badge {
+  id        String   @id @default(cuid())
+  creatorId String
+  name      String
+  icon      String // a built-in badge id, or the address of an uploaded picture
+  threshold Int // the points at which a student earns it
+  createdAt DateTime @default(now())
+
+  creator Creator      @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  awards  BadgeAward[]
+
+  @@index([creatorId])
+}
+
+model BadgeAward {
+  badgeId   String
+  userId    String   @db.Uuid
+  createdAt DateTime @default(now())
+
+  badge Badge @relation(fields: [badgeId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([badgeId, userId])
+  @@index([userId])
 }
