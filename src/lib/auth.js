@@ -58,7 +58,8 @@ export async function requireCreator(path = "/dashboard") {
   if (!creator) {
     // A student who found the dashboard goes to their courses; someone new goes to creator setup.
     const courses = await db.enrollment.count({ where: { userId: user.id } });
-    redirect(courses > 0 ? "/learn" : "/onboarding");
+    if (courses > 0) redirect("/learn");
+    redirect((await db.affiliate.count({ where: { userId: user.id } })) > 0 ? "/learn/affiliate" : "/onboarding");
   }
   return { user, creator };
 }
@@ -69,6 +70,23 @@ export async function requireLearner(path = "/learn") {
   const user = await requireUser(path);
   if (isAdminEmail(user.email)) redirect(HOME.admin);
   if (await hasCreatorProfile(user.id)) redirect(HOME.creator);
+  return user;
+}
+
+// An affiliate with no course: the student pages would all be empty for them.
+export const isAffiliateOnly = cache(async (userId) => {
+  const [courses, affiliations] = await Promise.all([
+    db.enrollment.count({ where: { userId } }),
+    db.affiliate.count({ where: { userId } }),
+  ]);
+  return courses === 0 && affiliations > 0;
+});
+
+// For the student pages (courses, community, certificates, achievements): like requireLearner, but
+// an affiliate with no course goes to the affiliate page.
+export async function requireStudent(path = "/learn") {
+  const user = await requireLearner(path);
+  if (await isAffiliateOnly(user.id)) redirect("/learn/affiliate");
   return user;
 }
 

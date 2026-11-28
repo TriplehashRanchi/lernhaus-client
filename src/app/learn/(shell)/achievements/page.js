@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Trophy } from "lucide-react";
-import { requireLearner } from "@/lib/auth";
+import { requireStudent } from "@/lib/auth";
 import { studentAchievements } from "@/lib/gamification";
 import { PERIODS, periodFrom } from "@/lib/gamification-meta";
 import { BadgeIcon, PointIcon } from "@/components/gamification/icons";
@@ -17,7 +17,7 @@ const number = (n) => n.toLocaleString("en-IN");
 // A student's points, badges and rank, one block for each creator who switched gamification on.
 async function Achievements({ searchParams }) {
   await connection(); // the session is per request
-  const user = await requireLearner("/learn/achievements");
+  const user = await requireStudent("/learn/achievements");
   const period = periodFrom((await searchParams)?.period);
   const blocks = await studentAchievements({ userId: user.id, period });
 

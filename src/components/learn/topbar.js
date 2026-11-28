@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Award, Bell, GraduationCap, LogOut, MessagesSquare, Trophy } from "lucide-react";
+import { Award, Bell, GraduationCap, Handshake, LogOut, MessagesSquare, Trophy } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -26,20 +26,6 @@ function initials(name) {
 // Same look as the creator top bar: tall bar, icon tabs with an underline, round grey buttons.
 const roundButton =
   "flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 text-slate-700 outline-none transition hover:bg-slate-200 focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:bg-slate-200";
-const rowClass = "gap-4 rounded-xl px-3 py-2.5 text-base font-medium";
-
-function RowIcon({ children, tone = "default" }) {
-  return (
-    <span
-      className={cn(
-        "flex h-10 w-10 shrink-0 items-center justify-center rounded-full",
-        tone === "danger" ? "bg-red-100 text-red-600" : "bg-slate-100 text-slate-800"
-      )}
-    >
-      {children}
-    </span>
-  );
-}
 
 export function StudentTopbar() {
   const pathname = usePathname();
@@ -50,17 +36,22 @@ export function StudentTopbar() {
   const onCertificates = pathname.startsWith("/learn/certificates");
   const onCommunity = pathname.startsWith("/learn/community");
   const onAchievements = pathname.startsWith("/learn/achievements");
-  const tabs = [
-    { href: "/learn", label: "My courses", icon: GraduationCap, active: pathname.startsWith("/learn") && !onCertificates && !onCommunity && !onAchievements },
+  const onAffiliate = pathname.startsWith("/learn/affiliate");
+  // An affiliate with no course gets only the Affiliate tab.
+  const home = user?.affiliateOnly ? "/learn/affiliate" : "/learn";
+  const allTabs = [
+    { href: "/learn",label: "My courses", icon: GraduationCap, active: pathname.startsWith("/learn") && !onCertificates && !onCommunity && !onAchievements && !onAffiliate },
     { href: "/learn/community", label: "Community", icon: MessagesSquare, active: onCommunity },
     { href: "/learn/certificates", label: "Certificates", icon: Award, active: onCertificates },
     { href: "/learn/achievements", label: "Achievements", icon: Trophy, active: onAchievements },
+    ...(user?.isAffiliate ? [{ href: "/learn/affiliate", label: "Affiliate", icon: Handshake, active: onAffiliate }] : []),
   ];
+  const tabs = user?.affiliateOnly ? allTabs.filter((t) => t.href === home) : allTabs;
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background">
       <div className="flex h-[72px] items-stretch justify-between gap-4 px-4 sm:px-6">
-        <Link href="/learn" className="flex items-center text-xl font-semibold tracking-tight text-brand-700">
+        <Link href={home} className="flex items-center text-xl font-semibold tracking-tight text-brand-700">
           Creator Platform
         </Link>
 
@@ -115,43 +106,17 @@ export function StudentTopbar() {
                   <p className="truncate text-sm text-muted-foreground">{email}</p>
                 </div>
               </div>
-              <div className="mt-1 space-y-1">
-                <DropdownMenuItem render={<Link href="/learn" />} className={rowClass}>
-                  <RowIcon>
-                    <GraduationCap className="h-5 w-5" aria-hidden />
-                  </RowIcon>
-                  My courses
-                </DropdownMenuItem>
-                <DropdownMenuItem render={<Link href="/learn/community" />} className={rowClass}>
-                  <RowIcon>
-                    <MessagesSquare className="h-5 w-5" aria-hidden />
-                  </RowIcon>
-                  Community
-                </DropdownMenuItem>
-                <DropdownMenuItem render={<Link href="/learn/certificates" />} className={rowClass}>
-                  <RowIcon>
-                    <Award className="h-5 w-5" aria-hidden />
-                  </RowIcon>
-                  Certificates
-                </DropdownMenuItem>
-                <DropdownMenuItem render={<Link href="/learn/achievements" />} className={rowClass}>
-                  <RowIcon>
-                    <Trophy className="h-5 w-5" aria-hidden />
-                  </RowIcon>
-                  Achievements
-                </DropdownMenuItem>
-                <DropdownMenuSeparator className="my-2" />
-                <DropdownMenuItem
-                  variant="destructive"
-                  className={cn(rowClass, "bg-red-50 text-red-600 focus:bg-red-100")}
-                  onClick={() => document.getElementById("signout-form")?.requestSubmit()}
-                >
-                  <RowIcon tone="danger">
-                    <LogOut className="h-5 w-5" aria-hidden />
-                  </RowIcon>
-                  Logout
-                </DropdownMenuItem>
-              </div>
+              <DropdownMenuSeparator className="my-2" />
+              <DropdownMenuItem
+                variant="destructive"
+                className="gap-4 rounded-xl bg-red-50 px-3 py-2.5 text-base font-medium text-red-600 focus:bg-red-100"
+                onClick={() => document.getElementById("signout-form")?.requestSubmit()}
+              >
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-600">
+                  <LogOut className="h-5 w-5" aria-hidden />
+                </span>
+                Logout
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>

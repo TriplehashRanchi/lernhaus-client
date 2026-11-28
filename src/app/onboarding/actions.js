@@ -20,6 +20,7 @@ export async function createCreatorProfile(_prev, formData) {
   if (isAdminEmail(user.email)) redirect("/admin");
   if (await db.creator.findUnique({ where: { userId: user.id } })) redirect("/dashboard");
   if ((await db.enrollment.count({ where: { userId: user.id } })) > 0) redirect("/learn");
+  if ((await db.affiliate.count({ where: { userId: user.id } })) > 0) redirect("/learn/affiliate");
 
   const values = {
     displayName: String(formData.get("displayName") ?? ""),

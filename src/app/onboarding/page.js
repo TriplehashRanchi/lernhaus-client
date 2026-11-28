@@ -17,6 +17,8 @@ async function Content() {
   if (await db.creator.findUnique({ where: { userId: user.id } })) redirect("/dashboard");
   // Someone who has bought a course is a student. To teach, they use a different account.
   if ((await db.enrollment.count({ where: { userId: user.id } })) > 0) redirect("/learn");
+  // The same for an affiliate.
+  if ((await db.affiliate.count({ where: { userId: user.id } })) > 0) redirect("/learn/affiliate");
   return <OnboardingForm defaultName={user.name ?? ""} />;
 }
 

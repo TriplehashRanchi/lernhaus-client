@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
+import { toCsv } from "@/lib/csv";
 import { BADGE_COLLECTION, BADGE_NAME_MAX, COMMENTS_PER_DAY, DEFAULT_SETTINGS, POINTS_MAX, POINT_ACTIONS, POINT_ICONS, POINT_NAME_MAX, shortName } from "@/lib/gamification-meta";
 
 // Points, badges and the leaderboard. A creator switches it on course by course; a student earns from
@@ -285,17 +286,10 @@ export async function leaderboard({ creatorId, period = "all", now = new Date() 
   });
 }
 
-// A spreadsheet treats a cell starting with = + - @ as a formula, so those are made plain text.
-const cell = (v) => {
-  const s = String(v ?? "");
-  const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
-  return `"${safe.replace(/"/g, '""')}"`;
-};
-
 export function leaderboardCsv(rows) {
   const head = ["Rank", "Name", "Email", "Phone", "Badges", "Points", "Courses"];
   const body = rows.map((r) => [r.rank, r.name, r.email, r.phone, r.badges.map((b) => b.name).join(", "), r.points, r.courses.join(", ")]);
-  return [head, ...body].map((line) => line.map(cell).join(",")).join("\r\n");
+  return toCsv([head, ...body]);
 }
 
 // ---------------------------------------------------------------- the student's page

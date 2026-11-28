@@ -49,15 +49,18 @@ export async function requestCode({ intent, email, name, phone }) {
 }
 
 // Where to send someone who did not ask for a particular page: admins to /admin, creators to their
-// dashboard, students to their courses, brand-new accounts to the dashboard (which starts creator setup).
+// dashboard, students to their courses, affiliates without courses to their affiliate page, and brand-new
+// accounts to the dashboard (which starts creator setup).
 async function defaultDestination(userId, email) {
   if (isAdminEmail(email)) return "/admin";
-  const [creator, enrollments] = await Promise.all([
+  const [creator, enrollments, affiliations] = await Promise.all([
     db.creator.findUnique({ where: { userId }, select: { id: true } }),
     db.enrollment.count({ where: { userId } }),
+    db.affiliate.count({ where: { userId } }),
   ]);
   if (creator) return "/dashboard";
-  return enrollments > 0 ? "/learn" : "/dashboard";
+  if (enrollments > 0) return "/learn";
+  return affiliations > 0 ? "/learn/affiliate" : "/dashboard";
 }
 
 // Step 2: check the code. On success this browser is signed in.

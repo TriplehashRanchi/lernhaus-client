@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { CLICK_DAYS, REF_PARAM, VISITOR_COOKIE, cleanCode, refCookie } from "@/lib/affiliate-meta";
 
-// Refreshes the Supabase session and guards private areas.
+// Refreshes the Supabase session, guards private areas, and remembers whose affiliate link brought a visitor.
 export async function proxy(request) {
   let response = NextResponse.next({ request });
 
@@ -59,6 +60,16 @@ export async function proxy(request) {
         ? next
         : "/dashboard";
     return redirectTo(new URL(safe, request.url));
+  }
+
+  // An affiliate link (…/c/creator/offer?ref=CODE): the last one clicked counts, for 30 days. Whether the
+  // code is real is checked later, at checkout.
+  const creatorSlug = /^\/c\/([a-z0-9-]+)\//.exec(path)?.[1];
+  const ref = creatorSlug ? cleanCode(request.nextUrl.searchParams.get(REF_PARAM)) : null;
+  if (ref && request.method === "GET") {
+    const options = { httpOnly: true, sameSite: "lax", secure: request.nextUrl.protocol === "https:", path: "/" };
+    response.cookies.set(refCookie(creatorSlug), ref, { ...options, maxAge: CLICK_DAYS * 24 * 60 * 60 });
+    if (!request.cookies.get(VISITOR_COOKIE)) response.cookies.set(VISITOR_COOKIE, crypto.randomUUID(), { ...options, maxAge: 365 * 24 * 60 * 60 });
   }
 
   return response;

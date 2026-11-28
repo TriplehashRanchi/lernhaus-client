@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { requireLearner } from "@/lib/auth";
+import { isAffiliateOnly, requireLearner } from "@/lib/auth";
+import { isAffiliate } from "@/lib/affiliates";
 import { AuthProvider } from "@/components/auth-provider";
 import { StudentTopbar } from "@/components/learn/topbar";
 import { FullPageSpinner } from "@/components/ui/spinner";
@@ -16,6 +17,8 @@ async function Frame({ children }) {
     name: user.name || user.email,
     avatarUrl: user.avatarUrl,
     role: user.role,
+    isAffiliate: await isAffiliate(user.id),
+    affiliateOnly: await isAffiliateOnly(user.id),
   };
   return (
     <AuthProvider initialUser={authUser}>

@@ -1,0 +1,189 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { Copy } from "lucide-react";
+import { recordPayment } from "@/app/dashboard/affiliates/actions";
+import { SalesDialog, countSales } from "@/components/affiliates/sales-dialog";
+import { big, copyText, th } from "@/components/affiliates/shared";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { NOTE_MAX } from "@/lib/affiliate-meta";
+import { formatDateTime } from "@/lib/dates";
+import { maskAccount } from "@/lib/mask";
+import { formatInr } from "@/lib/money";
+
+// One detail to copy into a banking or UPI app.
+function Detail({ label, value }) {
+  return (
+    <p className="flex items-center gap-2 text-sm">
+      {label}: <span className="break-all font-semibold">{value}</span>
+      <button type="button" onClick={() => copyText(value, `${label} copied`)} aria-label={`Copy ${label}`} className="text-brand-600">
+        <Copy className="h-4 w-4" aria-hidden />
+      </button>
+    </p>
+  );
+}
+
+// "I have sent this money": records it, with an optional note such as the payment reference.
+function PayForm({ row, onDone }) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [note, setNote] = useState("");
+
+  function submit(e) {
+    e.preventDefault();
+    startTransition(async () => {
+      try {
+        const res = await recordPayment(row.id, { expectedInr: row.ready, note });
+        if (!res?.ok) {
+          toast.error(res?.error ?? "Could not record the payment.");
+          router.refresh();
+          return;
+        }
+        toast.success("Marked as paid");
+        router.refresh();
+        onDone();
+      } catch {
+        toast.error("Network problem. Please try again.");
+      }
+    });
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-4">
+      <div className="rounded-xl bg-surface p-4">
+        <p className="text-sm text-muted-foreground">Amount to send</p>
+        <p className="text-3xl font-semibold">{formatInr(row.ready)}</p>
+        {row.upiId && (
+          <div className="mt-3">
+            <Detail label="UPI ID" value={row.upiId} />
+          </div>
+        )}
+        {row.bank && (
+          <div className="mt-3 space-y-1 border-t border-border pt-3">
+            <Detail label="Account holder" value={row.bank.name} />
+            <Detail label="Account number" value={row.bank.number} />
+            <Detail label="IFSC" value={row.bank.ifsc} />
+          </div>
+        )}
+        {!row.upiId && !row.bank && <p className="mt-2 text-sm text-amber-700">They have not added payment details. Ask them at {row.email}.</p>}
+      </div>
+      <p className="text-sm text-muted-foreground">Send the money yourself first, by UPI or bank. This only records that you did.</p>
+      <div className="space-y-2">
+        <Label htmlFor="pay-note">Reference note (optional)</Label>
+        <Input id="pay-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={NOTE_MAX} placeholder="Payment reference number" className="h-11" />
+      </div>
+      <div className="flex justify-end">
+        <Button type="submit" size="lg" disabled={pending} className={big}>
+          {pending ? "Saving…" : "Mark as paid"}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+export function AffiliatePayouts({ rows, holdDays }) {
+  const [paying, setPaying] = useState(null);
+  const [viewing, setViewing] = useState(null); // the affiliate whose sales are in the window
+  const history = rows.flatMap((r) => r.payments.map((p) => ({ ...p, name: r.name }))).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  const current = rows.find((r) => r.id === paying);
+
+  return (
+    <div className="space-y-5">
+      <p className="text-sm text-muted-foreground">
+        You pay affiliates yourself. A commission is held for {holdDays} days in case of a refund, then shows as ready to pay.
+      </p>
+      <section aria-label="What you owe" className="overflow-hidden rounded-2xl border border-border bg-background">
+        {rows.length === 0 ? (
+          <p className="px-6 py-14 text-center text-sm text-muted-foreground">You have no affiliates yet.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[860px] text-left text-sm">
+              <thead>
+                <tr className="border-b border-border text-base">
+                  <th scope="col" className="px-6 py-4 font-semibold">Affiliate</th>
+                  <th scope="col" className={th}>Pay to</th>
+                  <th scope="col" className={th}>On hold</th>
+                  <th scope="col" className={th}>Ready to pay</th>
+                  <th scope="col" className={th}>Paid</th>
+                  <th scope="col" className={`${th} text-right`}>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.id} className="border-b border-border last:border-0">
+                    <td className="px-6 py-4">
+                      <p className="font-semibold">{r.name}</p>
+                      <p className="break-all text-muted-foreground">{r.email}</p>
+                      {r.sales.length > 0 && (
+                        <button type="button" onClick={() => setViewing(r.id)} aria-haspopup="dialog" className="mt-1 font-semibold text-brand-600 underline">
+                          {countSales(r.sales)}
+                        </button>
+                      )}
+                    </td>
+                    <td className="px-4 py-4">
+                      {r.upiId && <p className="break-all">{r.upiId}</p>}
+                      {r.bank && (
+                        <p className="text-muted-foreground">
+                          {maskAccount(r.bank.last4)} · {r.bank.ifsc}
+                        </p>
+                      )}
+                      {!r.upiId && !r.bank && <span className="text-muted-foreground">Not added</span>}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-4">{formatInr(r.onHold)}</td>
+                    <td className="whitespace-nowrap px-4 py-4">
+                      <p className="text-base font-semibold">{formatInr(r.ready)}</p>
+                      {r.recover > 0 && <p className="text-xs text-amber-700">{formatInr(r.recover)} paid for refunded sales, held back next time</p>}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-4">{formatInr(r.paid)}</td>
+                    <td className="px-4 py-4">
+                      <div className="flex justify-end">
+                        <Button type="button" disabled={r.ready <= 0} onClick={() => setPaying(r.id)} className="h-10 px-4">
+                          Mark as paid
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {history.length > 0 && (
+        <section className="overflow-hidden rounded-2xl border border-border bg-background">
+          <h2 className="px-6 py-4 text-lg font-semibold">Payment history</h2>
+          <ul className="divide-y divide-border border-t border-border">
+            {history.map((p) => (
+              <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 px-6 py-3 text-sm">
+                <span>
+                  <span className="font-semibold">{p.name}</span>
+                  <span className="block text-muted-foreground">
+                    {formatDateTime(p.createdAt)}
+                    {p.note ? ` · ${p.note}` : ""}
+                  </span>
+                </span>
+                <span className="text-base font-semibold">{formatInr(p.amountInr)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <SalesDialog row={rows.find((r) => r.id === viewing)} onClose={() => setViewing(null)} />
+
+      <Dialog open={Boolean(current)} onOpenChange={(open) => !open && setPaying(null)}>
+        <DialogContent className="max-w-md gap-4 p-6">
+          <DialogTitle className="text-xl font-semibold">Pay {current?.name}</DialogTitle>
+          <DialogDescription className="sr-only">Record a payment to this affiliate.</DialogDescription>
+          {current && <PayForm key={current.id} row={current} onDone={() => setPaying(null)} />}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

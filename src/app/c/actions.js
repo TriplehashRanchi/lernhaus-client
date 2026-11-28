@@ -1,6 +1,10 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { db } from "@/lib/db";
+import { VISITOR_COOKIE, refCookie } from "@/lib/affiliate-meta";
+import { affiliateForCheckout } from "@/lib/affiliate-sales";
+import { recordClick } from "@/lib/affiliates";
 import { createClient } from "@/lib/supabase/server";
 import { completePaidOrder, grantOffer, resolveBuyerAccount } from "@/lib/fulfil";
 import { createRazorpayOrder, paymentsConfigured, publicKeyId, verifyPaymentSignature } from "@/lib/razorpay";
@@ -135,9 +139,14 @@ export async function startCheckout(offerId, details) {
       }
     }
 
+    // Whose affiliate link brought this buyer, if any.
+    const code = (await cookies()).get(refCookie(creator.slug))?.value;
+    const affiliateId = await affiliateForCheckout({ offer, code, buyerEmail: buyer.email, viewerId: viewer });
+
     const row = await db.order.create({
       data: {
         offerId: offer.id,
+        affiliateId,
         buyerName: buyer.name,
         buyerEmail: buyer.email,
         buyerPhone: buyer.phone,
@@ -218,6 +227,15 @@ export async function confirmPayment(response) {
     console.error("confirmPayment failed", e);
     return { error: "We received your payment but could not finish setting up access. Please do not pay again. Contact the creator if it does not appear within a few minutes." };
   }
+}
+
+// Counts a visit through an affiliate link. Called by the offer page; the visitor is told apart by a
+// random id the proxy put in their browser.
+export async function countAffiliateClick(offerId, code) {
+  const gate = await rateLimit({ key: `aff-click:ip:${await clientIp()}`, max: 60, windowSeconds: 10 * 60 });
+  if (!gate.ok) return;
+  const visitorKey = (await cookies()).get(VISITOR_COOKIE)?.value;
+  await recordClick({ offerId: String(offerId ?? ""), code, visitorKey, viewerId: await viewerId() });
 }
 
 // "Apply" in checkout: shows what a coupon would take off, without starting a checkout. Limited per

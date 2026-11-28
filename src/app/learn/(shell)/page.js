@@ -3,7 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { BookOpen, ImageIcon, Search } from "lucide-react";
 import { db } from "@/lib/db";
-import { requireLearner } from "@/lib/auth";
+import { requireStudent } from "@/lib/auth";
 import { formatDuration } from "@/lib/courses";
 import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -25,7 +25,7 @@ const FILTERS = [
 
 async function Courses({ searchParams }) {
   await connection(); // the session is per request
-  const user = await requireLearner("/learn");
+  const user = await requireStudent("/learn");
   const sp = await searchParams;
   const q = typeof sp?.q === "string" ? sp.q.trim().slice(0, 100) : "";
   const status = FILTERS.some((f) => f.value && f.value === sp?.status) ? sp.status : "";

@@ -6,6 +6,7 @@ import { formatInr } from "@/lib/money";
 import { richToText, sanitizeRichText } from "@/lib/rich-text";
 import { site } from "@/lib/site";
 import { CheckoutCard } from "@/components/public/checkout-card";
+import { TrackAffiliate } from "@/components/affiliates/track-click";
 import { FullPageSpinner } from "@/components/ui/spinner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
@@ -70,6 +71,8 @@ async function OfferContent({ params }) {
           </Link>
         </div>
       )}
+
+      {published && <TrackAffiliate offerId={offer.id} />}
 
       {/* Two halves: the offer on white, the payment panel on grey. */}
       <div className="grid min-h-screen lg:grid-cols-2">

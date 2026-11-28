@@ -88,6 +88,7 @@ model User {
   postViews    PostView[]
   pointEvents  PointEvent[]
   badgeAwards  BadgeAward[]
+  affiliations Affiliate[]
 }
 
 model Creator {
@@ -116,6 +117,7 @@ model Creator {
   gamification         GamificationSettings?
   pointEvents          PointEvent[]
   badges               Badge[]
+  affiliates           Affiliate[]
 }
 
 // The sellable product. Price, sales page and checkout live here; courses are the
@@ -132,13 +134,16 @@ model Offer {
   compareAtPriceInr Int? // paise, original price shown struck through
   successMessage    String?
   status            OfferStatus @default(DRAFT)
+  // Percent of a sale an affiliate earns; empty = affiliates are off for this offer.
+  affiliatePercent  Int?
   createdAt         DateTime    @default(now())
   updatedAt         DateTime    @updatedAt
 
-  creator Creator       @relation(fields: [creatorId], references: [id], onDelete: Cascade)
-  items   OfferItem[]
-  orders  Order[]
-  coupons CouponOffer[]
+  creator         Creator          @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  items           OfferItem[]
+  orders          Order[]
+  coupons         CouponOffer[]
+  affiliateClicks AffiliateClick[]
 
   @@unique([creatorId, slug])
   @@index([creatorId, status])
@@ -247,14 +252,18 @@ model Order {
   couponId          String?
   couponCode        String?
   discountInr       Int         @default(0)
+  // The affiliate whose link brought this buyer, noted at checkout.
+  affiliateId       String?
   createdAt         DateTime    @default(now())
   paidAt            DateTime?
 
-  user        User?         @relation(fields: [userId], references: [id])
-  offer       Offer         @relation(fields: [offerId], references: [id])
-  coupon      Coupon?       @relation(fields: [couponId], references: [id], onDelete: SetNull)
-  enrollments Enrollment[]
-  ledger      LedgerEntry[]
+  user          User?          @relation(fields: [userId], references: [id])
+  offer         Offer          @relation(fields: [offerId], references: [id])
+  affiliate     Affiliate?     @relation(fields: [affiliateId], references: [id], onDelete: SetNull)
+  affiliateSale AffiliateSale?
+  coupon        Coupon?        @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  enrollments   Enrollment[]
+  ledger        LedgerEntry[]
 
   @@index([userId])
   @@index([offerId])
@@ -752,4 +761,84 @@ model BadgeAward {
 
   @@id([badgeId, userId])
   @@index([userId])
+}
+
+// ---------------------------------------------------------------- affiliates
+
+enum AffiliateStatus {
+  ACTIVE
+  PAUSED
+}
+
+// Someone a creator invited to promote their offers. The creator pays them outside the platform; this keeps
+// the record of what is owed and what was paid.
+model Affiliate {
+  id           String          @id @default(cuid())
+  creatorId    String
+  userId       String          @db.Uuid
+  code         String // goes in their link: ?ref=CODE
+  status       AffiliateStatus @default(ACTIVE)
+  upiId        String? // where to pay them, encrypted with ENCRYPTION_KEY
+  // The other way to pay them. The account number is encrypted too; the last four digits are for display.
+  accountName  String?
+  accountEnc   String?
+  accountLast4 String?
+  ifsc         String?
+  invitedAt    DateTime        @default(now())
+
+  creator  Creator            @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  user     User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orders   Order[]
+  clicks   AffiliateClick[]
+  sales    AffiliateSale[]
+  payments AffiliatePayment[]
+
+  @@unique([creatorId, userId])
+  @@unique([creatorId, code])
+  @@index([userId])
+}
+
+// One visitor opening one affiliate link for one offer, counted once a day.
+model AffiliateClick {
+  affiliateId String
+  offerId     String
+  visitorKey  String // a random id kept in the visitor's browser
+  day         String // YYYY-MM-DD in India
+  createdAt   DateTime @default(now())
+
+  affiliate Affiliate @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
+  offer     Offer     @relation(fields: [offerId], references: [id], onDelete: Cascade)
+
+  @@id([affiliateId, offerId, visitorKey, day])
+  @@index([affiliateId, createdAt])
+}
+
+// The commission of one paid order, fixed at the moment of payment.
+model AffiliateSale {
+  id            String    @id @default(cuid())
+  affiliateId   String
+  orderId       String    @unique
+  amountInr     Int // what the buyer paid, in paise
+  percent       Int
+  commissionInr Int
+  createdAt     DateTime  @default(now()) // when it was paid for
+  cancelledAt   DateTime? // the order was refunded
+
+  affiliate Affiliate @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
+  order     Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([affiliateId, createdAt])
+}
+
+// Money the creator says they sent to an affiliate.
+model AffiliatePayment {
+  id          String   @id @default(cuid())
+  affiliateId String
+  amountInr   Int
+  note        String?
+  createdAt   DateTime @default(now())
+
+  affiliate Affiliate @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
+
+  @@index([affiliateId, createdAt])
 }

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Award, BookOpen, ChevronDown, MessagesSquare, Receipt, Rocket, Settings, Tag, TicketPercent, Trophy, Users, Wallet, Zap } from "lucide-react";
+import { Award, BookOpen, ChevronDown, Handshake, MessagesSquare, Receipt, Rocket, Settings, Tag, TicketPercent, Trophy, Users, Wallet, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const items = [
@@ -23,6 +23,11 @@ const items = [
       { href: "/dashboard/gamification/leaderboard", label: "Leaderboard" },
       { href: "/dashboard/gamification/settings", label: "Settings" },
     ],
+  },
+  {
+    label: "Partnerships",
+    icon: Handshake,
+    children: [{ href: "/dashboard/affiliates", label: "Affiliates" }],
   },
   { href: "/dashboard/students", label: "Students", icon: Users },
   { href: "/dashboard/orders", label: "Orders", icon: Receipt },

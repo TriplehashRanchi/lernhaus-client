@@ -3,7 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { Award, ExternalLink } from "lucide-react";
 import { db } from "@/lib/db";
-import { requireLearner } from "@/lib/auth";
+import { requireStudent } from "@/lib/auth";
 import { formatDate } from "@/lib/dates";
 import { CertificateView } from "@/components/certificates/certificate-view";
 import { CopyLinkButton } from "@/components/certificates/copy-link-button";
@@ -16,7 +16,7 @@ export const metadata = { title: "My certificates" };
 // refund is left out.
 async function Certificates() {
   await connection(); // the session is per request
-  const user = await requireLearner("/learn/certificates");
+  const user = await requireStudent("/learn/certificates");
   const certificates = await db.certificate.findMany({
     where: { userId: user.id, revokedAt: null },
     orderBy: { issuedAt: "desc" },

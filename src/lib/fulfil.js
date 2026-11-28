@@ -4,6 +4,7 @@ import { sendAccessEmail } from "@/lib/purchase-email";
 import { recordRefund, recordSale, splitAmount } from "@/lib/payments";
 import { countCouponUse } from "@/lib/coupons";
 import { revokeCertificates } from "@/lib/certificates";
+import { cancelAffiliateSale, recordAffiliateSale } from "@/lib/affiliate-sales";
 
 // Everything that turns "someone asked for this offer" into "this person has access".
 // Paid offers will use the same functions once Razorpay confirms a payment.
@@ -144,6 +145,8 @@ export async function completePaidOrder({ orderId, paymentId }) {
     });
     // The creator earns their share, available after the hold period.
     await recordSale(tx, { order: { id: order.id, ...split }, creatorId: order.offer.creatorId, paidAt });
+    // The affiliate who brought the buyer earns their commission (the creator pays it to them).
+    await recordAffiliateSale(tx, { order, buyerUserId: user.id, paidAt });
     return true;
   });
 
@@ -167,6 +170,7 @@ export async function refundOrder({ paymentId }) {
     if (switched.count === 0) return false;
     // The creator's share of this order is taken back from their ledger.
     await recordRefund(tx, { order, creatorId: order.offer.creatorId });
+    await cancelAffiliateSale(tx, order.id);
     const granted = await tx.enrollment.findMany({ where: { orderId: order.id } });
     for (const e of granted) {
       const other = await tx.order.findFirst({

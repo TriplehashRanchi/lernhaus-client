@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { MessagesSquare } from "lucide-react";
-import { requireLearner } from "@/lib/auth";
+import { requireStudent } from "@/lib/auth";
 import { creatorsOfStudent, loadStudentFeed } from "@/lib/community";
 import { EmptyState } from "@/components/empty-state";
 import { Feed } from "@/components/community/feed";
@@ -13,7 +13,7 @@ export const metadata = { title: "Community" };
 // shows its creator's name and picture.
 async function Community() {
   await connection(); // the session is per request
-  const user = await requireLearner("/learn/community");
+  const user = await requireStudent("/learn/community");
   const creators = await creatorsOfStudent(user.id);
 
   if (creators.length === 0) {
