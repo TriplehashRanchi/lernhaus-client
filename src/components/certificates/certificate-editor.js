@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { CertificateView } from "@/components/certificates/certificate-view";
 import { formatDate } from "@/lib/dates";
 import { DEFAULT_BODY, DEFAULT_DESIGN, DEFAULT_TITLE, DESIGNS, MAX_SIGNATURES } from "@/lib/certificate-text";
+import { shrinkImage } from "@/lib/shrink-image";
 
 const input = "h-12 w-full rounded-xl border border-border bg-background px-4 text-base outline-none focus:border-ring focus:ring-3 focus:ring-ring/50 aria-invalid:border-destructive";
 const label = "mb-1.5 block text-[15px] font-medium";
@@ -70,7 +71,20 @@ export function CertificateEditor({ courses, initial, creatorName, fixedCourseId
 
   const course = courses.find((c) => c.id === courseId);
   const today = useMemo(() => formatDate(new Date()), []);
-  const local = (file) => URL.createObjectURL(file);
+  const [preparing, setPreparing] = useState(0); // chosen pictures still being made smaller
+
+  // The logo and signatures are sent together, so a large one is made smaller first.
+  async function pickPicture(chosen, apply) {
+    setPreparing((n) => n + 1);
+    try {
+      const file = await shrinkImage(chosen);
+      apply({ url: URL.createObjectURL(file), file });
+    } catch {
+      toast.error(`Could not use ${chosen.name}. Try another picture.`);
+    } finally {
+      setPreparing((n) => n - 1);
+    }
+  }
 
   function submit() {
     const fd = new FormData();
@@ -112,7 +126,7 @@ export function CertificateEditor({ courses, initial, creatorName, fixedCourseId
             <h1 className="text-xl font-semibold leading-tight">{initial ? "Edit certificate" : "Create certificate"}</h1>
           </div>
         </div>
-        <Button onClick={submit} disabled={pending || !courseId} className="h-11 px-6">
+        <Button onClick={submit} disabled={pending || preparing > 0 || !courseId} className="h-11 px-6">
           {pending ? "Saving…" : initial ? "Save" : "Create"}
         </Button>
       </header>
@@ -172,8 +186,8 @@ export function CertificateEditor({ courses, initial, creatorName, fixedCourseId
             <ImagePick
               id="cert-logo"
               value={logo.url}
-              hint="JPG, PNG or WebP, up to 2 MB"
-              onPick={(file) => setLogo({ url: local(file), file, removed: false })}
+              hint="JPG, PNG or WebP"
+              onPick={(chosen) => pickPicture(chosen, (picture) => setLogo({ ...picture, removed: false }))}
               onClear={() => setLogo({ url: null, file: null, removed: true })}
             />
             <Err>{errors.logo}</Err>
@@ -205,7 +219,7 @@ export function CertificateEditor({ courses, initial, creatorName, fixedCourseId
                     id={`cert-sig-${i}`}
                     value={s.url}
                     hint="Signature image on a white background"
-                    onPick={(file) => setSigs((x) => x.map((y, j) => (j === i ? { ...y, url: local(file), file } : y)))}
+                    onPick={(chosen) => pickPicture(chosen, (picture) => setSigs((x) => x.map((y, j) => (j === i ? { ...y, ...picture } : y))))}
                     onClear={() => setSigs((x) => x.map((y, j) => (j === i ? { ...y, url: null, file: null } : y)))}
                   />
                   <input

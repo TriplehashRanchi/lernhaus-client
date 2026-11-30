@@ -2,6 +2,28 @@
 
 What keeps the platform safe once real people and real money are involved.
 
+## Hosting (Vercel)
+
+`vercel.json` puts the server in Mumbai (`bom1`, next to the database) and schedules the two checks below:
+unfinished orders every 10 minutes and automatic emails every 15. Vercel sends the `CRON_SECRET` header
+itself once that variable is set in the project. Schedules this frequent need the Pro plan (the free plan
+refuses the deployment, and is for non-commercial use only). On another host, delete `vercel.json` and use
+any scheduler as described below.
+
+`npm install` runs `prisma generate` (the `postinstall` script), so a build always has database code that
+matches the schema. Database changes are applied separately: `prisma migrate deploy` with the live
+`DATABASE_URL` and `DIRECT_URL`, before the new version goes live.
+
+Vercel accepts at most 4.5 MB in one request. Pictures that are sent together (community posts, certificate
+logo and signatures) are made smaller in the browser first; lesson files and videos go straight to storage.
+
+## The database lock
+
+Supabase offers tables over a web API to the publishable key, which anyone can read from the site. The app
+does not use that API for tables, so row level security is on for every table with no policies. A migration
+that adds a table must include `ALTER TABLE "Name" ENABLE ROW LEVEL SECURITY;` (a test fails otherwise).
+After setting up a new Supabase project, open Advisors > Security: there should be no errors.
+
 ## 1. Unfinished orders (scheduled check)
 
 A student can pay while their browser closes, and Razorpay's webhook can be missed. The order
@@ -67,7 +89,9 @@ The database holds orders, the ledger and payout records, so it has to be backed
 
 ## 5. Before going live (checklist)
 
-- [ ] `CRON_SECRET` set and the scheduler running
+- [ ] `CRON_SECRET` set and both scheduled checks running (Vercel > Settings > Cron Jobs)
+- [ ] `NEXT_PUBLIC_SITE_URL` set to the live address and `PAYOUT_HOLD_DAYS` back to 7
+- [ ] Supabase Advisors > Security shows no errors
 - [ ] Sentry DSNs set and a test error received
 - [ ] Supabase backups on (Pro plan), restore tried once
 - [ ] Razorpay live keys, and the webhook pointing at `/api/webhooks/razorpay` with events
@@ -89,6 +113,7 @@ account creation with stand-ins. `npm run test:watch` re-runs them while you edi
 | `tests/money/payouts.test.js` | Payout requests: ₹500 minimum, verified details, no double payout, admin pay / reject |
 | `tests/money/reconcile.test.js` | The missed-payment check |
 | `tests/money/rate-limit.test.js` | Rate limits |
+| `tests/rules/database-lock.test.js` | Every table is closed to Supabase's public web API |
 | `tests/rules/access-and-safety.test.js` | Drip unlocking, upload rules, link and text cleaning, encryption, PAN / IFSC checks |
 
 There is no automatic run on GitHub for now: run `npm test` (and `npm run lint`) before you deploy.

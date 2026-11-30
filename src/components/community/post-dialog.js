@@ -11,6 +11,7 @@ import { AudiencePicker } from "@/components/community/audience-picker";
 import { EmbeddedPost } from "@/components/community/embedded-post";
 import { MAX_IMAGES, POST_MAX } from "@/lib/community-text";
 import { toIstInput } from "@/lib/drip";
+import { shrinkImage } from "@/lib/shrink-image";
 
 function initials(name) {
   return (name || "?")
@@ -33,6 +34,7 @@ function PostForm({ onOpenChange, post, repostOf, creator, courses }) {
   const [body, setBody] = useState(post?.body ?? "");
   const [kept, setKept] = useState(post?.images ?? []); // pictures of an edited post that stay
   const [added, setAdded] = useState([]); // [{ file, preview }] new pictures
+  const [preparing, setPreparing] = useState(false); // chosen pictures are being made smaller
   const [scheduling, setScheduling] = useState(Boolean(post?.scheduled));
   const [publishAt, setPublishAt] = useState(post?.scheduled ? toIstInput(post.publishAt) : "");
   const [errors, setErrors] = useState({});
@@ -45,12 +47,22 @@ function PostForm({ onOpenChange, post, repostOf, creator, courses }) {
   const canSchedule = !post || post.scheduled;
   const total = kept.length + added.length;
 
-  function pick(e) {
+  // Large pictures are made smaller as they are chosen; the post cannot be sent until that is done.
+  async function pick(e) {
     const files = [...(e.target.files ?? [])];
     e.target.value = "";
     const room = MAX_IMAGES - total;
     if (files.length > room) toast.error(`A post can have up to ${MAX_IMAGES} pictures.`);
-    setAdded((x) => [...x, ...files.slice(0, Math.max(0, room)).map((file) => ({ file, preview: URL.createObjectURL(file) }))]);
+    setPreparing(true);
+    for (const chosen of files.slice(0, Math.max(0, room))) {
+      try {
+        const file = await shrinkImage(chosen);
+        setAdded((x) => [...x, { file, preview: URL.createObjectURL(file) }]);
+      } catch {
+        toast.error(`Could not use ${chosen.name}. Try another picture.`);
+      }
+    }
+    setPreparing(false);
   }
 
   function submit() {
@@ -80,7 +92,7 @@ function PostForm({ onOpenChange, post, repostOf, creator, courses }) {
     });
   }
 
-  const label = pending ? "Saving…" : post ? "Save changes" : scheduling && publishAt ? "Schedule post" : "Publish";
+  const label = preparing ? "Adding pictures…" : pending ? "Saving…" : post ? "Save changes" : scheduling && publishAt ? "Schedule post" : "Publish";
   const toolButton = "flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 text-slate-800 transition hover:bg-slate-200 disabled:opacity-50";
   const left = POST_MAX - body.length;
   const pictures = [
@@ -212,7 +224,7 @@ function PostForm({ onOpenChange, post, repostOf, creator, courses }) {
         {!isRepost && (
           <>
             <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" multiple className="sr-only" onChange={pick} />
-            <button type="button" onClick={() => fileRef.current?.click()} disabled={pending || total >= MAX_IMAGES} aria-label="Add pictures" title="Add pictures" className={toolButton}>
+            <button type="button" onClick={() => fileRef.current?.click()} disabled={pending || preparing || total >= MAX_IMAGES} aria-label="Add pictures" title="Add pictures" className={toolButton}>
               <Camera className="h-5 w-5" aria-hidden />
             </button>
           </>
@@ -228,7 +240,7 @@ function PostForm({ onOpenChange, post, repostOf, creator, courses }) {
         <button
           type="button"
           onClick={submit}
-          disabled={pending || (!isRepost && !body.trim()) || (scheduling && canSchedule && !publishAt)}
+          disabled={pending || preparing || (!isRepost && !body.trim()) || (scheduling && canSchedule && !publishAt)}
           className="ml-auto h-11 rounded-xl bg-brand-600 px-7 text-base font-semibold text-white transition hover:bg-brand-700 disabled:bg-slate-200 disabled:text-slate-400"
         >
           {label}
