@@ -1,36 +1,114 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Creator Platform
 
-## Getting Started
+A platform where creators in India sell online courses and get paid in rupees. Buyers pay with UPI,
+cards or net banking, get access at once, and learn on the same site. The platform collects each payment,
+keeps a commission (5% by default) and records the rest as the creator's earnings, paid out on request.
 
-First, run the development server:
+> "Creator Platform" is a working name.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## What is in it
+
+| For | Features |
+|---|---|
+| Creators | Offers (single or bundled courses, free or paid) and coupons; courses with sections, video, YouTube, PDF, image, audio and text lessons, attachments and scheduled unlocking; students, orders, earnings and payouts; certificates; community posts; automatic emails; points, badges and a leaderboard; affiliates |
+| Buyers and students | Guest checkout, My courses, progress tracking, certificates, community, achievements |
+| Affiliates | Referral link, clicks, sales, commission and payment details |
+| Platform admin | Orders and refunds, payout-detail checks, payouts, creators |
+
+## Built with
+
+* [Next.js](https://nextjs.org) 16 (App Router, JavaScript), React 19, Tailwind CSS 4
+* Supabase (Postgres and email-code sign-in) with Prisma
+* Razorpay (payments)
+* Cloudflare R2 (files) and Bunny Stream (uploaded videos)
+* Any SMTP server (sign-in codes and emails)
+* Sentry (optional error reports)
+
+This Next.js version differs from older ones. Before changing code, read the matching guide in
+`node_modules/next/dist/docs/`.
+
+## Run it locally
+
+You need Node.js 20.9 or newer, a Supabase project, Razorpay **test** keys, two R2 buckets and an SMTP
+account. Bunny Stream is only needed for uploading videos.
+
+1. Install the packages:
+
+   ```bash
+   npm install
+   ```
+
+2. Copy `.env.example` to `.env.local` and fill it in. The file explains each setting. Never commit
+   `.env.local`.
+
+3. Create the tables in your database:
+
+   ```bash
+   node --env-file=.env.local node_modules/prisma/build/index.js migrate deploy
+   ```
+
+4. In Supabase, under Authentication, set the email code length to 6 and its expiry to 600 seconds.
+
+5. Add a CORS rule to the private R2 bucket that allows `PUT`, `GET` and `HEAD` with the header
+   `content-type` from `http://localhost:3000`.
+
+6. Start the site and open <http://localhost:3000>:
+
+   ```bash
+   npm run dev
+   ```
+
+To open `/admin`, put your email in `ADMIN_EMAILS` and sign in with it. Use a different email for a
+creator account and for buying: each account has one role.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Starts the site for development |
+| `npm run build`, then `npm start` | Builds and runs the production version |
+| `npm run lint` | Checks the code |
+| `npm test` | Runs the tests on a temporary Postgres, never on your database |
+| `npm run db:migrate` | Creates and applies a migration after a schema change (development database) |
+| `npm run db:generate` | Regenerates the Prisma client (stop `npm run dev` first on Windows) |
+| `npm run db:studio` | Opens a browser view of the database |
+| `npm run automations` | Sends the automatic emails that are due (the site must be running) |
+
+To build while `npm run dev` is running, give the build its own folder:
+`NEXT_DIST_DIR=.next-build npm run build`.
+
+On Windows, run the tests from a path with a capital drive letter (`D:\...`).
+
+## Rules for database changes
+
+Row level security is on for every table, with no policies, so Supabase's public web API cannot read or
+change data. The app connects through Prisma as the tables' owner. A migration that adds a table must
+also include:
+
+```sql
+ALTER TABLE "Name" ENABLE ROW LEVEL SECURITY;
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+A test fails if this is missing.
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+## Project layout
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Folder | Contents |
+|---|---|
+| `src/app` | Pages, server actions and API routes |
+| `src/components` | Interface components, grouped by feature |
+| `src/lib` | Business rules: payments, access, payouts, emails and so on |
+| `prisma` | Database schema and migrations |
+| `tests` | Money and access-rule tests |
+| `docs` | Product specification and operations guide |
 
-## Learn More
+## Deployment
 
-To learn more about Next.js, take a look at the following resources:
+The project is set up for Vercel: `vercel.json` selects the Mumbai region and schedules the two
+background checks (this needs the Pro plan). Apply database migrations to the live database before
+releasing a new version.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Read [docs/OPERATIONS.md](docs/OPERATIONS.md) for the scheduled checks, backups and the checklist to
+complete before going live. The Terms, Privacy and Refund pages are still placeholders.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Product decisions are recorded in [docs/MVP.md](docs/MVP.md).
