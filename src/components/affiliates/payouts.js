@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Copy } from "lucide-react";
+import { Copy, Info, Landmark, Smartphone } from "lucide-react";
 import { recordPayment } from "@/app/dashboard/affiliates/actions";
 import { SalesDialog, countSales } from "@/components/affiliates/sales-dialog";
 import { big, copyText, th } from "@/components/affiliates/shared";
@@ -19,12 +19,30 @@ import { formatInr } from "@/lib/money";
 // One detail to copy into a banking or UPI app.
 function Detail({ label, value }) {
   return (
-    <p className="flex items-center gap-2 text-sm">
-      {label}: <span className="break-all font-semibold">{value}</span>
-      <button type="button" onClick={() => copyText(value, `${label} copied`)} aria-label={`Copy ${label}`} className="text-brand-600">
+    <div className="flex items-center gap-4 px-5 py-1.5">
+      <dt className="w-32 shrink-0 text-muted-foreground sm:w-40">{label}</dt>
+      <dd className="min-w-0 flex-1 break-all text-base font-semibold">{value}</dd>
+      <button
+        type="button"
+        onClick={() => copyText(value, `${label} copied`)}
+        aria-label={`Copy ${label}`}
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-brand-600 outline-none transition hover:bg-brand-50 focus-visible:ring-3 focus-visible:ring-ring/50"
+      >
         <Copy className="h-4 w-4" aria-hidden />
       </button>
-    </p>
+    </div>
+  );
+}
+
+// One way of paying, with its details listed under a small heading.
+function PayMethod({ icon: Icon, title, children }) {
+  return (
+    <section className="overflow-hidden rounded-2xl border border-border">
+      <h3 className="flex items-center gap-2 border-b border-border bg-surface px-5 py-2.5 font-semibold">
+        <Icon className="h-4 w-4 text-brand-600" aria-hidden /> {title}
+      </h3>
+      <dl className="divide-y divide-border">{children}</dl>
+    </section>
   );
 }
 
@@ -55,29 +73,39 @@ function PayForm({ row, onDone }) {
 
   return (
     <form onSubmit={submit} className="space-y-4">
-      <div className="rounded-xl bg-surface p-4">
-        <p className="text-sm text-muted-foreground">Amount to send</p>
-        <p className="text-3xl font-semibold">{formatInr(row.ready)}</p>
-        {row.upiId && (
-          <div className="mt-3">
-            <Detail label="UPI ID" value={row.upiId} />
-          </div>
-        )}
-        {row.bank && (
-          <div className="mt-3 space-y-1 border-t border-border pt-3">
-            <Detail label="Account holder" value={row.bank.name} />
-            <Detail label="Account number" value={row.bank.number} />
-            <Detail label="IFSC" value={row.bank.ifsc} />
-          </div>
-        )}
-        {!row.upiId && !row.bank && <p className="mt-2 text-sm text-amber-700">They have not added payment details. Ask them at {row.email}.</p>}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-brand-50 px-5 py-4">
+        <p className="text-base font-semibold">Amount to send</p>
+        <p className="text-3xl font-bold text-brand-700">{formatInr(row.ready)}</p>
       </div>
-      <p className="text-sm text-muted-foreground">Send the money yourself first, by UPI or bank. This only records that you did.</p>
+
+      {row.upiId && (
+        <PayMethod icon={Smartphone} title="Pay by UPI">
+          <Detail label="UPI ID" value={row.upiId} />
+        </PayMethod>
+      )}
+      {row.bank && (
+        <PayMethod icon={Landmark} title="Pay by bank transfer">
+          <Detail label="Account holder" value={row.bank.name} />
+          <Detail label="Account number" value={row.bank.number} />
+          <Detail label="IFSC" value={row.bank.ifsc} />
+        </PayMethod>
+      )}
+      {!row.upiId && !row.bank && <p className="rounded-2xl bg-amber-50 px-5 py-4 text-amber-800">They have not added payment details. Ask them at {row.email}.</p>}
+
       <div className="space-y-2">
         <Label htmlFor="pay-note">Reference note (optional)</Label>
         <Input id="pay-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={NOTE_MAX} placeholder="Payment reference number" className="h-11" />
       </div>
-      <div className="flex justify-end">
+
+      <p className="flex items-start gap-2 text-muted-foreground">
+        <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+        Send the money yourself first, by UPI or bank. This only records that you did.
+      </p>
+
+      <div className="flex justify-end gap-3">
+        <Button type="button" variant="outline" size="lg" onClick={onDone} className={big}>
+          Cancel
+        </Button>
         <Button type="submit" size="lg" disabled={pending} className={big}>
           {pending ? "Saving…" : "Mark as paid"}
         </Button>
@@ -178,9 +206,12 @@ export function AffiliatePayouts({ rows, holdDays }) {
       <SalesDialog row={rows.find((r) => r.id === viewing)} onClose={() => setViewing(null)} />
 
       <Dialog open={Boolean(current)} onOpenChange={(open) => !open && setPaying(null)}>
-        <DialogContent className="max-w-md gap-4 p-6">
-          <DialogTitle className="text-xl font-semibold">Pay {current?.name}</DialogTitle>
-          <DialogDescription className="sr-only">Record a payment to this affiliate.</DialogDescription>
+        {/* Same look as the sales window: wide, no outline, only a soft shadow. */}
+        <DialogContent className="max-h-[94vh] gap-4 overflow-y-auto p-7 ring-0" style={{ maxWidth: "min(40rem, calc(100% - 2rem))", boxShadow: "0 24px 60px rgba(15, 23, 42, 0.25)" }}>
+          <div className="space-y-2 pr-8">
+            <DialogTitle className="break-words text-xl font-semibold">Pay {current?.name}</DialogTitle>
+            <DialogDescription className="break-all">{current?.email}</DialogDescription>
+          </div>
           {current && <PayForm key={current.id} row={current} onDone={() => setPaying(null)} />}
         </DialogContent>
       </Dialog>
