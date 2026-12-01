@@ -65,7 +65,8 @@ export function CreateCourseButton({ offers, defaultOpen = false, size = "lg" })
 
   return (
     <>
-      <Button size={size} onClick={() => setOpen(true)}>
+      {/* The same size as "Create offer" on the Offers page. */}
+      <Button size={size} className="h-11 px-5 text-base font-semibold" onClick={() => setOpen(true)}>
         <Plus aria-hidden /> Create course
       </Button>
       <Dialog open={open} onOpenChange={(v) => { if (!pending) { setOpen(v); if (!v) setMenuOpen(false); } }}>

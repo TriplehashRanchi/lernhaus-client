@@ -14,25 +14,16 @@ export const metadata = { title: "Courses" };
 
 const statusLabel = { DRAFT: "Draft", PUBLISHED: "Published", ARCHIVED: "Archived" };
 const statusVariant = { DRAFT: "secondary", PUBLISHED: "default", ARCHIVED: "outline" };
-const FILTERS = [
-  { value: "", label: "All" },
-  { value: "DRAFT", label: "Drafts" },
-  { value: "PUBLISHED", label: "Published" },
-  { value: "ARCHIVED", label: "Archived" },
-];
-
 export default async function CoursesPage({ searchParams }) {
   const { creator } = await requireCreator("/dashboard/courses");
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 100) : "";
-  const status = FILTERS.some((f) => f.value && f.value === sp.status) ? sp.status : "";
   const openDialog = sp.new === "1";
 
   const [courses, totalCourses, offers] = await Promise.all([
     db.course.findMany({
       where: {
         creatorId: creator.id,
-        ...(status ? { status } : {}),
         ...(q
           ? {
               OR: [
@@ -57,13 +48,6 @@ export default async function CoursesPage({ searchParams }) {
   ]);
 
   const hasOffers = offers.length > 0;
-  const filterHref = (value) => {
-    const p = new URLSearchParams();
-    if (q) p.set("q", q);
-    if (value) p.set("status", value);
-    return `/dashboard/courses${p.size ? `?${p}` : ""}`;
-  };
-
   return (
     <div className="mx-auto max-w-6xl">
       <div className="flex items-center justify-between gap-4">
@@ -102,35 +86,16 @@ export default async function CoursesPage({ searchParams }) {
               name="q"
               defaultValue={q}
               placeholder="Search by course title or description"
-              aria-label="Filter courses"
+              aria-label="Search courses"
               className="h-11 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-sm outline-none focus:border-ring focus:ring-3 focus:ring-ring/50"
             />
-            {status && <input type="hidden" name="status" value={status} />}
           </form>
-
-          <nav aria-label="Filter by status" className="mt-3 flex flex-wrap gap-2">
-            {FILTERS.map((f) => (
-              <Link
-                key={f.value}
-                href={filterHref(f.value)}
-                aria-current={status === f.value ? "page" : undefined}
-                className={cn(
-                  "rounded-full border px-3.5 py-1.5 text-sm transition",
-                  status === f.value
-                    ? "border-brand-600 bg-brand-50 font-medium text-brand-700"
-                    : "border-border text-muted-foreground hover:bg-muted"
-                )}
-              >
-                {f.label}
-              </Link>
-            ))}
-          </nav>
 
           {courses.length === 0 ? (
             <p className="mt-8 rounded-xl border border-dashed border-border bg-surface px-6 py-10 text-center text-sm text-muted-foreground">
-              No courses match your filters.{" "}
+              No courses match your search.{" "}
               <Link href="/dashboard/courses" className="font-medium text-brand-600 hover:underline">
-                Clear filters
+                Clear search
               </Link>
             </p>
           ) : (

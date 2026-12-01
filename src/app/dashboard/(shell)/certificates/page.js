@@ -5,6 +5,7 @@ import { requireCreator } from "@/lib/auth";
 import { formatDate } from "@/lib/dates";
 import { EmptyState } from "@/components/empty-state";
 import { CertificateActions } from "@/components/certificates/certificate-actions";
+import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 export const metadata = { title: "Certificates" };
@@ -27,8 +28,9 @@ export default async function CertificatesPage() {
   const sentByCourse = new Map(sent.map((s) => [s.courseId, s._count._all]));
 
   const create = (
-    <Link href="/dashboard/certificates/new" className="inline-flex h-11 items-center gap-2 rounded-xl bg-brand-600 px-5 text-base font-semibold text-white hover:bg-brand-700">
-      <Plus className="h-5 w-5" aria-hidden /> Create certificate
+    // The same look and size as "Create offer" on the Offers page.
+    <Link href="/dashboard/certificates/new" className={cn(buttonVariants({ size: "lg" }), "h-11 px-5 text-base font-semibold")}>
+      <Plus aria-hidden /> Create certificate
     </Link>
   );
 

@@ -80,7 +80,8 @@ export function CreateCouponButton({ offers, creator }) {
 
   return (
     <>
-      <Button size="lg" onClick={() => setOpen(true)}>
+      {/* The same size as "Create offer" on the Offers page. */}
+      <Button size="lg" className="h-11 px-5 text-base font-semibold" onClick={() => setOpen(true)}>
         <Plus aria-hidden /> Create coupon
       </Button>
 

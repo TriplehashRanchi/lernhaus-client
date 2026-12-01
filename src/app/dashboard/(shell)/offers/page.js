@@ -85,7 +85,7 @@ export default async function OffersPage({ searchParams }) {
   const filtered = Boolean(q || status || minPrice != null || maxPrice != null);
 
   const createButton = (
-    <Link href="/dashboard/offers/new" className={cn(buttonVariants({ size: "lg" }), "h-11 px-5 text-sm font-semibold")}>
+    <Link href="/dashboard/offers/new" className={cn(buttonVariants({ size: "lg" }), "h-11 px-5 text-base font-semibold")}>
       <Plus aria-hidden /> Create offer
     </Link>
   );
