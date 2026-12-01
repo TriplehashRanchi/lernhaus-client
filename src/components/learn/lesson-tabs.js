@@ -6,14 +6,13 @@ import { cn } from "@/lib/utils";
 
 // The bar under a lesson (title, tabs, the complete button) and what the chosen tab shows below it.
 // `description` and `resources` are made on the server (the text is cleaned and the download links are
-// signed there). Resources is left out when there are none; the page opens on the first tab that has
-// something to show.
+// signed there). All three tabs always show; the page opens on the first one that has something in it.
 export function LessonTabs({ lessonId, title, description, resourceCount, resources, action }) {
   const [tab, setTab] = useState(description ? "description" : resourceCount ? "resources" : "qna");
   const bar = useRef(null);
   const tabs = [
     { id: "description", label: "Description" },
-    ...(resourceCount ? [{ id: "resources", label: `Resources (${resourceCount})` }] : []),
+    { id: "resources", label: resourceCount ? `Resources (${resourceCount})` : "Resources" },
     { id: "qna", label: "QnA" },
   ];
 
@@ -53,7 +52,7 @@ export function LessonTabs({ lessonId, title, description, resourceCount, resour
         {/* Every tab has the same comfortable reading width. */}
         <div className="mx-auto w-full max-w-4xl">
           {tab === "description" && (description ?? <p className="py-6 text-center text-sm text-slate-500">No description for this chapter yet.</p>)}
-          {tab === "resources" && resources}
+          {tab === "resources" && (resources ?? <p className="py-6 text-center text-sm text-slate-500">No resources for this chapter yet.</p>)}
           {tab === "qna" && <LessonQnA lessonId={lessonId} />}
         </div>
       </div>

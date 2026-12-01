@@ -412,9 +412,10 @@ function Preview({ lesson }) {
 function SummaryCard({ lesson, onEdit }) {
   const { primary, meta } = summarize(lesson);
   const isLink = lesson.type === "LINK";
+  // The same side space as the description and resources below, so the three line up.
   return (
-    <div className="px-6 py-6 sm:px-10">
-      <div className="flex items-center gap-4 rounded-xl bg-background px-5 py-4">
+    <div className="px-4 py-5 sm:px-6">
+      <div className="flex items-center gap-4 rounded-xl bg-background px-4 py-4">
         {/* A new file or video starts its preview afresh. */}
         <Preview key={`${lesson.type}-${lesson.fileName}-${lesson.fileSize}-${lesson.videoRef}`} lesson={lesson} />
         <div className="min-w-0 flex-1">
@@ -428,7 +429,8 @@ function SummaryCard({ lesson, onEdit }) {
             </>
           ) : (
             <>
-              <p className="break-words text-base font-medium">{primary}</p>
+              {/* A text chapter shows only the start of its text, on one line. */}
+              <p className={cn("text-base font-medium", lesson.type === "TEXT" ? "truncate" : "break-words")}>{primary}</p>
               {meta && <p className="mt-1.5 text-sm text-muted-foreground">{meta}</p>}
             </>
           )}
@@ -482,7 +484,7 @@ export function LessonBody({ lesson: stored, onClose }) {
   // Right after Save the page data is still refreshing; show a short placeholder, not an empty card.
   if (mode === "view" && !saved) {
     return (
-      <p className="flex items-center gap-2 px-6 py-6 text-sm text-muted-foreground sm:px-10">
+      <p className="flex items-center gap-2 px-4 py-5 text-sm text-muted-foreground sm:px-6">
         <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Saving…
       </p>
     );

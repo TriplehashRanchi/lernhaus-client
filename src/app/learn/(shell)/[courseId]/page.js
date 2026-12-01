@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { requireLearner } from "@/lib/auth";
 import { loadLearning } from "@/lib/learn";
 import { isRichEmpty, sanitizeRichText } from "@/lib/rich-text";
+import { AboutCourse } from "@/components/learn/about-course";
 import { Curriculum } from "@/components/learn/curriculum";
 import { ProgressBar } from "@/components/learn/progress-bar";
 import { CopyLinkButton } from "@/components/certificates/copy-link-button";
@@ -133,12 +134,7 @@ async function Outline({ params }) {
           <Curriculum courseId={course.id} sections={sections} />
         </section>
 
-        {hasAbout && (
-          <aside aria-label="About this course" className="rounded-2xl border border-border bg-background p-5 shadow-sm lg:sticky lg:top-24">
-            <h2 className="text-lg font-semibold">About this course</h2>
-            <div className="rich-text mt-3 break-words text-sm" dangerouslySetInnerHTML={{ __html: sanitizeRichText(course.description) }} />
-          </aside>
-        )}
+        {hasAbout && <AboutCourse html={sanitizeRichText(course.description)} />}
       </div>
     </div>
   );

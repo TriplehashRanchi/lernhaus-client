@@ -180,6 +180,23 @@
   background: conic-gradient(from -45deg at bottom, transparent, #fff 1deg 89deg, transparent 90deg) 50% / 16px 100%;
 }
 
+/* Bullet lists in "About this course" get tick marks. */
+.rich-text.about-course ul {
+  list-style: none;
+  padding-left: 0;
+}
+.rich-text.about-course ul > li {
+  position: relative;
+  padding-left: 1.75rem;
+}
+.rich-text.about-course ul > li::before {
+  content: "✓";
+  position: absolute;
+  left: 0.25rem;
+  font-weight: 700;
+  color: #16a34a;
+}
+
 /* The width of the course-contents panel beside a lesson, and how it slides away (large screens
    only; see src/components/learn/lesson-aside.js). */
 @media (min-width: 1024px) {
@@ -203,10 +220,10 @@
 }
 
 /* Course page: the course content list is kept to a comfortable width, with "About this
-   course" beside it (large screens only). */
+   course" beside it, using the rest of the width (large screens only). */
 @media (min-width: 1024px) {
   .course-content-grid {
-    grid-template-columns: minmax(0, 40rem) 22rem;
+    grid-template-columns: minmax(0, 40rem) minmax(22rem, 1fr);
   }
   .course-content-grid.no-about {
     grid-template-columns: minmax(0, 40rem);
