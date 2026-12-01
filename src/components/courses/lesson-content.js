@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import {
   attachLessonFile,
+  checkLessonVideo,
   createLessonUpload,
   getLessonFileUrl,
   uploadLessonImage,
@@ -30,6 +31,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { useRunner } from "@/components/courses/use-runner";
 import { LessonAttachments } from "@/components/courses/lesson-attachments";
 import { VideoUpload } from "@/components/courses/video-upload";
+import { FileCard, SavingCard, UploadingCard, extension } from "@/components/courses/upload-card";
 import { FILE_KINDS, checkLessonFile, formatBytes, isFileKind } from "@/lib/lesson-files";
 import { videoWatchUrl } from "@/lib/video";
 import { cn } from "@/lib/utils";
@@ -153,18 +155,38 @@ function ContentPicker({ onPick, onClose }) {
   );
 }
 
+// Sends a file to its one-file upload address, telling how far it has got. `fetch` cannot do that.
+function putFile(url, file, onProgress) {
+  const request = new XMLHttpRequest();
+  const done = new Promise((resolve) => {
+    request.upload.onprogress = (e) => e.lengthComputable && onProgress(Math.floor((e.loaded / e.total) * 100));
+    request.onload = () => resolve(request.status >= 200 && request.status < 300);
+    request.onerror = request.onabort = () => resolve(false);
+    request.open("PUT", url);
+    request.setRequestHeader("content-type", file.type);
+    request.send(file);
+  });
+  return { done, abort: () => request.abort() };
+}
+
 // Audio, image or PDF: upload straight to private Storage, then attach to the lesson.
-function FileContent({ lesson, kind }) {
+// `onUploaded` is called once the lesson has the new file.
+function FileContent({ lesson, kind, onSending, onUploaded }) {
   const router = useRouter();
   const rules = FILE_KINDS[kind];
   const current = lesson.hasFile && lesson.type === kind;
   const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState(null); // { name, size, percent } while a file is being sent
   const [error, setError] = useState("");
   const [url, setUrl] = useState(null);
   const inputRef = useRef(null);
+  const job = useRef(null); // the running upload, while it can still be cancelled
+  const isSending = sending !== null;
 
+  // An audio file or PDF needs an address to play or open it; an image is shown by its preview.
+  const needsUrl = current && kind !== "IMAGE";
   useEffect(() => {
-    if (!current) return;
+    if (!needsUrl) return;
     let live = true;
     getLessonFileUrl(lesson.id)
       .then((res) => live && setUrl(res?.ok ? res.url : null))
@@ -172,7 +194,30 @@ function FileContent({ lesson, kind }) {
     return () => {
       live = false;
     };
-  }, [current, lesson.id, lesson.fileName]);
+  }, [needsUrl, lesson.id, lesson.fileName]);
+
+  // Leaving the page would cancel a running upload.
+  useEffect(() => {
+    if (!isSending) return;
+    const warn = (e) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [isSending]);
+
+  function stopSending() {
+    job.current = null;
+    setSending(null);
+    onSending(false);
+  }
+
+  // The lesson keeps its old file until the new one has fully arrived, so cancelling loses nothing.
+  function cancel() {
+    const running = job.current;
+    if (!running) return;
+    running.cancelled = true;
+    running.abort?.();
+    stopSending();
+  }
 
   async function onFile(e) {
     const file = e.target.files?.[0];
@@ -184,21 +229,29 @@ function FileContent({ lesson, kind }) {
       setError(problem);
       return;
     }
-    setBusy(true);
+    const mine = { cancelled: false };
+    job.current = mine;
+    setSending({ name: file.name, size: file.size, percent: 0 });
+    onSending(true);
     try {
       const start = await createLessonUpload(lesson.id, { kind, name: file.name, size: file.size, mime: file.type });
+      if (mine.cancelled) return;
       if (!start?.ok) throw new Error(start?.error ?? "Could not start the upload.");
-      const put = await fetch(start.uploadUrl, { method: "PUT", body: file, headers: { "content-type": file.type } }).catch(() => null);
-      if (!put?.ok) throw new Error("The upload failed. Please try again.");
+      const put = putFile(start.uploadUrl, file, (percent) => !mine.cancelled && setSending((s) => s && { ...s, percent }));
+      mine.abort = put.abort;
+      const arrived = await put.done;
+      if (mine.cancelled) return;
+      if (!arrived) throw new Error("The upload failed. Please try again.");
+      job.current = null; // too late to cancel from here
+      setSending((s) => s && { ...s, percent: 100 });
       const done = await attachLessonFile(lesson.id, { path: start.path, kind });
       if (!done?.ok) throw new Error(done?.error ?? "Could not attach the file.");
       toast.success(`${rules.label} uploaded`);
-      setUrl(null);
-      router.refresh();
+      onUploaded();
     } catch (err) {
+      if (mine.cancelled) return;
+      stopSending();
       setError(err instanceof Error ? err.message : "The upload failed. Please try again.");
-    } finally {
-      setBusy(false);
     }
   }
 
@@ -221,30 +274,33 @@ function FileContent({ lesson, kind }) {
   const inputId = `file-${lesson.id}-${kind}`;
   return (
     <Field label={`${rules.label} file`} htmlFor={inputId} hint={rules.hint} error={error}>
-      <input id={inputId} ref={inputRef} type="file" accept={rules.accept} onChange={onFile} disabled={busy} className="sr-only" />
-      {current ? (
-        <div className="space-y-3 rounded-xl border border-border bg-surface p-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="min-w-0 flex-1 truncate font-medium">{lesson.fileName}</span>
-            <span className="text-xs text-muted-foreground">{formatBytes(lesson.fileSize)}</span>
+      <input id={inputId} ref={inputRef} type="file" accept={rules.accept} onChange={onFile} disabled={busy || isSending} className="sr-only" />
+      {sending ? (
+        <UploadingCard name={sending.name} size={formatBytes(sending.size)} percent={sending.percent} onCancel={sending.percent < 100 ? cancel : undefined} />
+      ) : current ? (
+        // The same card as the chapter's summary, with the small preview on the left.
+        <FileCard
+          preview={<Preview key={`${lesson.fileName}-${lesson.fileSize}`} lesson={lesson} />}
+          title={lesson.fileName}
+          facts={[extension(lesson.fileName), formatBytes(lesson.fileSize)]}
+          note={
+            url && kind === "PDF" ? (
+              <a href={url} target="_blank" rel="noopener noreferrer" className="font-medium text-brand-600 hover:underline">
+                Open PDF in a new tab
+              </a>
+            ) : null
+          }
+        >
+          <div className="flex items-center gap-2">
             <label htmlFor={inputId} className={cn(buttonVariants({ variant: "outline", size: "lg" }), "cursor-pointer", busy && "pointer-events-none opacity-50")}>
-              {busy ? <Loader2 className="animate-spin" aria-hidden /> : <Upload aria-hidden />} Replace
+              <Upload aria-hidden /> Replace
             </label>
             <Button type="button" variant="ghost" size="lg" onClick={remove} disabled={busy}>
               <Trash2 aria-hidden /> Remove
             </Button>
           </div>
-          {url && kind === "IMAGE" && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={url} alt={lesson.fileName ?? "Lesson image"} className="max-h-64 rounded-lg border border-border bg-background object-contain" />
-          )}
           {url && kind === "AUDIO" && <audio controls src={url} className="w-full" />}
-          {url && kind === "PDF" && (
-            <a href={url} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-brand-600 hover:underline">
-              Open PDF in a new tab
-            </a>
-          )}
-        </div>
+        </FileCard>
       ) : (
         <label
           htmlFor={inputId}
@@ -253,8 +309,8 @@ function FileContent({ lesson, kind }) {
             busy && "pointer-events-none opacity-60"
           )}
         >
-          {busy ? <Loader2 className="h-6 w-6 animate-spin text-brand-600" aria-hidden /> : <Upload className="h-6 w-6 text-brand-600" aria-hidden />}
-          <span className="font-medium">{busy ? "Uploading…" : `Choose ${rules.label.toLowerCase()} file`}</span>
+          <Upload className="h-6 w-6 text-brand-600" aria-hidden />
+          <span className="font-medium">{`Choose ${rules.label.toLowerCase()} file`}</span>
         </label>
       )}
     </Field>
@@ -301,14 +357,79 @@ function summarize(lesson) {
   }
 }
 
+// The tile for each kind of content, in the colours of the content choices (a link and text are dark).
+const TILES = {
+  VIDEO: { color: "#e05a7a", icon: <Play className="h-7 w-7 fill-white" /> },
+  AUDIO: { color: "#ff9100", icon: <Headphones className="h-7 w-7" /> },
+  IMAGE: { color: "#1782a8", icon: <ImageIcon className="h-7 w-7" /> },
+  PDF: { color: "#e8272d", icon: <span className="text-base font-extrabold">PDF</span> },
+  LINK: { color: "#0f172a", icon: <Link2 className="h-7 w-7" /> },
+  TEXT: { color: "#0f172a", icon: <PenLine className="h-7 w-7" /> },
+};
+
+// The small preview on the left of a chapter's content: the picture itself for an image, the video's
+// own picture for a YouTube video, and a coloured tile for everything else (also while the picture
+// loads, or when it cannot be shown).
+function Preview({ lesson }) {
+  const [fileUrl, setFileUrl] = useState(null);
+  const [broken, setBroken] = useState(false);
+  const isImage = lesson.type === "IMAGE";
+  const isYouTube = lesson.type === "VIDEO" && lesson.videoProvider === "YOUTUBE";
+  const picture = isImage ? fileUrl : isYouTube ? `https://i.ytimg.com/vi/${encodeURIComponent(lesson.videoRef)}/mqdefault.jpg` : null;
+  const tile = TILES[lesson.type] ?? TILES.TEXT;
+
+  useEffect(() => {
+    if (!isImage) return;
+    let live = true;
+    getLessonFileUrl(lesson.id)
+      .then((res) => live && setFileUrl(res?.ok ? res.url : null))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [isImage, lesson.id]);
+
+  return (
+    <span aria-hidden className="relative flex h-16 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg text-white sm:w-24" style={{ background: tile.color }}>
+      {tile.icon}
+      {picture && !broken && (
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={picture} alt="" onError={() => setBroken(true)} className="absolute inset-0 h-full w-full object-cover" />
+          {isYouTube && (
+            <span className="absolute flex h-8 w-8 items-center justify-center rounded-full bg-black/60">
+              <Play className="ml-0.5 h-4 w-4 fill-white" />
+            </span>
+          )}
+        </>
+      )}
+    </span>
+  );
+}
+
 function SummaryCard({ lesson, onEdit }) {
   const { primary, meta } = summarize(lesson);
+  const isLink = lesson.type === "LINK";
   return (
     <div className="px-6 py-6 sm:px-10">
-      <div className="flex items-center gap-4 rounded-xl bg-background px-5 py-4 shadow-sm">
+      <div className="flex items-center gap-4 rounded-xl bg-background px-5 py-4">
+        {/* A new file or video starts its preview afresh. */}
+        <Preview key={`${lesson.type}-${lesson.fileName}-${lesson.fileSize}-${lesson.videoRef}`} lesson={lesson} />
         <div className="min-w-0 flex-1">
-          <p className="break-words text-base font-medium">{primary}</p>
-          {meta && <p className="mt-1.5 text-sm text-muted-foreground">{meta}</p>}
+          {isLink ? (
+            <>
+              <p className="text-lg font-semibold">Link</p>
+              {/* The address was checked to be a web address (http or https) when it was saved. */}
+              <a href={lesson.linkUrl} target="_blank" rel="noopener noreferrer" className="mt-0.5 inline-block max-w-full break-all text-base text-blue-600 hover:underline">
+                {lesson.linkUrl}
+              </a>
+            </>
+          ) : (
+            <>
+              <p className="break-words text-base font-medium">{primary}</p>
+              {meta && <p className="mt-1.5 text-sm text-muted-foreground">{meta}</p>}
+            </>
+          )}
         </div>
         <button
           type="button"
@@ -328,16 +449,33 @@ function SummaryCard({ lesson, onEdit }) {
 //   pick  - choose the main type of content
 //   edit  - fill in that type (video link, link, text, or a file upload)
 //   view  - a summary card with a pencil, once the chapter has content
-export function LessonBody({ lesson, onClose }) {
+export function LessonBody({ lesson: stored, onClose }) {
+  const router = useRouter();
   const { run, pending } = useRunner();
+  const [sentVideo, setSentVideo] = useState(null); // the id of a video that has just finished uploading
+  // Until the page data catches up, a video that was just sent still says "uploading".
+  const lesson = stored.videoStatus === "UPLOADING" && stored.videoRef === sentVideo ? { ...stored, videoStatus: "PROCESSING" } : stored;
   const [mode, setMode] = useState(hasContent(lesson) ? "view" : "pick");
   const [type, setType] = useState(lesson.type);
-  const [videoUrl, setVideoUrl] = useState(videoWatchUrl(lesson.videoProvider, lesson.videoRef) ?? "");
+  const [askVideo, setAskVideo] = useState(false); // open the upload window as soon as "Add Video" is chosen
+  const [sending, setSending] = useState(false); // a video or file is being uploaded, or a link saved
+  const [, startRefresh] = useTransition();
   const [linkUrl, setLinkUrl] = useState(lesson.linkUrl ?? "");
   const [contentHtml, setContentHtml] = useState(lesson.contentHtml ?? "");
   const [errors, setErrors] = useState({});
   const id = lesson.id;
   const saved = hasContent(lesson);
+  const processing = lesson.videoProvider === "BUNNY_STREAM" && lesson.videoStatus === "PROCESSING" && !sending;
+
+  // While Bunny is processing, ask every few seconds until it is ready.
+  useEffect(() => {
+    if (!processing) return;
+    const timer = setInterval(async () => {
+      const res = await checkLessonVideo(id).catch(() => null);
+      if (res?.ok && res.status !== "PROCESSING") router.refresh();
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [processing, id, router]);
 
   // Right after Save the page data is still refreshing; show a short placeholder, not an empty card.
   if (mode === "view" && !saved) {
@@ -354,7 +492,7 @@ export function LessonBody({ lesson, onClose }) {
           lesson={lesson}
           onEdit={() => {
             setType(lesson.type);
-            setVideoUrl(videoWatchUrl(lesson.videoProvider, lesson.videoRef) ?? "");
+            setAskVideo(false);
             setLinkUrl(lesson.linkUrl ?? "");
             setContentHtml(lesson.contentHtml ?? "");
             setErrors({});
@@ -370,6 +508,7 @@ export function LessonBody({ lesson, onClose }) {
       <ContentPicker
         onPick={(kind) => {
           setType(kind);
+          setAskVideo(kind === "VIDEO");
           setMode("edit");
         }}
         onClose={saved ? () => setMode("view") : onClose}
@@ -377,11 +516,30 @@ export function LessonBody({ lesson, onClose }) {
     );
   }
 
+  // A link shows the turning circle until the page has it, so an older link never flashes up.
+  async function saveLink() {
+    setErrors({});
+    setSending(true);
+    const res = await saveLesson(id, { title: lesson.title, type: "LINK", linkUrl }).catch(() => null);
+    if (!res?.ok) {
+      setSending(false);
+      setErrors(res?.fieldErrors ?? {});
+      toast.error(res ? (res.error ?? "Something went wrong.") : "Network problem. Please try again.");
+      return;
+    }
+    toast.success("Content saved");
+    startRefresh(() => {
+      setSending(false);
+      setMode("view");
+      router.refresh();
+    });
+  }
+
   function save() {
     setErrors({});
     run(
       async () => {
-        const res = await saveLesson(id, { title: lesson.title, type, videoUrl, linkUrl, contentHtml });
+        const res = await saveLesson(id, { title: lesson.title, type, linkUrl, contentHtml });
         if (res?.fieldErrors) setErrors(res.fieldErrors);
         return res;
       },
@@ -398,9 +556,11 @@ export function LessonBody({ lesson, onClose }) {
   }
 
   const label = { VIDEO: "Video", TEXT: "Text", LINK: "Link", AUDIO: "Audio", IMAGE: "Image", PDF: "PDF" }[type];
-  // Uploaded files are attached the moment they finish uploading, so a file type has nothing to Save.
+  // Uploaded files and videos are saved the moment they finish uploading, so they have nothing to Save.
   const isFile = isFileKind(type);
   const fileReady = isFile && lesson.hasFile && lesson.type === type;
+  const isVideo = type === "VIDEO";
+  const videoReady = isVideo && lesson.type === "VIDEO" && Boolean(lesson.videoRef);
 
   return (
     <div className="space-y-5 px-4 py-5 sm:px-6">
@@ -408,30 +568,26 @@ export function LessonBody({ lesson, onClose }) {
         <p className="text-sm text-muted-foreground">
           Main content: <span className="font-semibold text-foreground">{label}</span>
         </p>
-        <button type="button" onClick={() => setMode("pick")} className="text-sm font-medium text-sky-600 hover:text-sky-700">
+        {/* Leaving during an upload would hide its progress. */}
+        <button type="button" onClick={() => setMode("pick")} disabled={sending} className="text-sm font-medium text-sky-600 hover:text-sky-700 disabled:opacity-50">
           Change content type
         </button>
       </div>
 
-      {type === "VIDEO" && <VideoUpload lesson={lesson} />}
-      {type === "VIDEO" && lesson.videoProvider !== "BUNNY_STREAM" && (
-        <Field
-          label="Or paste a video link"
-          htmlFor={`v-${id}`}
-          hint="A YouTube or Vimeo link."
-          error={errors.videoUrl}
-        >
-          <input
-            id={`v-${id}`}
-            value={videoUrl}
-            onChange={(e) => setVideoUrl(e.target.value)}
-            placeholder="https://www.youtube.com/watch?v=…"
-            aria-invalid={Boolean(errors.videoUrl)}
-            className={cn(inputClass, "bg-background")}
-          />
-        </Field>
+      {isVideo && (
+        <VideoUpload
+          lesson={lesson}
+          openAtStart={askVideo}
+          onDismiss={() => setMode(saved ? "view" : "pick")}
+          onSaved={(videoId) => {
+            if (videoId) setSentVideo(videoId);
+            setMode("view");
+          }}
+          onSending={setSending}
+        />
       )}
-      {type === "LINK" && (
+      {type === "LINK" && sending && <SavingCard title={linkUrl.trim()} kind="Link" />}
+      {type === "LINK" && !sending && (
         <Field label="Link address" htmlFor={`l-${id}`} error={errors.linkUrl}>
           <input
             id={`l-${id}`}
@@ -443,7 +599,21 @@ export function LessonBody({ lesson, onClose }) {
           />
         </Field>
       )}
-      {isFile && <FileContent lesson={lesson} kind={type} />}
+      {isFile && (
+        <FileContent
+          lesson={lesson}
+          kind={type}
+          onSending={setSending}
+          // The screen changes once the page has the new file, so the old one never flashes up.
+          onUploaded={() =>
+            startRefresh(() => {
+              setSending(false);
+              setMode("view");
+              router.refresh();
+            })
+          }
+        />
+      )}
       {type === "TEXT" && (
         <Field label="Lesson text" htmlFor={`m-${id}`} error={errors.contentHtml}>
           <RichTextEditor
@@ -462,13 +632,17 @@ export function LessonBody({ lesson, onClose }) {
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        {isFile ? (
-          <Button size="lg" onClick={() => setMode(fileReady ? "view" : "pick")}>
-            Done
-          </Button>
-        ) : (
+        {isVideo || isFile ? (
+          // Only when looking again at saved content: a new upload closes this screen by itself.
+          (videoReady || fileReady) &&
+          !sending && (
+            <Button variant="ghost" size="lg" onClick={() => setMode("view")}>
+              Cancel
+            </Button>
+          )
+        ) : type === "LINK" && sending ? null : (
           <>
-            <Button size="lg" onClick={save} disabled={pending}>
+            <Button size="lg" onClick={type === "LINK" ? saveLink : save} disabled={pending || (type === "LINK" && !linkUrl.trim())}>
               {pending ? "Saving…" : "Save"}
             </Button>
             <Button variant="ghost" size="lg" onClick={() => setMode(saved ? "view" : "pick")} disabled={pending}>

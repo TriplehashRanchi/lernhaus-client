@@ -87,7 +87,7 @@ export function LessonAttachments({ lesson }) {
       {list.length > 0 && (
         <ul className="grid gap-3 sm:grid-cols-2">
           {list.map((a) => (
-            <li key={a.id} className="flex min-w-0 items-center gap-4 rounded-xl bg-background px-4 py-3 shadow-sm">
+            <li key={a.id} className="flex min-w-0 items-center gap-4 rounded-xl bg-background px-4 py-3">
               <FileGlyph />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-base font-semibold">{a.name}</p>
