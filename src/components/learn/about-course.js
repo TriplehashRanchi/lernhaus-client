@@ -18,11 +18,13 @@ export function AboutCourse({ html }) {
   const clipped = !open && long !== false;
 
   useEffect(() => {
-    const measure = () => setLong(text.current.offsetHeight > SHORT + SPARE);
+    const body = text.current;
+    // The element itself is kept: the watcher can still report it once the page has let go of it.
+    const measure = () => body.isConnected && setLong(body.offsetHeight > SHORT + SPARE);
     measure();
     // Pictures and a changed window width change the height.
     const watcher = new ResizeObserver(measure);
-    watcher.observe(text.current);
+    watcher.observe(body);
     return () => watcher.disconnect();
   }, [html]);
 
