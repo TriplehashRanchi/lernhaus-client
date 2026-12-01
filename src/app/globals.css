@@ -9,12 +9,12 @@
  * The shadcn/ui tokens below are mapped onto these.
  */
 :root {
-  --brand-50: #eef2ff;
-  --brand-100: #e0e7ff;
-  --brand-500: #6366f1;
-  --brand-600: #4f46e5;
-  --brand-700: #4338ca;
-  --brand-900: #312e81;
+  --brand-50: #efefff;
+  --brand-100: #e0e0ff;
+  --brand-500: #5c5cff;
+  --brand-600: #3737ff;
+  --brand-700: #2a2ad9;
+  --brand-900: #191980;
   --highlight: #f59e0b;
 
   --background: #ffffff;

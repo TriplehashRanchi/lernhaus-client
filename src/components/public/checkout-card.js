@@ -126,7 +126,7 @@ export function CheckoutCard({ offerId, title, type, priceInr, compareAtPriceInr
       description: payment.description,
       order_id: payment.orderId,
       prefill: payment.prefill,
-      theme: { color: "#4f46e5" },
+      theme: { color: "#3737ff" },
       handler: (r) =>
         confirm(
           { razorpayOrderId: r.razorpay_order_id, razorpayPaymentId: r.razorpay_payment_id, razorpaySignature: r.razorpay_signature },

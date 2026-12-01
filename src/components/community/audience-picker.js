@@ -79,7 +79,7 @@ export function AudiencePicker({ courses, value, onSave, onBack, onClose }) {
             ) : (
               <>
                 <label className="flex cursor-pointer items-center gap-2 text-[15px]">
-                  <input type="checkbox" checked={everyShownTicked} onChange={toggleShown} className="h-4 w-4 accent-[var(--color-brand-600,#4f46e5)]" /> Select all
+                  <input type="checkbox" checked={everyShownTicked} onChange={toggleShown} className="h-4 w-4 accent-[var(--color-brand-600,#3737ff)]" /> Select all
                 </label>
                 <ul className="space-y-2">
                   {shown.map((c) => (
@@ -91,7 +91,7 @@ export function AudiencePicker({ courses, value, onSave, onBack, onClose }) {
                             {c.status === "PUBLISHED" ? "Published" : "Draft"}
                           </span>
                         </span>
-                        <input type="checkbox" checked={ids.has(c.id)} onChange={() => toggle(c.id)} aria-label={`Show to students of ${c.title}`} className="h-4 w-4 shrink-0 accent-[var(--color-brand-600,#4f46e5)]" />
+                        <input type="checkbox" checked={ids.has(c.id)} onChange={() => toggle(c.id)} aria-label={`Show to students of ${c.title}`} className="h-4 w-4 shrink-0 accent-[var(--color-brand-600,#3737ff)]" />
                       </label>
                     </li>
                   ))}

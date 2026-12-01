@@ -21,7 +21,7 @@ export default function GlobalError({ error, unstable_retry, reset }) {
           <button
             type="button"
             onClick={() => retry?.()}
-            style={{ background: "#4f46e5", color: "#fff", border: 0, borderRadius: 6, padding: "10px 20px", fontSize: 14, fontWeight: 600, cursor: "pointer" }}
+            style={{ background: "#3737ff", color: "#fff", border: 0, borderRadius: 6, padding: "10px 20px", fontSize: 14, fontWeight: 600, cursor: "pointer" }}
           >
             Try again
           </button>
