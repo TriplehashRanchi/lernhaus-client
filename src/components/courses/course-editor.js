@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore, useTransition } from "react";
+import { useRef, useState, useSyncExternalStore, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -23,6 +23,7 @@ const statusLabel = { DRAFT: "Draft", PUBLISHED: "Published", ARCHIVED: "Archive
 
 export function CourseEditor({ course, modules, offers }) {
   const router = useRouter();
+  const content = useRef(null); // the right side, the only part that scrolls
   const [tab, setTab] = useState("curriculum");
   const [pending, startTransition] = useTransition();
   const [blocked, setBlocked] = useState({ items: [], sig: "" });
@@ -56,8 +57,9 @@ export function CourseEditor({ course, modules, offers }) {
   const busy = pending || !hydrated;
 
   return (
-    <div className="flex min-h-screen flex-col bg-surface">
-      <header className="sticky top-0 z-40 flex h-16 shrink-0 items-center gap-3 border-b border-border bg-background px-4 sm:px-6">
+    // The page is exactly one screen tall: the header and the section list stay, the content scrolls.
+    <div className="flex h-dvh flex-col overflow-hidden bg-surface">
+      <header className="z-40 flex h-16 shrink-0 items-center gap-3 border-b border-border bg-background px-4 sm:px-6">
         <Link
           href="/dashboard/courses"
           aria-label="Back to courses"
@@ -89,11 +91,11 @@ export function CourseEditor({ course, modules, offers }) {
         )}
       </header>
 
-      <div className="flex flex-1 flex-col md:flex-row">
+      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         <nav
           aria-label="Course sections"
           role="tablist"
-          className="flex gap-1 overflow-x-auto border-b border-border bg-background p-2 md:w-64 md:shrink-0 md:flex-col md:border-b-0 md:border-r md:p-4"
+          className="flex shrink-0 gap-1 overflow-x-auto border-b border-border bg-background p-2 md:w-64 md:flex-col md:overflow-y-auto md:border-b-0 md:border-r md:p-4"
         >
           {TABS.map(({ id, label, icon: Icon }) => (
             <button
@@ -101,7 +103,10 @@ export function CourseEditor({ course, modules, offers }) {
               type="button"
               role="tab"
               aria-selected={tab === id}
-              onClick={() => setTab(id)}
+              onClick={() => {
+                setTab(id);
+                content.current?.scrollTo(0, 0);
+              }}
               className={cn(
                 "flex shrink-0 items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold transition",
                 tab === id ? "bg-brand-50 text-brand-700" : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -120,7 +125,8 @@ export function CourseEditor({ course, modules, offers }) {
           ))}
         </nav>
 
-        <main className="min-w-0 flex-1 px-4 py-6 sm:px-8">
+        {/* `relative` keeps hidden file inputs inside this box; without it they stretch the whole page. */}
+        <main ref={content} className="relative min-h-0 min-w-0 flex-1 overflow-y-auto px-4 py-6 sm:px-8">
           <div className="mx-auto w-full">
             {blockers.length > 0 && (
               <div role="alert" className="mb-6 rounded-xl border border-highlight/40 bg-highlight/10 p-4 text-sm">
