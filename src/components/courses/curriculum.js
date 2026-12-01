@@ -1,49 +1,48 @@
 "use client";
 
 import { useState } from "react";
+import { DndContext, DragOverlay } from "@dnd-kit/core";
+import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import { GripVertical, Pencil, Plus, Trash2 } from "lucide-react";
 import {
   addLesson,
   addSection,
   deleteLesson,
   deleteSection,
-  moveLesson,
-  moveSection,
   renameLesson,
   renameSection,
 } from "@/app/dashboard/courses/actions";
 import { inputClass } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { LessonBody, TypeBadge, hasContent } from "@/components/courses/lesson-content";
+import { useCurriculumDrag } from "@/components/courses/use-curriculum-drag";
 import { useRunner } from "@/components/courses/use-runner";
 import { cn } from "@/lib/utils";
 
 // Right-pointing "arrow" shape used for section labels and the Add new section button.
 const ARROW = "[clip-path:polygon(0_0,calc(100%-16px)_0,100%_50%,calc(100%-16px)_100%,0_100%)]";
 
-function MoreMenu({ label, disabled, children }) {
+// The grip that a section or chapter is dragged by. The last three values come from useSortable.
+function DragHandle({ label, disabled, setNode, attributes, listeners }) {
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        aria-label={label}
-        disabled={disabled}
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-700 outline-none transition hover:bg-black/5 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
-      >
-        <GripVertical className="h-5 w-5" aria-hidden />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-44">
-        {children}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <button
+      type="button"
+      ref={setNode}
+      {...attributes}
+      {...listeners}
+      aria-label={label}
+      title={disabled ? "Close the chapter to move it" : "Drag to move"}
+      disabled={disabled}
+      className="flex h-9 w-9 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-slate-700 outline-none transition hover:bg-black/5 focus-visible:ring-3 focus-visible:ring-ring/50 active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-40"
+    >
+      <GripVertical className="h-5 w-5" aria-hidden />
+    </button>
   );
 }
+
+// Other items slide aside to make room; the dragged one leaves a faded gap where it will land.
+const sliding = (transform, transition) => ({ transform: CSS.Translate.toString(transform), transition });
 
 function RoundIconButton({ label, onClick, disabled, children }) {
   return (
@@ -115,8 +114,10 @@ function ChapterForm({ number, colon, initialTitle = "", placeholder, onSubmit, 
   );
 }
 
-function ChapterRow({ lesson, number, index, total, open, onToggle, onClose, run, pending }) {
+function ChapterRow({ lesson, number, open, onToggle, onClose, run, pending }) {
   const [editing, setEditing] = useState(false);
+  // An open chapter stays put, so closing it by dragging cannot interrupt an upload.
+  const { setNodeRef, setActivatorNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({ id: lesson.id, data: { type: "chapter" }, disabled: { draggable: open || editing } });
   const withContent = hasContent(lesson);
 
   function remove() {
@@ -127,7 +128,7 @@ function ChapterRow({ lesson, number, index, total, open, onToggle, onClose, run
 
   if (editing) {
     return (
-      <li className="rounded-xl bg-slate-100">
+      <li ref={setNodeRef} style={sliding(transform, transition)} className="rounded-xl bg-slate-100">
         <ChapterForm
           number={number}
           colon
@@ -146,7 +147,7 @@ function ChapterRow({ lesson, number, index, total, open, onToggle, onClose, run
   }
 
   return (
-    <li className="group overflow-hidden rounded-xl bg-slate-100">
+    <li ref={setNodeRef} style={sliding(transform, transition)} className={cn("group overflow-hidden rounded-xl bg-slate-100", isDragging && "opacity-40")}>
       <div className="flex items-center gap-3 px-4 py-3">
         <span
           aria-hidden
@@ -193,18 +194,7 @@ function ChapterRow({ lesson, number, index, total, open, onToggle, onClose, run
             <Plus aria-hidden /> Content
           </Button>
         )}
-        <MoreMenu label={`Chapter options for ${lesson.title}`} disabled={pending}>
-          <DropdownMenuItem disabled={index === 0} onClick={() => run(() => moveLesson(lesson.id, -1))}>
-            Move up
-          </DropdownMenuItem>
-          <DropdownMenuItem disabled={index === total - 1} onClick={() => run(() => moveLesson(lesson.id, 1))}>
-            Move down
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive" onClick={remove}>
-            <Trash2 aria-hidden /> Delete chapter
-          </DropdownMenuItem>
-        </MoreMenu>
+        <DragHandle label={`Move chapter ${lesson.title}`} disabled={open || pending} setNode={setActivatorNodeRef} attributes={attributes} listeners={listeners} />
       </div>
       {open && (
         <div className="border-t border-slate-200">
@@ -215,10 +205,11 @@ function ChapterRow({ lesson, number, index, total, open, onToggle, onClose, run
   );
 }
 
-function Section({ module, index, total, expandedId, setExpandedId }) {
+function Section({ module, compact, expandedId, setExpandedId }) {
   const { run, pending } = useRunner();
   const [renaming, setRenaming] = useState(false);
   const [adding, setAdding] = useState(false);
+  const { setNodeRef, setActivatorNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({ id: module.id, data: { type: "section" }, disabled: { draggable: renaming } });
 
   function removeSection() {
     const n = module.lessons.length;
@@ -229,7 +220,12 @@ function Section({ module, index, total, expandedId, setExpandedId }) {
   }
 
   return (
-    <section aria-label={module.title} className="rounded-2xl border border-border bg-background pb-5">
+    <section
+      ref={setNodeRef}
+      style={sliding(transform, transition)}
+      aria-label={module.title}
+      className={cn("rounded-2xl border border-border bg-background pb-5", isDragging && "opacity-40")}
+    >
       {renaming ? (
         <SectionForm
           label="Edit section"
@@ -262,59 +258,48 @@ function Section({ module, index, total, expandedId, setExpandedId }) {
                 <Trash2 className="h-3.5 w-3.5" aria-hidden />
               </RoundIconButton>
             </div>
-            <MoreMenu label={`Section options for ${module.title}`} disabled={pending}>
-              <DropdownMenuItem onClick={() => setRenaming(true)}>Rename section</DropdownMenuItem>
-              <DropdownMenuItem disabled={index === 0} onClick={() => run(() => moveSection(module.id, -1))}>
-                Move section up
-              </DropdownMenuItem>
-              <DropdownMenuItem disabled={index === total - 1} onClick={() => run(() => moveSection(module.id, 1))}>
-                Move section down
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive" onClick={removeSection}>
-                <Trash2 aria-hidden /> Delete section
-              </DropdownMenuItem>
-            </MoreMenu>
+            <DragHandle label={`Move section ${module.title}`} disabled={pending} setNode={setActivatorNodeRef} attributes={attributes} listeners={listeners} />
           </div>
         </div>
       )}
 
-      <div className="mt-4 space-y-3 px-5 sm:pl-12 sm:pr-5">
-        <ol className="space-y-3">
-          {module.lessons.map((lesson, li) => (
-            <ChapterRow
-              key={lesson.id}
-              lesson={lesson}
-              number={li + 1}
-              index={li}
-              total={module.lessons.length}
-              open={expandedId === lesson.id}
-              onToggle={() => setExpandedId(expandedId === lesson.id ? null : lesson.id)}
-              onClose={() => setExpandedId(null)}
-              run={run}
-              pending={pending}
-            />
-          ))}
-          {adding && (
-            <li className="rounded-xl bg-slate-100">
-              <ChapterForm
-                number={module.lessons.length + 1}
-                placeholder="Add a title…"
+      {/* Hidden, not removed, while sections are dragged: an open chapter keeps what it is doing. */}
+      <div className={cn("mt-4 space-y-3 px-5 sm:pl-12 sm:pr-5", compact && "hidden")}>
+        <SortableContext items={module.lessons.map((l) => l.id)} strategy={verticalListSortingStrategy}>
+          <ol className="space-y-3">
+            {module.lessons.map((lesson, li) => (
+              <ChapterRow
+                key={lesson.id}
+                lesson={lesson}
+                number={li + 1}
+                open={expandedId === lesson.id}
+                onToggle={() => setExpandedId(expandedId === lesson.id ? null : lesson.id)}
+                onClose={() => setExpandedId(null)}
+                run={run}
                 pending={pending}
-                onCancel={() => setAdding(false)}
-                onSubmit={(title) =>
-                  run(() => addLesson(module.id, title), {
-                    success: "Lesson added",
-                    onDone: (res) => {
-                      setAdding(false);
-                      setExpandedId(res.id);
-                    },
-                  })
-                }
               />
-            </li>
-          )}
-        </ol>
+            ))}
+            {adding && (
+              <li className="rounded-xl bg-slate-100">
+                <ChapterForm
+                  number={module.lessons.length + 1}
+                  placeholder="Add a title…"
+                  pending={pending}
+                  onCancel={() => setAdding(false)}
+                  onSubmit={(title) =>
+                    run(() => addLesson(module.id, title), {
+                      success: "Lesson added",
+                      onDone: (res) => {
+                        setAdding(false);
+                        setExpandedId(res.id);
+                      },
+                    })
+                  }
+                />
+              </li>
+            )}
+          </ol>
+        </SortableContext>
 
         <div className="pt-1">
           {!adding && (
@@ -329,6 +314,36 @@ function Section({ module, index, total, expandedId, setExpandedId }) {
         </div>
       </div>
     </section>
+  );
+}
+
+// What follows the pointer while dragging.
+function DragPreview({ sections, active }) {
+  const section = sections.find((s) => s.id === active.id);
+  if (section) {
+    return (
+      <div className="flex cursor-grabbing items-center justify-between gap-3 rounded-2xl border border-border bg-background py-4 pr-4 shadow-lg">
+        <p className={cn("-ml-px min-w-0 max-w-[75%] truncate bg-slate-900 py-2.5 pl-4 pr-9 text-sm font-semibold text-white", ARROW)}>{section.title}</p>
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center">
+          <GripVertical className="h-5 w-5" aria-hidden />
+        </span>
+      </div>
+    );
+  }
+  const owner = sections.find((s) => s.lessons.some((l) => l.id === active.id));
+  if (!owner) return null;
+  const index = owner.lessons.findIndex((l) => l.id === active.id);
+  const lesson = owner.lessons[index];
+  return (
+    <div className="flex cursor-grabbing items-center gap-3 rounded-xl bg-slate-100 px-4 py-3 shadow-lg ring-1 ring-slate-300">
+      <span aria-hidden className="inline-block h-0 w-0 shrink-0 border-y-[5px] border-l-[8px] border-y-transparent border-l-slate-800" />
+      <span className="shrink-0 font-semibold">Chapter {index + 1}:</span>
+      <TypeBadge lesson={lesson} />
+      <span className="min-w-0 flex-1 truncate">{lesson.title}</span>
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center">
+        <GripVertical className="h-5 w-5" aria-hidden />
+      </span>
+    </div>
   );
 }
 
@@ -394,6 +409,7 @@ export function Curriculum({ courseId, modules }) {
   const { run, pending } = useRunner();
   const [expandedId, setExpandedId] = useState(null);
   const [adding, setAdding] = useState(false);
+  const { sections, active, context } = useCurriculumDrag(courseId, modules);
 
   return (
     <div className="overflow-hidden rounded-2xl border border-border bg-background">
@@ -408,16 +424,16 @@ export function Curriculum({ courseId, modules }) {
           </p>
         )}
 
-        {modules.map((m, i) => (
-          <Section
-            key={m.id}
-            module={m}
-            index={i}
-            total={modules.length}
-            expandedId={expandedId}
-            setExpandedId={setExpandedId}
-          />
-        ))}
+        <DndContext {...context}>
+          <SortableContext items={sections.map((s) => s.id)} strategy={verticalListSortingStrategy}>
+            <div className="space-y-5 empty:hidden">
+              {sections.map((m) => (
+                <Section key={m.id} module={m} compact={active?.type === "section"} expandedId={expandedId} setExpandedId={setExpandedId} />
+              ))}
+            </div>
+          </SortableContext>
+          <DragOverlay>{active ? <DragPreview sections={sections} active={active} /> : null}</DragOverlay>
+        </DndContext>
 
         {adding ? (
           <SectionForm

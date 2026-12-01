@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireCreator } from "@/lib/auth";
+import { saveCourseOrder } from "@/lib/curriculum-order";
 import { slugify } from "@/lib/slug";
 import { readImage, uploadPublicImage } from "@/lib/storage";
 import { isRichEmpty, sanitizeRichText } from "@/lib/rich-text";
@@ -263,16 +264,6 @@ export async function deleteCourse(id) {
 
 // ------------------------------------------------------------- curriculum
 
-async function swapInOrder(items, id, delta, update) {
-  const index = items.findIndex((i) => i.id === id);
-  const target = index + delta;
-  if (index < 0 || target < 0 || target >= items.length) return false;
-  const next = [...items];
-  [next[index], next[target]] = [next[target], next[index]];
-  await db.$transaction(next.map((item, position) => update(item.id, position)));
-  return true;
-}
-
 export async function addSection(courseId, title) {
   const { creator } = await requireCreator(PATH);
   const course = await ownCourse(creator.id, courseId, { select: { id: true } });
@@ -311,19 +302,10 @@ export async function deleteSection(moduleId) {
   return { ok: true };
 }
 
-export async function moveSection(moduleId, delta) {
+// The new order after sections or chapters were dragged (see lib/curriculum-order.js).
+export async function saveCurriculumOrder(courseId, layout) {
   const { creator } = await requireCreator(PATH);
-  const mod = await ownModule(creator.id, moduleId);
-  if (!mod) return { error: "This section no longer exists." };
-  const siblings = await db.module.findMany({
-    where: { courseId: mod.courseId },
-    orderBy: { position: "asc" },
-    select: { id: true },
-  });
-  await swapInOrder(siblings, moduleId, delta < 0 ? -1 : 1, (id, position) =>
-    db.module.update({ where: { id }, data: { position } })
-  );
-  return { ok: true };
+  return saveCourseOrder({ creatorId: creator.id, courseId, layout });
 }
 
 export async function addLesson(moduleId, title, isFreePreview = false) {
@@ -477,21 +459,6 @@ export async function deleteLesson(lessonId) {
   await db.lesson.delete({ where: { id: lessonId } });
   await removeStoredFiles([lesson.filePath, ...attached]);
   if (lesson.videoProvider === "BUNNY_STREAM") await deleteVideo(lesson.videoRef);
-  return { ok: true };
-}
-
-export async function moveLesson(lessonId, delta) {
-  const { creator } = await requireCreator(PATH);
-  const lesson = await ownLesson(creator.id, lessonId);
-  if (!lesson) return { error: "This lesson no longer exists." };
-  const siblings = await db.lesson.findMany({
-    where: { moduleId: lesson.moduleId },
-    orderBy: { position: "asc" },
-    select: { id: true },
-  });
-  await swapInOrder(siblings, lessonId, delta < 0 ? -1 : 1, (id, position) =>
-    db.lesson.update({ where: { id }, data: { position } })
-  );
   return { ok: true };
 }
 
