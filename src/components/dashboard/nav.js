@@ -35,7 +35,7 @@ const items = [
   { href: "/dashboard/settings", label: "Settings", icon: Settings },
 ];
 
-const row = "flex shrink-0 items-center gap-4 rounded-xl px-4 py-3 text-base font-medium transition md:text-[17px]";
+const row = "flex shrink-0 items-center gap-4 rounded-xl px-2.5 py-3 text-base font-medium transition md:text-[17px]";
 const idle = "text-slate-600 hover:bg-muted hover:text-slate-900";
 const current = "bg-brand-50 font-semibold text-slate-900";
 
@@ -64,7 +64,7 @@ function Group({ item, pathname }) {
                 <Link
                   href={c.href}
                   aria-current={active ? "page" : undefined}
-                  className={cn("flex items-center gap-3 rounded-xl px-4 py-2.5 text-[15px] font-medium transition md:pl-[3.25rem]", active ? current : idle)}
+                  className={cn("flex items-center gap-3 rounded-xl px-2.5 py-2.5 text-[15px] font-medium transition md:pl-11", active ? current : idle)}
                 >
                   <span aria-hidden className={cn("h-1.5 w-1.5 rounded-full", active ? "bg-brand-600" : "bg-slate-400")} />
                   {c.label}
@@ -92,7 +92,7 @@ export function DashboardNav() {
             href={href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex shrink-0 items-center gap-4 rounded-xl px-4 py-3 text-base font-medium transition md:text-[17px]",
+              "flex shrink-0 items-center gap-4 rounded-xl px-2.5 py-3 text-base font-medium transition md:text-[17px]",
               active
                 ? "bg-brand-50 font-semibold text-slate-900"
                 : "text-slate-600 hover:bg-muted hover:text-slate-900"

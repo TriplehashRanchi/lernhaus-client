@@ -91,10 +91,10 @@ export function DashboardTopbar() {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-w-24 flex-col items-center justify-center gap-1.5 border-b-[3px] px-4 pt-1 transition",
+                  "relative isolate flex min-w-24 flex-col items-center justify-center gap-1.5 border-b-[3px] px-4 pt-1 transition before:absolute before:inset-x-0 before:inset-y-1.5 before:-z-10 before:rounded-lg before:transition",
                   active
-                    ? "border-brand-600 text-brand-600"
-                    : "border-transparent text-slate-500 hover:text-slate-900"
+                    ? "border-brand-600 text-brand-600 hover:before:bg-brand-50"
+                    : "border-transparent text-slate-500 hover:text-slate-900 hover:before:bg-slate-100"
                 )}
               >
                 <Icon className="h-6 w-6" strokeWidth={active ? 2.25 : 2} aria-hidden />

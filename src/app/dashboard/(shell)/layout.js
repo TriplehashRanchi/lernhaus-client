@@ -28,9 +28,9 @@ async function Shell({ children }) {
           <form
             action="/dashboard/courses"
             role="search"
-            className="relative hidden border-b border-border px-4 py-4 md:block"
+            className="relative hidden border-b border-border px-2 py-4 md:block"
           >
-            <Search className="pointer-events-none absolute left-8 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-700" aria-hidden />
+            <Search className="pointer-events-none absolute left-6 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-700" aria-hidden />
             <input
               type="search"
               name="q"
@@ -39,7 +39,7 @@ async function Shell({ children }) {
               className="h-12 w-full rounded-lg border border-border bg-background pl-12 pr-3 text-base outline-none placeholder:text-slate-500 focus:border-ring focus:ring-3 focus:ring-ring/50"
             />
           </form>
-          <div className="px-3 py-3 md:px-4 md:py-4">
+          <div className="px-2 py-3 md:py-4">
             <DashboardNav />
           </div>
         </aside>
