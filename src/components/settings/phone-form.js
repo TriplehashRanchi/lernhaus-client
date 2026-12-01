@@ -2,7 +2,7 @@
 
 import { useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { toast } from "@/components/toast";
 import { savePhone } from "@/app/dashboard/settings/actions";
 import { Field, inputClass } from "@/components/form-field";
 import { Button } from "@/components/ui/button";

@@ -36,7 +36,8 @@
   --border: #e2e8f0;
   --input: #e2e8f0;
   --ring: var(--brand-500);
-  --radius: 0.625rem;
+  /* Every corner size is worked out from this one (see --radius-sm to --radius-4xl). */
+  --radius: 0.375rem;
 }
 
 @theme inline {
@@ -138,11 +139,11 @@
 }
 .rich-text h1 { font-size: 1.5em; font-weight: 600; line-height: 1.25; }
 .rich-text code { border-radius: 0.25rem; background: var(--muted); padding: 0.1em 0.35em; font-size: 0.9em; }
-.rich-text pre { overflow-x: auto; border-radius: 0.5rem; background: var(--muted); padding: 0.75em 1em; }
+.rich-text pre { overflow-x: auto; border-radius: var(--radius); background: var(--muted); padding: 0.75em 1em; }
 .rich-text pre code { background: transparent; padding: 0; }
 .rich-text blockquote { border-left: 3px solid var(--border); padding-left: 1em; color: var(--muted-foreground); }
 
-.rich-text img { display: block; max-width: 100%; height: auto; border-radius: 0.5rem; }
+.rich-text img { display: block; max-width: 100%; height: auto; border-radius: var(--radius); }
 .rich-text img.ProseMirror-selectednode { outline: 2px solid var(--color-brand-600); }
 
 /* Dotted loading ring: ten dots placed around a circle that fade in turn. */
@@ -349,4 +350,61 @@
     scrollbar-width: thin;
     scrollbar-color: #94a3b8 transparent;
   }
+}
+
+/* Notifications: a flat, coloured box with the message and a quiet close cross. The colour says what
+   happened. Types come from sonner, the tone classes from src/components/toast.js. */
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"].cn-toast {
+  --tone-bg: #dff0d8;
+  --tone-line: #d0e9c6;
+  --tone-text: #3c763d;
+  padding: 13px 46px 13px 18px;
+  border: 1px solid var(--tone-line);
+  border-radius: var(--radius);
+  background: var(--tone-bg);
+  color: var(--tone-text);
+  box-shadow: none;
+}
+[data-sonner-toaster] [data-sonner-toast].cn-toast [data-icon] {
+  display: none;
+}
+[data-sonner-toaster] [data-sonner-toast].cn-toast [data-title] {
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"].cn-toast [data-close-button] {
+  top: 50%;
+  right: 12px;
+  left: auto;
+  width: 24px;
+  height: 24px;
+  transform: translateY(-50%);
+  border: 0;
+  background: transparent;
+  color: #0f172a;
+  opacity: 0.25;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"].cn-toast [data-close-button]:hover {
+  background: transparent;
+  opacity: 0.6;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"].cn-toast [data-close-button] svg {
+  width: 18px;
+  height: 18px;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"].cn-toast:is([data-type="info"], .tone-info) {
+  --tone-bg: #d9edf7;
+  --tone-line: #bce8f1;
+  --tone-text: #31708f;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"].cn-toast:is([data-type="warning"], .tone-warning) {
+  --tone-bg: #fcf8e3;
+  --tone-line: #faebcc;
+  --tone-text: #8a6d3b;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"].cn-toast:is([data-type="error"], .tone-danger) {
+  --tone-bg: #f2dede;
+  --tone-line: #ebccd1;
+  --tone-text: #a94442;
 }

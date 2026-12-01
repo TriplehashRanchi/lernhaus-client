@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { toast } from "@/components/toast";
 import { Link2, Mail, MoreHorizontal, Pause, Play, Plus } from "lucide-react";
 import { invite, sendInviteAgain, setStatus } from "@/app/dashboard/affiliates/actions";
 import { big, copyText, square, th } from "@/components/affiliates/shared";
@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label";
 import { offerPath } from "@/lib/affiliate-meta";
 import { formatDate } from "@/lib/dates";
 import { cn } from "@/lib/utils";
+import { askConfirm } from "@/components/confirm";
 
 function InviteForm({ onDone }) {
   const router = useRouter();
@@ -123,7 +124,7 @@ export function AffiliatePeople({ people, offers, creatorSlug }) {
                               <Mail aria-hidden /> Send invitation again
                             </DropdownMenuItem>
                             {p.status === "ACTIVE" ? (
-                              <DropdownMenuItem onClick={() => window.confirm(`Pause ${p.name}? Their links stop earning.`) && run(() => setStatus(p.id, "PAUSED"), { success: "Affiliate paused" })}>
+                              <DropdownMenuItem onClick={async () => (await askConfirm({ title: "Pause affiliate", message: `Are you sure you want to pause ${p.name}? Their links stop earning until you resume them.`, action: "Pause" })) && run(() => setStatus(p.id, "PAUSED"), { success: "Affiliate paused" })}>
                                 <Pause aria-hidden /> Pause
                               </DropdownMenuItem>
                             ) : (

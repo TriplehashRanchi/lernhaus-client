@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { toast } from "@/components/toast";
 import { Landmark, Pencil, Plus } from "lucide-react";
 import { savePayment } from "@/app/learn/(shell)/affiliate/actions";
 import { Field, inputClass } from "@/components/form-field";
@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { maskAccount } from "@/lib/mask";
 import { cn } from "@/lib/utils";
+import { askConfirm } from "@/components/confirm";
 
 // The same design as the creator's Payment details page (components/settings/payout-section.js and
 // payout-form.js): a big "add" tile, then a card with an Edit button, with the form opening in place.
@@ -82,7 +83,7 @@ function PaymentForm({ block, onSaved }) {
             variant="ghost"
             size="lg"
             disabled={pending}
-            onClick={() => window.confirm("Remove your bank account?") && save({ upiId: block.upiId, removeBank: true }, "Bank account removed")}
+            onClick={async () => (await askConfirm({ title: "Remove bank account", message: "Are you sure you want to remove your bank account?", action: "Remove" })) && save({ upiId: block.upiId, removeBank: true }, "Bank account removed")}
             className="mr-auto h-11 text-destructive hover:text-destructive"
           >
             Remove bank account

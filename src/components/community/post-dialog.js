@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { toast } from "@/components/toast";
 import { Camera, ChevronDown, Clock, Globe2, Users, X } from "lucide-react";
 import { savePost } from "@/app/dashboard/community/actions";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";

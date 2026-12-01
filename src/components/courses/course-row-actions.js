@@ -2,7 +2,7 @@
 
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { toast } from "@/components/toast";
 import { Archive, MoreHorizontal, RotateCcw, Trash2 } from "lucide-react";
 import { deleteCourse, setCourseStatus } from "@/app/dashboard/courses/actions";
 import { buttonVariants } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { askConfirm } from "@/components/confirm";
 
 export function CourseMenu({ id, title, status, canDelete }) {
   const router = useRouter();
@@ -56,8 +57,8 @@ export function CourseMenu({ id, title, status, canDelete }) {
         {canDelete && (
           <DropdownMenuItem
             variant="destructive"
-            onClick={() => {
-              if (window.confirm(`Delete "${title}"? This cannot be undone.`)) {
+            onClick={async () => {
+              if (await askConfirm({ title: "Delete course", message: `Are you sure you want to delete the course "${title}"?` })) {
                 run(() => deleteCourse(id), "Course deleted");
               }
             }}

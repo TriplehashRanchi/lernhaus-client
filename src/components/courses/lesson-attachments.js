@@ -2,12 +2,13 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { toast } from "@/components/toast";
 import { Loader2, Trash2, Upload } from "lucide-react";
 import { addLessonAttachment, createAttachmentUpload, removeLessonAttachment } from "@/app/dashboard/courses/actions";
 import { ATTACHMENT_ACCEPT, ATTACHMENT_HINT, MAX_ATTACHMENTS, checkAttachment } from "@/lib/lesson-attachments";
 import { formatBytes } from "@/lib/lesson-files";
 import { cn } from "@/lib/utils";
+import { askConfirm } from "@/components/confirm";
 
 // A dark document with two lines of text on it.
 function FileGlyph() {
@@ -66,7 +67,7 @@ export function LessonAttachments({ lesson }) {
   }
 
   async function remove(a) {
-    if (!window.confirm(`Remove "${a.name}" from this lesson?`)) return;
+    if (!(await askConfirm({ title: "Remove resource", message: `Are you sure you want to remove the resource "${a.name}"?`, action: "Remove" }))) return;
     setBusy(true);
     try {
       const res = await removeLessonAttachment(a.id);

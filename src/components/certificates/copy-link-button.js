@@ -1,7 +1,7 @@
 "use client";
 
 import { Link2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/components/toast";
 
 // Copies the public address of a certificate so it can be pasted on LinkedIn or sent to someone.
 //   iconOnly: a small square button with just the icon (the text is kept for screen readers)

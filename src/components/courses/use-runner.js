@@ -2,7 +2,7 @@
 
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { toast } from "@/components/toast";
 
 // Runs a server action, shows errors as toasts and refreshes server data on success.
 export function useRunner() {

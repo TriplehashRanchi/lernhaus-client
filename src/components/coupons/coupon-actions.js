@@ -3,6 +3,7 @@
 import { Pause, Play, Trash2 } from "lucide-react";
 import { deleteCoupon, setCouponActive } from "@/app/dashboard/coupons/actions";
 import { useRunner } from "@/components/courses/use-runner";
+import { askConfirm } from "@/components/confirm";
 
 // Pause / resume, and delete (only for coupons nobody has used).
 export function CouponActions({ coupon }) {
@@ -24,8 +25,8 @@ export function CouponActions({ coupon }) {
           type="button"
           disabled={pending}
           aria-label={`Delete coupon ${coupon.code}`}
-          onClick={() => {
-            if (window.confirm(`Delete the coupon ${coupon.code}?`)) run(() => deleteCoupon(coupon.id), { success: "Coupon deleted" });
+          onClick={async () => {
+            if (await askConfirm({ title: "Delete coupon", message: `Are you sure you want to delete the coupon ${coupon.code}?` })) run(() => deleteCoupon(coupon.id), { success: "Coupon deleted" });
           }}
           className={`${btn} text-destructive`}
         >

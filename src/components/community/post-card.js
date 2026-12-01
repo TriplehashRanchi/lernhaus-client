@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { toast } from "@/components/toast";
 import { Clock, Copy, Eye, Heart, Link2, MessageCircle, MessageSquareOff, MoreHorizontal, Pencil, Pin, PinOff, Repeat2, Trash2, Users, ExternalLink } from "lucide-react";
 import { likePost, recordPostView } from "@/app/community/actions";
 import { pinPost, removePost, turnCommentsOff } from "@/app/dashboard/community/actions";
@@ -16,6 +16,7 @@ import { ShareMenu } from "@/components/community/share-menu";
 import { formatDateTime } from "@/lib/dates";
 import { timeAgo } from "@/lib/community-text";
 import { cn } from "@/lib/utils";
+import { askConfirm } from "@/components/confirm";
 
 function initials(name) {
   return (name || "?")
@@ -194,7 +195,7 @@ export function PostCard({ post: initial, role, onEdit, onRepost, single = false
               <DropdownMenuItem
                 variant="destructive"
                 className="gap-3 rounded-lg px-3 py-2.5 text-[15px]"
-                onClick={() => window.confirm("Remove this post with its comments and likes?") && run(() => removePost(post.id), "Post removed")}
+                onClick={async () => (await askConfirm({ title: "Remove post", message: "Are you sure you want to remove this post? Its comments and likes are removed too.", action: "Remove" })) && run(() => removePost(post.id), "Post removed")}
               >
                 <Trash2 className="h-5 w-5" aria-hidden /> Remove post
               </DropdownMenuItem>

@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { toast } from "@/components/toast";
 import { Download, MoreHorizontal, Search, Trophy } from "lucide-react";
 import { adjustStudentPoints, exportLeaderboard } from "@/app/dashboard/gamification/actions";
 import { BadgeIcon, PointIcon } from "@/components/gamification/icons";

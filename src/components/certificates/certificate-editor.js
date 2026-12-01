@@ -3,7 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { toast } from "@/components/toast";
 import { ImagePlus, Plus, Trash2, X } from "lucide-react";
 import { saveCertificateTemplate } from "@/app/dashboard/certificates/actions";
 import { Button } from "@/components/ui/button";

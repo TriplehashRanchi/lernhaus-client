@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { toast } from "@/components/toast";
 import {
   FileText,
   Headphones,
@@ -35,6 +35,7 @@ import { FileCard, SavingCard, UploadingCard, extension } from "@/components/cou
 import { FILE_KINDS, checkLessonFile, formatBytes, isFileKind } from "@/lib/lesson-files";
 import { videoWatchUrl } from "@/lib/video";
 import { cn } from "@/lib/utils";
+import { askConfirm } from "@/components/confirm";
 
 const TYPE_ICONS = {
   VIDEO: Play,
@@ -256,7 +257,7 @@ function FileContent({ lesson, kind, onSending, onUploaded }) {
   }
 
   async function remove() {
-    if (!window.confirm("Remove this file from the lesson?")) return;
+    if (!(await askConfirm({ title: "Remove file", message: `Are you sure you want to remove the file "${lesson.fileName}"?`, action: "Remove" }))) return;
     setBusy(true);
     try {
       const res = await removeLessonFile(lesson.id);

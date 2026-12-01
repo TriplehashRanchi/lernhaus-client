@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Pause, Pencil, Play, Trash2 } from "lucide-react";
 import { deleteCertificateTemplate, setCertificateActive } from "@/app/dashboard/certificates/actions";
 import { useRunner } from "@/components/courses/use-runner";
+import { askConfirm } from "@/components/confirm";
 
 // Edit, pause / resume and delete for one certificate design.
 export function CertificateActions({ template }) {
@@ -27,8 +28,8 @@ export function CertificateActions({ template }) {
         type="button"
         disabled={pending}
         aria-label={`Delete the certificate for ${template.title}`}
-        onClick={() => {
-          if (window.confirm(`Delete the certificate for "${template.title}"? Certificates students already earned stay valid.`)) {
+        onClick={async () => {
+          if (await askConfirm({ title: "Delete certificate", message: `Are you sure you want to delete the certificate for "${template.title}"? Certificates students already earned stay valid.` })) {
             run(() => deleteCertificateTemplate(template.id), { success: "Certificate deleted" });
           }
         }}

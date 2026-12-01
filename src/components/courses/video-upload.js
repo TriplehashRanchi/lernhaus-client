@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { toast } from "@/components/toast";
 import { CloudUpload, Loader2, Trash2, X } from "lucide-react";
 import * as tus from "tus-js-client";
 import { checkLessonVideo, discardLessonVideo, saveLesson, startVideoUpload } from "@/app/dashboard/courses/actions";
@@ -13,6 +13,7 @@ import { FileCard, UploadingCard, extension } from "@/components/courses/upload-
 import { formatBytes } from "@/lib/lesson-files";
 import { videoWatchUrl } from "@/lib/video";
 import { cn } from "@/lib/utils";
+import { askConfirm } from "@/components/confirm";
 
 // Uploading a video: the browser sends the file straight to Bunny; our server only prepares it
 // and checks on it afterwards. Bunny then needs a little while to make the video playable.
@@ -270,7 +271,7 @@ export function VideoUpload({ lesson, openAtStart = false, onDismiss, onSaved, o
   }
 
   async function remove() {
-    if (!window.confirm("Remove this video? Students will no longer see it.")) return;
+    if (!(await askConfirm({ title: "Remove video", message: "Are you sure you want to remove this video? Students will no longer see it.", action: "Remove" }))) return;
     setBusy(true);
     const res = mine
       ? await discardLessonVideo(lesson.id).catch(() => null)

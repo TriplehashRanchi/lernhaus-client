@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { toast } from "@/components/toast";
 import { BookOpen, ChevronDown, Plus } from "lucide-react";
 import { createCourse } from "@/app/dashboard/courses/actions";
 import { Button } from "@/components/ui/button";

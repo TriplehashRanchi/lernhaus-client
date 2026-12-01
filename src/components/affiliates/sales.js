@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { toast } from "sonner";
+import { toast } from "@/components/toast";
 import { Download, Search } from "lucide-react";
 import { exportSales } from "@/app/dashboard/affiliates/actions";
 import { SalesDialog } from "@/components/affiliates/sales-dialog";

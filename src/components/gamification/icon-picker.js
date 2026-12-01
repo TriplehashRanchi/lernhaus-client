@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/components/toast";
 import { Upload } from "lucide-react";
 import { uploadGameIcon } from "@/app/dashboard/gamification/actions";
 import { Button } from "@/components/ui/button";

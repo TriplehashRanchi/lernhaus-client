@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Link2, Share2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/components/toast";
 
 // Brand marks, drawn here because the icon library has no logos.
 const Facebook = (

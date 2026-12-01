@@ -19,6 +19,7 @@ import { LessonBody, TypeBadge, hasContent } from "@/components/courses/lesson-c
 import { useCurriculumDrag } from "@/components/courses/use-curriculum-drag";
 import { useRunner } from "@/components/courses/use-runner";
 import { cn } from "@/lib/utils";
+import { askConfirm } from "@/components/confirm";
 
 // Right-pointing "arrow" shape used for section labels and the Add new section button.
 const ARROW = "[clip-path:polygon(0_0,calc(100%-16px)_0,100%_50%,calc(100%-16px)_100%,0_100%)]";
@@ -120,8 +121,8 @@ function ChapterRow({ lesson, number, open, onToggle, onClose, run, pending }) {
   const { setNodeRef, setActivatorNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({ id: lesson.id, data: { type: "chapter" }, disabled: { draggable: open || editing } });
   const withContent = hasContent(lesson);
 
-  function remove() {
-    if (window.confirm(`Delete lesson "${lesson.title}"?`)) {
+  async function remove() {
+    if (await askConfirm({ title: "Delete chapter", message: `Are you sure you want to delete the chapter "${lesson.title}"?` })) {
       run(() => deleteLesson(lesson.id), { success: "Lesson deleted", onDone: onClose });
     }
   }
@@ -211,12 +212,10 @@ function Section({ module, compact, expandedId, setExpandedId }) {
   const [adding, setAdding] = useState(false);
   const { setNodeRef, setActivatorNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({ id: module.id, data: { type: "section" }, disabled: { draggable: renaming } });
 
-  function removeSection() {
+  async function removeSection() {
     const n = module.lessons.length;
-    const msg = n
-      ? `Delete "${module.title}" and its ${n} ${n === 1 ? "lesson" : "lessons"}?`
-      : `Delete "${module.title}"?`;
-    if (window.confirm(msg)) run(() => deleteSection(module.id), { success: "Section deleted" });
+    const inside = n ? ` and its ${n} ${n === 1 ? "chapter" : "chapters"}` : "";
+    if (await askConfirm({ title: "Delete section", message: `Are you sure you want to delete the section "${module.title}"${inside}?` })) run(() => deleteSection(module.id), { success: "Section deleted" });
   }
 
   return (

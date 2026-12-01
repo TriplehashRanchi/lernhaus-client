@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { toast } from "@/components/toast";
 import { Archive, Forward, MoreHorizontal, RotateCcw, SquarePen, Trash2 } from "lucide-react";
 import { deleteOffer, setOfferStatus } from "@/app/dashboard/offers/actions";
 import {
@@ -12,6 +12,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { askConfirm } from "@/components/confirm";
 
 // Square grey buttons, as in the reference list.
 const square =
@@ -73,8 +74,8 @@ export function OfferRowActions({ id, title, status, path, canDelete }) {
           {canDelete && (
             <DropdownMenuItem
               variant="destructive"
-              onClick={() => {
-                if (window.confirm(`Delete "${title}"? This cannot be undone.`)) {
+              onClick={async () => {
+                if (await askConfirm({ title: "Delete offer", message: `Are you sure you want to delete the offer "${title}"?` })) {
                   run(() => deleteOffer(id), "Offer deleted");
                 }
               }}

@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { toast } from "@/components/toast";
 import { Award, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 import { deleteBadgeAction, saveBadgeAction } from "@/app/dashboard/gamification/actions";
 import { useRunner } from "@/components/courses/use-runner";
@@ -15,6 +15,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { BADGE_COLLECTION, BADGE_NAME_MAX } from "@/lib/gamification-meta";
+import { askConfirm } from "@/components/confirm";
 
 const big = "h-11 px-5 text-sm font-semibold";
 
@@ -113,7 +114,7 @@ export function BadgeList({ badges, pointName }) {
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     variant="destructive"
-                    onClick={() => window.confirm(`Delete the badge "${b.name}"? Students lose it.`) && run(() => deleteBadgeAction(b.id), { success: "Badge deleted" })}
+                    onClick={async () => (await askConfirm({ title: "Delete badge", message: `Are you sure you want to delete the badge "${b.name}"? Students who earned it lose it.` })) && run(() => deleteBadgeAction(b.id), { success: "Badge deleted" })}
                   >
                     <Trash2 aria-hidden /> Delete
                   </DropdownMenuItem>

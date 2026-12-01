@@ -1,4 +1,5 @@
 import { Geist, Geist_Mono } from "next/font/google";
+import { ConfirmHost } from "@/components/confirm";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
@@ -27,7 +28,8 @@ export default function RootLayout({ children }) {
       {/* suppressHydrationWarning: browser extensions (e.g. ColorZilla) add attributes to <body> */}
       <body className="min-h-full flex flex-col" suppressHydrationWarning>
         {children}
-        <Toaster />
+        <Toaster position="top-center" offset={{ top: 8 }} mobileOffset={{ top: 8 }} closeButton />
+        <ConfirmHost />
       </body>
     </html>
   );

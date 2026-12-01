@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { toast } from "@/components/toast";
 import { CircleAlert, Plus, TicketPercent, X } from "lucide-react";
 import { Dialog as DrawerPrimitive } from "@base-ui/react/dialog";
 import { createCoupon } from "@/app/dashboard/coupons/actions";

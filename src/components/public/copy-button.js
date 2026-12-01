@@ -1,7 +1,7 @@
 "use client";
 
 import { Copy } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/components/toast";
 
 export function CopyButton({ value, label = "Copy" }) {
   async function copy() {

@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { toast } from "@/components/toast";
 import { Copy, Info, Landmark, Smartphone } from "lucide-react";
 import { recordPayment } from "@/app/dashboard/affiliates/actions";
 import { SalesDialog, countSales } from "@/components/affiliates/sales-dialog";

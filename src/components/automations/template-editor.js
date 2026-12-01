@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { toast } from "@/components/toast";
 import { ArrowLeft, Monitor, Smartphone } from "lucide-react";
 import { saveAutomation, testAutomation, uploadEmailImage } from "@/app/dashboard/automations/actions";
 import { RichTextEditor } from "@/components/rich-text-editor";
@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { AUTOMATIONS, BUTTON_MAX, SAMPLE_RECEIPT, SAMPLE_VARS, SUBJECT_MAX } from "@/lib/automation-meta";
 import { renderAutomation } from "@/lib/automation-render";
 import { cn } from "@/lib/utils";
+import { askConfirm } from "@/components/confirm";
 
 const Problem = ({ children }) =>
   children ? (
@@ -138,8 +139,8 @@ export function TemplateEditor({ kind, template, creatorName, fromName, creatorE
     return res.url;
   }
 
-  function back() {
-    if (dirty && !window.confirm("Leave without saving your changes?")) return;
+  async function back() {
+    if (dirty && !(await askConfirm({ title: "Leave without saving", message: "Are you sure you want to leave? Your changes to this email will be lost.", action: "Leave" }))) return;
     router.push("/dashboard/automations");
   }
 

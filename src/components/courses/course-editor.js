@@ -3,7 +3,7 @@
 import { useRef, useState, useSyncExternalStore, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { toast } from "@/components/toast";
 import { ArrowLeft, Clock, FileText, ListPlus } from "lucide-react";
 import { setCourseStatus } from "@/app/dashboard/courses/actions";
 import { Curriculum } from "@/components/courses/curriculum";
@@ -95,7 +95,7 @@ export function CourseEditor({ course, modules, offers }) {
         <nav
           aria-label="Course sections"
           role="tablist"
-          className="flex shrink-0 gap-1 overflow-x-auto border-b border-border bg-background p-2 md:w-64 md:flex-col md:overflow-y-auto md:border-b-0 md:border-r md:p-4"
+          className="flex shrink-0 gap-1 overflow-x-auto border-b border-border bg-background p-2 md:w-80 md:flex-col md:overflow-y-auto md:border-b-0 md:border-r md:p-4"
         >
           {TABS.map(({ id, label, icon: Icon }) => (
             <button

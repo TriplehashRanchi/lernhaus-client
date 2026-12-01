@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { toast } from "@/components/toast";
 import { savePointSettings } from "@/app/dashboard/gamification/actions";
 import { IconPicker } from "@/components/gamification/icon-picker";
 import { PointIcon } from "@/components/gamification/icons";

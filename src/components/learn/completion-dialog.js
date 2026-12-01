@@ -64,7 +64,7 @@ export function CompletionDialog({ info, onClose }) {
     <>
       {info && <Confetti />}
       <Dialog open={!!info} onOpenChange={(open) => !open && onClose()}>
-        <DialogContent className="z-[70] max-h-[92vh] overflow-y-auto rounded-[28px] border-0 p-0 shadow-2xl sm:max-w-[26rem]" showCloseButton={false}>
+        <DialogContent className="z-[70] max-h-[92vh] overflow-y-auto rounded-3xl border-0 p-0 shadow-2xl sm:max-w-[26rem]" showCloseButton={false}>
           <div className="relative overflow-hidden bg-gradient-to-br from-brand-500 via-brand-700 to-brand-900 px-6 pb-7 pt-8 text-center text-white">
             <div aria-hidden className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-white/10" />
             <div aria-hidden className="pointer-events-none absolute -left-10 top-16 h-28 w-28 rounded-full bg-white/10" />

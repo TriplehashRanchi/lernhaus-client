@@ -2,10 +2,11 @@
 
 import { useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { toast } from "@/components/toast";
 import { markPayoutPaid, refundPaidOrder, rejectPayout, rejectPayoutAccount, verifyPayoutAccount } from "@/app/admin/actions";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { askConfirm } from "@/components/confirm";
 
 const inputCls = "h-10 min-w-0 flex-1 rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-ring focus:ring-3 focus:ring-ring/50";
 
@@ -132,8 +133,8 @@ export function RefundButton({ orderId, label }) {
         size="lg"
         variant="outline"
         disabled={!ready}
-        onClick={() => {
-          if (window.confirm(`Refund ${label} in full? The buyer loses access and the creator's share is taken back.`)) run(() => refundPaidOrder(orderId));
+        onClick={async () => {
+          if (await askConfirm({ title: "Refund order", message: `Are you sure you want to refund ${label} in full? The buyer loses access and the creator's share is taken back.`, action: "Refund" })) run(() => refundPaidOrder(orderId));
         }}
         className="h-9"
       >

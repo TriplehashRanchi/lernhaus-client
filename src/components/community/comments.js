@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { MoreHorizontal, SendHorizontal, Trash2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/components/toast";
 import { listComments, postComment, removeComment } from "@/app/community/actions";
 import { useAuth } from "@/components/auth-provider";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Linkify } from "@/components/community/linkify";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { COMMENT_MAX, timeAgo } from "@/lib/community-text";
+import { askConfirm } from "@/components/confirm";
 
 function initials(name) {
   return (name || "?")
@@ -98,7 +99,7 @@ export function CommentThread({ postId, commentsOff, onCount }) {
   }
 
   async function remove(c) {
-    if (!window.confirm("Delete this comment?")) return;
+    if (!(await askConfirm({ title: "Delete comment", message: "Are you sure you want to delete this comment?" }))) return;
     try {
       const res = await removeComment(c.id);
       if (!res?.ok) {

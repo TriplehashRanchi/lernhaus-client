@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { toast } from "@/components/toast";
 import { ImageIcon, Info, Upload, X } from "lucide-react";
 import { saveCourseInfo } from "@/app/dashboard/courses/actions";
 import { Field, inputClass } from "@/components/form-field";

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { toast } from "@/components/toast";
 import { ArrowDown, ArrowUp, ImageIcon, Plus, X } from "lucide-react";
 import { saveOffer, setOfferStatus } from "@/app/dashboard/offers/actions";
 import { RichTextEditor } from "@/components/rich-text-editor";
