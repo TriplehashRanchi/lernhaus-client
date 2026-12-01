@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireCreator } from "@/lib/auth";
 import { syncVideoStatus } from "@/lib/bunny";
+import { countUnanswered } from "@/lib/qna";
 import { CourseEditor } from "@/components/courses/course-editor";
 
 export const metadata = { title: "Edit course" };
@@ -28,6 +29,7 @@ export default async function EditCoursePage({ params }) {
     }),
   ]);
   if (!course) notFound();
+  const unanswered = await countUnanswered(creator.id, course.id);
 
   // Uploaded videos that were still processing when the creator left: ask Bunny again.
   const waiting = course.modules
@@ -41,6 +43,7 @@ export default async function EditCoursePage({ params }) {
 
   return (
     <CourseEditor
+      unanswered={unanswered}
       course={{
         id: course.id,
         title: course.title,
@@ -65,6 +68,7 @@ export default async function EditCoursePage({ params }) {
           videoStatus: fresh.get(l.id) ?? l.videoStatus,
           linkUrl: l.linkUrl,
           contentHtml: l.contentHtml,
+          description: l.description,
           hasFile: Boolean(l.filePath),
           fileName: l.fileName,
           fileSize: l.fileSize,

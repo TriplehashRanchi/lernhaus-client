@@ -10,8 +10,8 @@ keeps a commission (5% by default) and records the rest as the creator's earning
 
 | For | Features |
 |---|---|
-| Creators | Offers (single or bundled courses, free or paid) and coupons; courses with sections, video, YouTube, PDF, image, audio and text lessons, attachments and scheduled unlocking; students, orders, earnings and payouts; certificates; community posts; automatic emails; points, badges and a leaderboard; affiliates |
-| Buyers and students | Guest checkout, My courses, progress tracking, certificates, community, achievements |
+| Creators | Offers (single or bundled courses, free or paid) and coupons; courses with sections, video, YouTube, PDF, image, audio and text lessons, attachments and scheduled unlocking; students, orders, earnings and payouts; certificates; community posts; course Q&A; automatic emails; points, badges and a leaderboard; affiliates |
+| Buyers and students | Guest checkout, My courses, progress tracking, questions on each chapter, certificates, community, achievements |
 | Affiliates | Referral link, clicks, sales, commission and payment details |
 | Platform admin | Orders and refunds, payout-detail checks, payouts, creators |
 

@@ -30,6 +30,7 @@ import { RichTextEditor } from "@/components/rich-text-editor";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useRunner } from "@/components/courses/use-runner";
 import { LessonAttachments } from "@/components/courses/lesson-attachments";
+import { LessonDescription } from "@/components/courses/lesson-description";
 import { VideoUpload } from "@/components/courses/video-upload";
 import { FileCard, SavingCard, UploadingCard, extension } from "@/components/courses/upload-card";
 import { FILE_KINDS, checkLessonFile, formatBytes, isFileKind } from "@/lib/lesson-files";
@@ -500,6 +501,7 @@ export function LessonBody({ lesson: stored, onClose }) {
             setMode("edit");
           }}
         />
+        <LessonDescription lesson={lesson} />
         <LessonAttachments lesson={lesson} />
       </>
     );

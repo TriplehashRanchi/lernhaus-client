@@ -4,11 +4,12 @@ import { useRef, useState, useSyncExternalStore, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "@/components/toast";
-import { ArrowLeft, Clock, FileText, ListPlus } from "lucide-react";
+import { ArrowLeft, Clock, FileText, ListPlus, MessageCircleQuestion } from "lucide-react";
 import { setCourseStatus } from "@/app/dashboard/courses/actions";
 import { Curriculum } from "@/components/courses/curriculum";
 import { CourseInfo } from "@/components/courses/course-info";
 import { Drip } from "@/components/courses/drip";
+import { CourseQuestions } from "@/components/qna/course-questions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -17,11 +18,13 @@ const TABS = [
   { id: "curriculum", label: "Curriculum", icon: ListPlus },
   { id: "information", label: "Information", icon: FileText },
   { id: "drip", label: "Drip", icon: Clock },
+  { id: "qna", label: "QnA", icon: MessageCircleQuestion },
 ];
 const statusVariant = { DRAFT: "secondary", PUBLISHED: "default", ARCHIVED: "outline" };
 const statusLabel = { DRAFT: "Draft", PUBLISHED: "Published", ARCHIVED: "Archived" };
 
-export function CourseEditor({ course, modules, offers }) {
+export function CourseEditor({ course, modules, offers, unanswered = 0 }) {
+  const [waiting, setWaiting] = useState(unanswered); // questions without the creator's reply
   const router = useRouter();
   const content = useRef(null); // the right side, the only part that scrolls
   const [tab, setTab] = useState("curriculum");
@@ -121,6 +124,12 @@ export function CourseEditor({ course, modules, offers }) {
                 <Icon className="h-4 w-4" aria-hidden />
               </span>
               {label}
+              {id === "qna" && waiting > 0 && (
+                <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 text-xs font-bold text-white">
+                  {waiting}
+                  <span className="sr-only"> unanswered</span>
+                </span>
+              )}
             </button>
           ))}
         </nav>
@@ -148,6 +157,8 @@ export function CourseEditor({ course, modules, offers }) {
             <div hidden={tab !== "drip"}>
               <Drip courseId={course.id} dripType={course.dripType} modules={modules} hydrated={hydrated} />
             </div>
+            {/* Loaded only once opened. */}
+            {tab === "qna" && <CourseQuestions courseId={course.id} onUnanswered={setWaiting} />}
           </div>
         </main>
       </div>

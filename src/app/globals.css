@@ -180,11 +180,25 @@
   background: conic-gradient(from -45deg at bottom, transparent, #fff 1deg 89deg, transparent 90deg) 50% / 16px 100%;
 }
 
-/* Width of the course-contents panel beside a lesson (large screens only). */
+/* The width of the course-contents panel beside a lesson, and how it slides away (large screens
+   only; see src/components/learn/lesson-aside.js). */
 @media (min-width: 1024px) {
   .lesson-aside {
     width: min(28rem, 30%);
     flex-shrink: 0;
+  }
+  .lesson-aside[data-collapsed="true"] {
+    width: 0;
+  }
+  /* Hidden, so the keyboard cannot reach links that are out of sight. */
+  .lesson-aside[data-collapsed="true"] > aside {
+    visibility: hidden;
+  }
+  .lesson-aside[data-animate="true"] {
+    transition: width 0.25s ease;
+  }
+  .lesson-aside[data-animate="true"] > aside {
+    transition: visibility 0.25s;
   }
 }
 

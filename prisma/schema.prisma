@@ -89,6 +89,8 @@ model User {
   pointEvents  PointEvent[]
   badgeAwards  BadgeAward[]
   affiliations Affiliate[]
+  questions    LessonQuestion[]
+  answers      LessonReply[]
 }
 
 model Creator {
@@ -222,11 +224,13 @@ model Lesson {
   videoStatus   String?
   durationSec   Int?
   contentHtml   String?        @db.Text // sanitized HTML from the rich-text editor
+  description   String?        @db.Text // sanitized HTML shown in the Description tab
   isFreePreview Boolean        @default(false)
 
   module      Module             @relation(fields: [moduleId], references: [id], onDelete: Cascade)
   progress    LessonProgress[]
   attachments LessonAttachment[]
+  questions   LessonQuestion[]
 
   @@index([moduleId, position])
 }
@@ -841,4 +845,39 @@ model AffiliatePayment {
   affiliate Affiliate @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
 
   @@index([affiliateId, createdAt])
+}
+
+// A student's question about a lesson. Students of the course can read it; only the creator and the
+// person who asked can reply (see src/lib/qna.js).
+model LessonQuestion {
+  id        String   @id @default(cuid())
+  lessonId  String
+  userId    String   @db.Uuid
+  title     String
+  body      String   @db.Text // sanitized HTML, may be empty
+  imageUrl  String? // one picture, in the public bucket
+  createdAt DateTime @default(now())
+
+  lesson  Lesson        @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  replies LessonReply[]
+
+  @@index([lessonId, createdAt])
+  @@index([userId])
+}
+
+model LessonReply {
+  id          String   @id @default(cuid())
+  questionId  String
+  userId      String   @db.Uuid
+  body        String   @db.Text // sanitized HTML, may be empty when there is a picture
+  imageUrl    String?
+  fromCreator Boolean  @default(false) // a question with such a reply counts as answered
+  createdAt   DateTime @default(now())
+
+  question LessonQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  user     User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([questionId, createdAt])
+  @@index([userId])
 }

@@ -71,6 +71,7 @@ export function RichTextEditor({
   id,
   label = "Description",
   underline = true,
+  headings = true, // the paragraph / heading menu
   emoji = false,
   onImageUpload,
   minHeight = "min-h-40",
@@ -182,16 +183,18 @@ export function RichTextEditor({
       )}
     >
       <div className="flex flex-wrap items-center gap-1 border-b border-border p-2">
-        <select
-          aria-label="Text style"
-          value={state.block}
-          onChange={(e) => setBlock(e.target.value)}
-          className="h-9 rounded-md border border-transparent bg-background px-2 text-sm outline-none hover:bg-muted"
-        >
-          <option value="p">Normal</option>
-          <option value="h2">Heading</option>
-          <option value="h3">Subheading</option>
-        </select>
+        {headings && (
+          <select
+            aria-label="Text style"
+            value={state.block}
+            onChange={(e) => setBlock(e.target.value)}
+            className="h-9 rounded-md border border-transparent bg-background px-2 text-sm outline-none hover:bg-muted"
+          >
+            <option value="p">Normal</option>
+            <option value="h2">Heading</option>
+            <option value="h3">Subheading</option>
+          </select>
+        )}
         <ToolButton label="Bold" active={state.bold} onClick={() => editor.chain().focus().toggleBold().run()}>
           <Bold className="h-4 w-4" />
         </ToolButton>

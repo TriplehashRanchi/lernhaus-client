@@ -5,6 +5,8 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireCreator } from "@/lib/auth";
 import { saveCourseOrder } from "@/lib/curriculum-order";
+import { cleanDescription } from "@/lib/lesson-description";
+import { questionImages } from "@/lib/qna";
 import { slugify } from "@/lib/slug";
 import { readImage, uploadPublicImage } from "@/lib/storage";
 import { isRichEmpty, sanitizeRichText } from "@/lib/rich-text";
@@ -13,7 +15,7 @@ import { rateLimit, waitText } from "@/lib/rate-limit";
 import { MAX_VIDEO_BYTES, bunnyConfigured, createUpload, deleteVideo, syncVideoStatus } from "@/lib/bunny";
 import { checkLessonFile, isFileKind, safeFileName } from "@/lib/lesson-files";
 import { MAX_ATTACHMENTS, attachmentContentType, checkAttachment, displayName } from "@/lib/lesson-attachments";
-import { deletePrivate, headPrivate, signedDownloadUrl, signedUploadUrl } from "@/lib/r2";
+import { deletePrivate, deletePublicUrls, headPrivate, signedDownloadUrl, signedUploadUrl } from "@/lib/r2";
 import { fromIstInput, isDripType, parseDripDays } from "@/lib/drip";
 import {
   courseBlockers,
@@ -255,7 +257,9 @@ export async function deleteCourse(id) {
   });
   const videos = await bunnyVideosOf({ module: { courseId: id } });
   const attached = await attachmentPathsOf({ module: { courseId: id } });
+  const pictures = await questionImages({ module: { courseId: id } });
   await db.course.delete({ where: { id } });
+  await deletePublicUrls(pictures);
   await removeStoredFiles([...files.map((f) => f.filePath), ...attached]);
   await Promise.all(videos.map(deleteVideo));
   revalidatePath(PATH);
@@ -296,7 +300,9 @@ export async function deleteSection(moduleId) {
   });
   const videos = await bunnyVideosOf({ moduleId });
   const attached = await attachmentPathsOf({ moduleId });
+  const pictures = await questionImages({ moduleId });
   await db.module.delete({ where: { id: moduleId } });
+  await deletePublicUrls(pictures);
   await removeStoredFiles([...files.map((f) => f.filePath), ...attached]);
   await Promise.all(videos.map(deleteVideo));
   return { ok: true };
@@ -385,6 +391,17 @@ export async function saveLesson(lessonId, values) {
   return { ok: true };
 }
 
+// The text under "Chapter description", saved on its own.
+export async function saveLessonDescription(lessonId, html) {
+  const { creator } = await requireCreator(PATH);
+  const lesson = await ownLesson(creator.id, lessonId);
+  if (!lesson) return { error: "This lesson no longer exists." };
+  const cleaned = cleanDescription(html);
+  if (cleaned.error) return cleaned;
+  await db.lesson.update({ where: { id: lesson.id }, data: { description: cleaned.value } });
+  return { ok: true };
+}
+
 // ---------------------------------------------------------------- uploaded videos (Bunny)
 
 // Step 1: make an empty video on Bunny and hand the browser what it needs to upload the file.
@@ -456,7 +473,9 @@ export async function deleteLesson(lessonId) {
   const lesson = await ownLesson(creator.id, lessonId);
   if (!lesson) return { error: "This lesson no longer exists." };
   const attached = await attachmentPathsOf({ id: lessonId });
+  const pictures = await questionImages({ id: lessonId });
   await db.lesson.delete({ where: { id: lessonId } });
+  await deletePublicUrls(pictures);
   await removeStoredFiles([lesson.filePath, ...attached]);
   if (lesson.videoProvider === "BUNNY_STREAM") await deleteVideo(lesson.videoRef);
   return { ok: true };

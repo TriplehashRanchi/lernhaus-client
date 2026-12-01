@@ -12,6 +12,10 @@ import { Button } from "@/components/ui/button";
 // <ConfirmHost /> sits once in the root layout and draws the window.
 
 let present = null; // set while the host is on the page
+let asking = false;
+
+// For a panel underneath, which must stay put while the question is open.
+export const confirmIsOpen = () => asking;
 
 // Resolves true only when the person presses the red button, which is named by `action`.
 export function askConfirm(request) {
@@ -30,6 +34,7 @@ export function ConfirmHost() {
       waiting.current = next.resolve;
       setRequest(next);
       setOpen(true);
+      asking = true;
     };
     return () => {
       present = null;
@@ -41,6 +46,8 @@ export function ConfirmHost() {
     waiting.current?.(yes);
     waiting.current = null;
     setOpen(false);
+    // Only after this click or key press has been handled everywhere.
+    setTimeout(() => (asking = false), 0);
   }
 
   const { title, message, action = "Delete" } = request ?? {};

@@ -7,10 +7,13 @@ import { requireLearner } from "@/lib/auth";
 import { loadLearning } from "@/lib/learn";
 import { CourseContentPanel, lockText } from "@/components/learn/curriculum";
 import { CompleteButton } from "@/components/learn/complete-button";
+import { LessonAside } from "@/components/learn/lesson-aside";
 import { LessonProgressProvider } from "@/components/learn/lesson-progress";
+import { LessonTabs } from "@/components/learn/lesson-tabs";
 import { LessonAttachments } from "@/components/learn/attachments";
 import { LessonMedia, LessonText, hasVideoBand } from "@/components/learn/lesson-view";
 import { FullPageSpinner } from "@/components/ui/spinner";
+import { sanitizeRichText } from "@/lib/rich-text";
 
 // The title and the page both need this; cache() makes them share one load per request.
 const load = cache(async (courseId, lessonId) => {
@@ -40,23 +43,12 @@ async function Player({ params }) {
   const lesson = entry.locked ? null : await db.lesson.findUnique({ where: { id: entry.id } });
   const band = lesson && hasVideoBand(lesson);
   const isText = lesson?.type === "TEXT";
-  // The bar under the lesson: its title on the left, the complete button on the right.
-  const actions = (
-    <div className="relative shrink-0 border-t border-slate-200 bg-background">
-      <div className="flex w-full flex-wrap items-center justify-between gap-3 px-4 py-3">
-        <h1 className="min-w-0 flex-1 break-words text-xl font-semibold leading-snug tracking-tight text-slate-900 sm:text-2xl">{entry.title}</h1>
-        {lesson && (
-          <div className="flex flex-wrap items-center gap-2">
-            <LessonAttachments lessonId={entry.id} />
-            <CompleteButton />
-          </div>
-        )}
-      </div>
-    </div>
-  );
+  const resourceCount = lesson ? await db.lessonAttachment.count({ where: { lessonId: lesson.id } }) : 0;
+  // Cleaned again on the way out, like all text written in the editor.
+  const description = lesson?.description ? sanitizeRichText(lesson.description) : "";
 
-  // The middle of the left side. On a large screen it takes whatever height is left, so the media
-  // fits and nothing on the left has to scroll (only long text scrolls inside its own area).
+  // The lesson itself. On a large screen it takes the height left above the bar, so the media fits
+  // on the first screen (long text scrolls inside its own area); the tabs are reached by scrolling.
   let middle;
   if (!lesson) {
     middle = (
@@ -95,21 +87,28 @@ async function Player({ params }) {
   return (
     <LessonProgressProvider key={entry.id} courseId={course.id} lessonId={entry.id} initialDone={entry.done}>
     <div className="flex flex-1 flex-col bg-surface lg:fixed lg:inset-x-0 lg:bottom-0 lg:top-[73px] lg:flex-none lg:flex-row lg:overflow-hidden">
-      <main className="flex min-w-0 flex-1 flex-col lg:min-h-0">
-        <article aria-label="Lesson" className="flex flex-1 flex-col lg:min-h-0">
+      {/* Scrolls down to the tabs without showing a scrollbar between the lesson and the course list. */}
+      <main className="flex min-w-0 flex-1 flex-col [scrollbar-width:none] lg:min-h-0 lg:overflow-y-auto [&::-webkit-scrollbar]:hidden">
+        <article aria-label="Lesson" className={`flex shrink-0 flex-col ${lesson ? "lg:h-[calc(100%-4.25rem)]" : "lg:h-full"}`}>
           {middle}
-          {actions}
+          {/* A locked lesson has no tabs, only its title. */}
+          {!lesson && <h1 className="border-t border-slate-200 bg-background px-4 py-4 text-xl font-semibold text-slate-900 sm:text-2xl">{entry.title}</h1>}
         </article>
+        {lesson && (
+          <LessonTabs
+            lessonId={entry.id}
+            title={entry.title}
+            description={description ? <div className="rich-text break-words rounded-xl bg-white p-5 text-[15px] leading-relaxed text-slate-800" dangerouslySetInnerHTML={{ __html: description }} /> : null}
+            resourceCount={resourceCount}
+            resources={resourceCount ? <LessonAttachments lessonId={entry.id} /> : null}
+            action={<CompleteButton />}
+          />
+        )}
       </main>
 
-      <aside
-        aria-label="Course contents"
-        className="border-t border-slate-200 bg-white lesson-aside lg:h-full lg:overflow-y-auto lg:border-l lg:border-t-0"
-      >
-        <div className="p-4">
-          <CourseContentPanel courseId={course.id} courseTitle={course.title} sections={sections} currentId={entry.id} doneCount={data.doneCount} total={data.total} />
-        </div>
-      </aside>
+      <LessonAside>
+        <CourseContentPanel courseId={course.id} courseTitle={course.title} sections={sections} currentId={entry.id} doneCount={data.doneCount} total={data.total} />
+      </LessonAside>
     </div>
     </LessonProgressProvider>
   );

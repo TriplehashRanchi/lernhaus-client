@@ -2,7 +2,6 @@ import { Download } from "lucide-react";
 import { db } from "@/lib/db";
 import { formatBytes } from "@/lib/lesson-files";
 import { signedDownloadUrl } from "@/lib/r2";
-import { ResourcesToggle } from "@/components/learn/resources-toggle";
 
 // A grey document with a folded corner, like the file icon in the design.
 function FileIcon() {
@@ -17,9 +16,8 @@ function FileIcon() {
 // "sa-1.pdf" -> "PDF"
 const kind = (name) => (/\.([A-Za-z0-9]{1,5})$/.exec(name)?.[1] ?? "file").toUpperCase();
 
-// The files attached to a lesson (Resources), shown under the lesson. The page has already
-// checked that this student may open the lesson; each link then works for an hour and saves the file
-// under its own name.
+// The files attached to a lesson, shown in its Resources tab. The page has already checked that this
+// student may open the lesson; each link then works for an hour and saves the file under its own name.
 export async function LessonAttachments({ lessonId }) {
   const rows = await db.lessonAttachment.findMany({ where: { lessonId }, orderBy: { position: "asc" } });
   if (rows.length === 0) return null;
@@ -36,10 +34,9 @@ export async function LessonAttachments({ lessonId }) {
   );
 
   return (
-    <ResourcesToggle count={files.length}>
-      <ul className="grid gap-2.5 sm:grid-cols-2">
+    <ul className="grid gap-2.5">
         {files.map((f) => (
-          <li key={f.id} className="flex min-w-0 items-center gap-4 rounded-xl border border-slate-200 bg-white px-4 py-3">
+          <li key={f.id} className="flex min-w-0 items-center gap-4 rounded-xl bg-white px-4 py-3">
             <FileIcon />
             <div className="min-w-0 flex-1">
               <p className="truncate text-base font-semibold text-slate-900">{f.name}</p>
@@ -62,7 +59,6 @@ export async function LessonAttachments({ lessonId }) {
             )}
           </li>
         ))}
-      </ul>
-    </ResourcesToggle>
+    </ul>
   );
 }
