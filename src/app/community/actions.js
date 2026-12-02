@@ -1,7 +1,7 @@
 "use server";
 
 import { requireUser } from "@/lib/auth";
-import { addComment, commentTextSchema, deleteComment, loadComments, loadStudentFeed, recordView, toggleLike } from "@/lib/community";
+import { addComment, commentTextSchema, deleteComment, loadChannelFeed, loadComments, loadStudentFeed, recordView, toggleLike } from "@/lib/community";
 import { onComment, onCommentRemoved, onPostLiked } from "@/lib/gamification";
 import { rateLimit, waitText } from "@/lib/rate-limit";
 
@@ -48,9 +48,13 @@ export async function recordPostView(postId) {
   return recordView({ postId: String(postId ?? ""), userId: user.id });
 }
 
-// "Load more" on a student's feed.
-export async function loadMoreStudentPosts({ skip } = {}) {
+// "Load more" on a student's feed, or on one channel when `channelId` is given.
+export async function loadMoreStudentPosts({ skip, channelId } = {}) {
   const user = await requireUser("/learn/community");
   const start = Math.max(0, Math.floor(Number(skip) || 0));
+  if (channelId) {
+    const page = await loadChannelFeed({ channelId: String(channelId), userId: user.id, skip: start });
+    return page ? { ok: true, ...page } : { error: "You cannot open this channel." };
+  }
   return { ok: true, ...(await loadStudentFeed({ userId: user.id, skip: start })) };
 }

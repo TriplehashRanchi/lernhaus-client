@@ -17,7 +17,15 @@ export async function setup({ provide }) {
   if (!url) {
     dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "creator-platform-test-db-"));
     const port = 54_300 + Math.floor(Math.random() * 600);
-    server = new EmbeddedPostgres({ databaseDir: dataDir, user: "postgres", password: "postgres", port, persistent: false });
+    server = new EmbeddedPostgres({
+      databaseDir: dataDir,
+      user: "postgres",
+      password: "postgres",
+      port,
+      persistent: false,
+      // Like the real database: UTF-8, so emoji and any language can be stored (the Windows default cannot).
+      initdbFlags: ["--encoding=UTF8", "--locale=C"],
+    });
     await server.initialise();
     await server.start();
     await server.createDatabase("creator_platform_test");

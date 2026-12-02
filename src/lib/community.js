@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { studentDisplayName } from "@/lib/certificates";
+import { channelAccessFilter, loadChannel } from "@/lib/channels";
 
 // The community feed. One feed per creator: the creator writes posts, their students (anyone enrolled
 // in one of the creator's courses) read, like and comment. Everything here takes explicit user ids and
@@ -30,9 +31,15 @@ function audienceFilter(userId) {
   return { OR: [{ audienceAll: true }, { courses: { some: { course: { enrollments: { some: { userId } } } } } }] };
 }
 
-// Whether this student is in the post's audience.
+// A post in a channel is only for the channel's members, on top of the post's own audience. A post on the main
+// feed (no channel) has no such limit.
+function channelGate(userId) {
+  return { OR: [{ channelId: null }, { channel: channelAccessFilter(userId) }] };
+}
+
+// Whether this student is in the post's audience (and in its channel, if it has one).
 async function studentSees(postId, userId) {
-  return (await db.post.count({ where: { id: postId, ...audienceFilter(userId) } })) > 0;
+  return (await db.post.count({ where: { id: postId, AND: [audienceFilter(userId), channelGate(userId)] } })) > 0;
 }
 
 // Checks an audience the creator chose: { all: true } or { all: false, courseIds: [...] }. Only the
@@ -61,6 +68,7 @@ const postInclude = {
   images: { orderBy: { position: "asc" }, select: { id: true, url: true } },
   creator: { select: { displayName: true, avatarUrl: true } },
   courses: { select: { courseId: true, course: { select: { title: true } } } },
+  channel: { select: { id: true, name: true, emoji: true } },
   // The post inside a repost.
   repostOf: {
     select: {
@@ -93,6 +101,8 @@ function shape(p, { likedIds, now }) {
     images: p.images,
     // Who the post is for: everyone, or the listed courses.
     audience: { all: p.audienceAll, courses: p.courses.map((c) => ({ id: c.courseId, title: c.course.title })) },
+    // The channel it was written in, or null for the main feed.
+    channel: p.channel ? { id: p.channel.id, name: p.channel.name, emoji: p.channel.emoji } : null,
     author: { name: p.creator.displayName, avatarUrl: p.creator.avatarUrl },
     likes: p._count.likes,
     comments: p._count.comments,
@@ -106,15 +116,16 @@ function shape(p, { likedIds, now }) {
 //   mode "creator": filter "all" (live and scheduled), "pinned" or "scheduled" (soonest first).
 // The caller has already checked who is asking. Returns { posts, hasMore }.
 //   For a student, `creatorIds` (instead of `creatorId`) reads several creators' feeds as one.
-export async function loadFeed({ creatorId, creatorIds, viewerId, mode, filter = "all", skip = 0, take = PAGE_SIZE, now = new Date() }) {
+//   `channelId` reads one channel's posts instead of the main feed's (the caller has already checked access to it).
+export async function loadFeed({ creatorId, creatorIds, viewerId, mode, filter = "all", channelId = null, skip = 0, take = PAGE_SIZE, now = new Date() }) {
   let where;
   let orderBy = [{ pinned: "desc" }, { publishAt: "desc" }];
-  if (mode === "student") where = { creatorId: creatorIds ? { in: creatorIds } : creatorId, publishAt: { lte: now }, ...audienceFilter(viewerId) };
+  if (mode === "student") where = { creatorId: creatorIds ? { in: creatorIds } : creatorId, channelId, publishAt: { lte: now }, ...audienceFilter(viewerId) };
   else if (filter === "scheduled") {
-    where = { creatorId, publishAt: { gt: now } };
+    where = { creatorId, channelId, publishAt: { gt: now } };
     orderBy = [{ publishAt: "asc" }];
-  } else if (filter === "pinned") where = { creatorId, pinned: true, publishAt: { lte: now } };
-  else where = { creatorId };
+  } else if (filter === "pinned") where = { creatorId, channelId, pinned: true, publishAt: { lte: now } };
+  else where = { creatorId, channelId };
 
   const rows = await db.post.findMany({ where, orderBy, skip, take: take + 1, include: postInclude });
   const page = rows.slice(0, take);
@@ -131,6 +142,15 @@ export async function loadStudentFeed({ userId, skip = 0, take = PAGE_SIZE, now 
   const creators = await creatorsOfStudent(userId);
   if (creators.length === 0) return { posts: [], hasMore: false };
   return loadFeed({ creatorIds: creators.map((c) => c.id), viewerId: userId, mode: "student", skip, take, now });
+}
+
+// One page of a channel's posts for the person asking, or null when they may not open the channel. The creator
+// sees all of it (live and scheduled, with the filters); a student only the live posts.
+export async function loadChannelFeed({ channelId, userId, filter = "all", skip = 0, take = PAGE_SIZE, now = new Date() }) {
+  const found = await loadChannel({ channelId, userId });
+  if (!found) return null;
+  const { role, channel } = found;
+  return loadFeed({ creatorId: channel.creatorId, viewerId: userId, mode: role === "creator" ? "creator" : "student", filter, channelId, skip, take, now });
 }
 
 // A single post for its own page, or null when this person may not see it.
@@ -181,10 +201,13 @@ export async function loadComments({ postId, userId, skip = 0, take = COMMENTS_P
 
 // `imageUrls` are public addresses already uploaded by the caller.
 // `audience` is what resolveAudience returned (everyone by default).
-export function createPost({ creatorId, body, imageUrls = [], publishAt = new Date(), audience = { all: true, courseIds: [] } }) {
+// `channelId` (one of the creator's own channels, checked by the caller) puts the post in that channel; a channel
+// decides who sees its posts, so the post itself is then for everyone in it.
+export function createPost({ creatorId, body, imageUrls = [], publishAt = new Date(), audience = { all: true, courseIds: [] }, channelId = null }) {
   return db.post.create({
     data: {
       creatorId,
+      channelId,
       body,
       publishAt,
       ...audienceData(audience),
@@ -207,9 +230,10 @@ export async function createRepost({ creatorId, postId, body = "", publishAt = n
   }
   // A repost is for the same people as the post inside it, so it can never show that post to anyone who
   // was not meant to see it.
-  const original = await db.post.findUnique({ where: { id: originalId }, select: { audienceAll: true, courses: { select: { courseId: true } } } });
+  const original = await db.post.findUnique({ where: { id: originalId }, select: { audienceAll: true, channelId: true, courses: { select: { courseId: true } } } });
   const audience = { all: original.audienceAll, courseIds: original.courses.map((c) => c.courseId) };
-  const post = await db.post.create({ data: { creatorId, body, publishAt, isRepost: true, repostOfId: originalId, ...audienceData(audience) } });
+  // It is written in the same place as the post inside it.
+  const post = await db.post.create({ data: { creatorId, channelId: original.channelId, body, publishAt, isRepost: true, repostOfId: originalId, ...audienceData(audience) } });
   return { ok: true, post };
 }
 

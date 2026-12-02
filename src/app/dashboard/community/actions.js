@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { requireCreator } from "@/lib/auth";
-import { MAX_IMAGES, createPost, createRepost, deletePost, loadFeed, ownPost, postTextSchema, repostCaptionSchema, resolveAudience, setCommentsOff, setPinned, updatePost } from "@/lib/community";
+import { db } from "@/lib/db";
+import { MAX_IMAGES, createPost, createRepost, deletePost, loadChannelFeed, loadFeed, ownPost, postTextSchema, repostCaptionSchema, resolveAudience, setCommentsOff, setPinned, updatePost } from "@/lib/community";
 import { fromIstInput } from "@/lib/drip";
 import { rateLimit, waitText } from "@/lib/rate-limit";
 import { deletePublicUrls } from "@/lib/r2";
@@ -12,7 +13,7 @@ const PATH = "/dashboard/community";
 
 // Creates a post, or edits one when `id` is set.
 //   formData: id, repostOfId (to repost that post; the caption may then be empty), body, publishAt ("YYYY-MM-DDTHH:mm" in IST, empty = now), keepImageIds (JSON array of
-//   the images of an edited post to keep), image0..image3 (new files), audience ("all" or "courses") with
+//   the images of an edited post to keep), channelId (a new post is written in that channel; empty = the main feed), image0..image3 (new files), audience ("all" or "courses") with
 //   audienceCourseIds (JSON array of course ids) when it is "courses"
 // A post can only be scheduled while it is new or still waiting; a post that is already live keeps its time.
 export async function savePost(formData) {
@@ -31,9 +32,17 @@ export async function savePost(formData) {
   if (at.error) fieldErrors.publishAt = at.error;
   else if (at.value && at.value <= new Date()) fieldErrors.publishAt = "Choose a time in the future, or leave it empty to post now";
 
-  // Who sees the post: everyone, or the chosen courses. A repost follows the post inside it instead.
+  // A new post can go into one of the creator's channels; the channel then decides who sees it. A post never moves.
+  const channelId = id ? "" : String(formData.get("channelId") ?? "");
+  if (channelId && !(await db.channel.findFirst({ where: { id: channelId, creatorId: creator.id }, select: { id: true } }))) {
+    return { error: "This channel no longer exists." };
+  }
+  const inChannel = Boolean(channelId) || Boolean(existing?.channelId);
+
+  // Who sees the post: everyone, or the chosen courses. A repost follows the post inside it instead, and a post in a
+  // channel follows the channel.
   let audience;
-  if (!isRepost) {
+  if (!isRepost && !inChannel) {
     let courseIds = [];
     try {
       const parsed = JSON.parse(String(formData.get("audienceCourseIds") ?? "[]"));
@@ -77,7 +86,7 @@ export async function savePost(formData) {
       const made = await createRepost({ creatorId: creator.id, postId: repostOfId, body: body.data, publishAt: at.value ?? new Date() });
       if (!made.ok) return { error: made.error };
     } else {
-      await createPost({ creatorId: creator.id, body: body.data, imageUrls, publishAt: at.value ?? new Date(), audience });
+      await createPost({ creatorId: creator.id, body: body.data, imageUrls, publishAt: at.value ?? new Date(), audience, channelId: channelId || null });
     }
   } else {
     if (!existing) {
@@ -93,7 +102,7 @@ export async function savePost(formData) {
       publishAt: stillScheduled ? (at.value ?? new Date()) : undefined,
       keepImageIds: isRepost ? [] : keepImageIds,
       newImageUrls: imageUrls,
-      audience,
+      audience: inChannel ? undefined : audience,
     });
     if (!res.ok) {
       await deletePublicUrls(imageUrls);
@@ -101,21 +110,21 @@ export async function savePost(formData) {
     }
     await deletePublicUrls(res.removedUrls);
   }
-  revalidatePath(PATH);
+  revalidatePath(PATH, "layout");
   return { ok: true };
 }
 
 export async function pinPost(postId, pinned) {
   const { creator } = await requireCreator(PATH);
   const res = await setPinned({ postId: String(postId ?? ""), creatorId: creator.id, pinned: Boolean(pinned) });
-  if (res.ok) revalidatePath(PATH);
+  if (res.ok) revalidatePath(PATH, "layout");
   return res;
 }
 
 export async function turnCommentsOff(postId, commentsOff) {
   const { creator } = await requireCreator(PATH);
   const res = await setCommentsOff({ postId: String(postId ?? ""), creatorId: creator.id, commentsOff: Boolean(commentsOff) });
-  if (res.ok) revalidatePath(PATH);
+  if (res.ok) revalidatePath(PATH, "layout");
   return res;
 }
 
@@ -124,16 +133,20 @@ export async function removePost(postId) {
   const res = await deletePost({ postId: String(postId ?? ""), creatorId: creator.id });
   if (res.ok) {
     await deletePublicUrls(res.removedUrls);
-    revalidatePath(PATH);
+    revalidatePath(PATH, "layout");
     return { ok: true };
   }
   return res;
 }
 
-// "Load more" on the creator's feed.
-export async function loadMoreCreatorPosts({ filter, skip } = {}) {
+// "Load more" on the creator's feed, or on one channel when `channelId` is given.
+export async function loadMoreCreatorPosts({ filter, skip, channelId } = {}) {
   const { user, creator } = await requireCreator(PATH);
   const safe = ["all", "pinned", "scheduled"].includes(filter) ? filter : "all";
   const start = Math.max(0, Math.floor(Number(skip) || 0));
+  if (channelId) {
+    const page = await loadChannelFeed({ channelId: String(channelId), userId: user.id, filter: safe, skip: start });
+    return page ? { ok: true, ...page } : { error: "This channel no longer exists." };
+  }
   return { ok: true, ...(await loadFeed({ creatorId: creator.id, viewerId: user.id, mode: "creator", filter: safe, skip: start })) };
 }

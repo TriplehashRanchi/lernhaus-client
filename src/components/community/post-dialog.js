@@ -8,6 +8,7 @@ import { savePost } from "@/app/dashboard/community/actions";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { AudiencePicker } from "@/components/community/audience-picker";
+import { ChannelPicker } from "@/components/community/channel-picker";
 import { EmbeddedPost } from "@/components/community/embedded-post";
 import { MAX_IMAGES, POST_MAX } from "@/lib/community-text";
 import { toIstInput } from "@/lib/drip";
@@ -24,7 +25,8 @@ function initials(name) {
 
 // The form inside the window. It is mounted fresh each time the window opens, so it always starts from
 // the post being edited (or blank) with no syncing needed. `post` is null for a new post.
-function PostForm({ onOpenChange, post, repostOf, creator, courses }) {
+//   `channels` are the creator's channels a new post can go into; `defaultChannelId` is the one chosen to start with.
+function PostForm({ onOpenChange, post, repostOf, creator, courses, channels, defaultChannelId }) {
   const router = useRouter();
   // A repost shows an earlier post inside it. Reposting a repost shows the original, never a repost within a repost.
   const embedded = post?.isRepost ? post.repost : repostOf ? (repostOf.isRepost ? repostOf.repost : repostOf) : null;
@@ -41,6 +43,9 @@ function PostForm({ onOpenChange, post, repostOf, creator, courses }) {
   // Who sees the post. A repost has no choice: it is for the same people as the post inside it.
   const [audience, setAudience] = useState({ all: post?.audience?.all ?? true, ids: post?.audience?.courses.map((c) => c.id) ?? [] });
   const [picking, setPicking] = useState(false);
+  // Where a new post goes: the main feed, or a channel (which then decides who sees it). A post never moves.
+  const [channelId, setChannelId] = useState(post ? "" : (channels.some((c) => c.id === defaultChannelId) ? defaultChannelId : ""));
+  const inChannel = post ? Boolean(post.channel) : Boolean(channelId);
   const audienceLabel = audience.all ? "Everyone" : audience.ids.length === 1 ? (courses.find((c) => c.id === audience.ids[0])?.title ?? "1 course") : `${audience.ids.length} courses`;
 
   // A live post keeps its time; only a new or still-waiting post can be scheduled.
@@ -69,6 +74,7 @@ function PostForm({ onOpenChange, post, repostOf, creator, courses }) {
     const fd = new FormData();
     fd.set("id", post?.id ?? "");
     fd.set("repostOfId", !post && repostOf ? repostOf.id : "");
+    fd.set("channelId", !post && !repostOf ? channelId : "");
     fd.set("body", body);
     fd.set("publishAt", canSchedule && scheduling ? publishAt : "");
     fd.set("audience", audience.all ? "all" : "courses");
@@ -135,7 +141,13 @@ function PostForm({ onOpenChange, post, repostOf, creator, courses }) {
           </Avatar>
           <div className="min-w-0">
             <p className="text-lg font-semibold leading-tight">{creator.name}</p>
-            {!isRepost && (
+            {!isRepost && !post && channels.length > 0 && <ChannelPicker channels={channels} value={channelId} onChange={setChannelId} />}
+            {post?.channel && (
+              <span className="mt-1 inline-flex items-center gap-1.5 rounded-md bg-slate-100 px-2.5 py-1 text-sm font-medium text-slate-700">
+                {post.channel.emoji || "💬"} {post.channel.name}
+              </span>
+            )}
+            {!isRepost && !inChannel && (
               <button
                 type="button"
                 onClick={() => setPicking(true)}
@@ -252,7 +264,7 @@ function PostForm({ onOpenChange, post, repostOf, creator, courses }) {
 
 // "Create new post" window (also used to edit a post, or to repost one with `repostOf`): text, up to four
 // pictures (none on a repost), and an optional time to publish later. No border, just a soft shadow.
-export function PostDialog({ open, onOpenChange, post, repostOf, creator, courses = [] }) {
+export function PostDialog({ open, onOpenChange, post, repostOf, creator, courses = [], channels = [], defaultChannelId = "" }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -260,7 +272,7 @@ export function PostDialog({ open, onOpenChange, post, repostOf, creator, course
         className="gap-0 overflow-hidden p-0"
         style={{ maxWidth: "34rem", minHeight: "min(33rem, 85vh)", maxHeight: "85vh", display: "flex", flexDirection: "column", boxShadow: "0 24px 60px rgba(15, 23, 42, 0.25)" }}
       >
-        <PostForm onOpenChange={onOpenChange} post={post} repostOf={repostOf} creator={creator} courses={courses} />
+        <PostForm onOpenChange={onOpenChange} post={post} repostOf={repostOf} creator={creator} courses={courses} channels={channels} defaultChannelId={defaultChannelId} />
       </DialogContent>
     </Dialog>
   );

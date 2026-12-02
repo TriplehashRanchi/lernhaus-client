@@ -19,7 +19,7 @@ async function Community() {
   if (creators.length === 0) {
     return (
       <div className="mx-auto max-w-2xl">
-        <h1 className="mb-5 text-2xl font-semibold tracking-tight">Community</h1>
+        <h1 className="mb-5 text-2xl font-semibold tracking-tight">Feed</h1>
         <EmptyState icon={MessagesSquare} title="No community yet" description="When you join a course, the creator's posts will show up here." />
       </div>
     );
@@ -29,7 +29,7 @@ async function Community() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <h1 className="mb-5 text-2xl font-semibold tracking-tight">Community</h1>
+      <h1 className="mb-5 text-2xl font-semibold tracking-tight">Feed</h1>
       <Feed mode="student" initialPosts={posts} initialHasMore={hasMore} />
     </div>
   );

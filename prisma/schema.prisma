@@ -78,19 +78,20 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  creator      Creator?
-  enrollments  Enrollment[]
-  orders       Order[]
-  progress     LessonProgress[]
-  certificates Certificate[]
-  postComments PostComment[]
-  postLikes    PostLike[]
-  postViews    PostView[]
-  pointEvents  PointEvent[]
-  badgeAwards  BadgeAward[]
-  affiliations Affiliate[]
-  questions    LessonQuestion[]
-  answers      LessonReply[]
+  creator            Creator?
+  enrollments        Enrollment[]
+  orders             Order[]
+  progress           LessonProgress[]
+  certificates       Certificate[]
+  postComments       PostComment[]
+  postLikes          PostLike[]
+  channelMemberships ChannelMember[]
+  postViews          PostView[]
+  pointEvents        PointEvent[]
+  badgeAwards        BadgeAward[]
+  affiliations       Affiliate[]
+  questions          LessonQuestion[]
+  answers            LessonReply[]
 }
 
 model Creator {
@@ -125,6 +126,9 @@ model Creator {
   badges               Badge[]
   affiliates           Affiliate[]
   storefrontSections   StorefrontSection[]
+  channelGroups        ChannelGroup[]
+  channels             Channel[]
+  communityLinks       CommunityLink[]
 }
 
 // The sellable product. Price, sales page and checkout live here; courses are the
@@ -195,6 +199,7 @@ model Course {
   certificateTemplate CertificateTemplate?
   certificates        Certificate[]
   postAudiences       PostCourse[]
+  channelAudiences    ChannelCourse[]
   gamification        GamificationCourse?
 
   @@unique([creatorId, slug])
@@ -548,7 +553,10 @@ model Post {
   // The flag is kept apart from the course list so that deleting a chosen course can never turn a
   // targeted post into one for everybody.
   audienceAll Boolean   @default(true)
+  // The channel the post was written in, or none for a post on the main feed.
+  channelId   String?
 
+  channel  Channel?      @relation(fields: [channelId], references: [id], onDelete: Cascade)
   courses  PostCourse[]
   creator  Creator       @relation(fields: [creatorId], references: [id], onDelete: Cascade)
   repostOf Post?         @relation("Reposts", fields: [repostOfId], references: [id], onDelete: SetNull)
@@ -563,6 +571,89 @@ model Post {
 }
 
 // A course a post is meant for (only used when the post's audienceAll is false).
+// ---------------------------------------------------------------- channels
+
+// A channel is a feed of its own inside the community, for some of the creator's students. Until the creator makes
+// it VISIBLE it is HIDDEN: only the creator sees it.
+enum ChannelVisibility {
+  HIDDEN
+  VISIBLE
+}
+
+// A heading in the community menu that holds channels.
+model ChannelGroup {
+  id        String @id @default(cuid())
+  creatorId String
+  name      String
+  position  Int    @default(0)
+
+  creator  Creator   @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  channels Channel[]
+
+  @@index([creatorId, position])
+}
+
+model Channel {
+  id          String            @id @default(cuid())
+  creatorId   String
+  groupId     String?
+  name        String
+  emoji       String            @default("")
+  // A picture uploaded for the channel; when there is none the emoji (or a plain icon) is shown.
+  imageUrl    String?
+  position    Int               @default(0)
+  visibility  ChannelVisibility @default(HIDDEN)
+  // Who belongs: every student of the creator (audienceAll), or the students of the chosen courses, or the chosen
+  // students (any of these can be combined). Kept apart from the lists so that deleting a course can never turn a
+  // chosen audience into everybody.
+  audienceAll Boolean           @default(true)
+  createdAt   DateTime          @default(now())
+
+  group   ChannelGroup?   @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  creator Creator         @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  courses ChannelCourse[]
+  members ChannelMember[]
+  posts   Post[]
+
+  @@index([creatorId, position])
+  @@index([groupId])
+}
+
+model ChannelCourse {
+  channelId String
+  courseId  String
+
+  channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  course  Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@id([channelId, courseId])
+  @@index([courseId])
+}
+
+model ChannelMember {
+  channelId String
+  userId    String @db.Uuid
+
+  channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([channelId, userId])
+  @@index([userId])
+}
+
+// A link shown in the community menu (a website, a group chat, a form).
+model CommunityLink {
+  id        String @id @default(cuid())
+  creatorId String
+  title     String
+  url       String
+  position  Int    @default(0)
+
+  creator Creator @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  @@index([creatorId, position])
+}
+
 model PostCourse {
   postId   String
   courseId String

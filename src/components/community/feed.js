@@ -9,6 +9,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/empty-state";
 import { EmptyBox } from "@/components/community/empty-box";
+import { useCommunity } from "@/components/community/community-data";
 import { PostCard } from "@/components/community/post-card";
 import { PostDialog } from "@/components/community/post-dialog";
 import { cn } from "@/lib/utils";
@@ -33,7 +34,10 @@ const FILTERS = [
 // "Load more" fetches the next ones.
 //   mode "creator": creator = { name, avatarUrl }, courses = [{ id, title, status }] for "who can see this", filter = "all" | "pinned" | "scheduled"
 //   mode "student": the posts of all the creators the student learns from, in one list
-export function Feed({ mode, initialPosts, initialHasMore, creator, courses, filter = "all" }) {
+//   channelId: show (and post into) that channel instead of the main feed
+export function Feed({ mode, initialPosts, initialHasMore, creator, courses, filter = "all", channelId = "" }) {
+  const { basePath, channels } = useCommunity();
+  const home = channelId ? `${basePath}/c/${channelId}` : basePath;
   const [posts, setPosts] = useState(initialPosts);
   const [hasMore, setHasMore] = useState(initialHasMore);
   const [loading, setLoading] = useState(false);
@@ -43,7 +47,7 @@ export function Feed({ mode, initialPosts, initialHasMore, creator, courses, fil
   async function more() {
     setLoading(true);
     try {
-      const res = isCreator ? await loadMoreCreatorPosts({ filter, skip: posts.length }) : await loadMoreStudentPosts({ skip: posts.length });
+      const res = isCreator ? await loadMoreCreatorPosts({ filter, skip: posts.length, channelId }) : await loadMoreStudentPosts({ skip: posts.length, channelId });
       if (res?.ok) {
         setPosts((x) => [...x, ...res.posts.filter((p) => !x.some((y) => y.id === p.id))]);
         setHasMore(res.hasMore);
@@ -74,7 +78,7 @@ export function Feed({ mode, initialPosts, initialHasMore, creator, courses, fil
             {FILTERS.map((f) => (
               <Link
                 key={f.value}
-                href={f.value === "all" ? "/dashboard/community" : `/dashboard/community?filter=${f.value}`}
+                href={f.value === "all" ? home : `${home}?filter=${f.value}`}
                 aria-current={filter === f.value ? "page" : undefined}
                 className={cn(
                   "rounded-full border px-4 py-1.5 text-sm transition",
@@ -132,7 +136,7 @@ export function Feed({ mode, initialPosts, initialHasMore, creator, courses, fil
         </div>
       )}
 
-      {isCreator && <PostDialog open={dialog.open} onOpenChange={(open) => setDialog((d) => ({ ...d, open }))} post={dialog.post} repostOf={dialog.repostOf} creator={creator} courses={courses} />}
+      {isCreator && <PostDialog open={dialog.open} onOpenChange={(open) => setDialog((d) => ({ ...d, open }))} post={dialog.post} repostOf={dialog.repostOf} creator={creator} courses={courses} channels={channels} defaultChannelId={channelId} />}
     </div>
   );
 }

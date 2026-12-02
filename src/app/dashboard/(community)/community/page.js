@@ -19,8 +19,8 @@ export default async function CommunityPage({ searchParams }) {
   const version = `${filter}|` + posts.map((p) => `${p.id}:${p.pinned}:${p.commentsOff}:${p.editedAt ?? ""}:${p.scheduled}`).join(",");
 
   return (
-    <div className="mx-auto max-w-6xl">
-      <h1 className="mb-5 text-2xl font-semibold tracking-tight">Community</h1>
+    <div className="mx-auto max-w-2xl">
+      <h1 className="mb-5 text-2xl font-semibold tracking-tight">Feed</h1>
       <Feed
         key={version}
         mode="creator"

@@ -1,0 +1,108 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Eye, EyeOff, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { changeChannelVisibility, removeChannel } from "@/app/dashboard/community/channel-actions";
+import { askConfirm } from "@/components/confirm";
+import { toast } from "@/components/toast";
+import { ChannelDialog } from "@/components/community/channel-dialogs";
+import { useCommunity } from "@/components/community/community-data";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+// "For every student" or "For the students of 2 courses".
+function describe({ all, courseIds }) {
+  return all ? "For every student" : `For the students of ${plural(courseIds.length, "course")}`;
+}
+
+// The top of a channel's page: its picture and name, who it is for, and (for the creator) the menu to edit,
+// show or hide, and delete it.
+export function ChannelHeader({ channel }) {
+  const router = useRouter();
+  const { canManage, basePath, groups, courses } = useCommunity();
+  const [editing, setEditing] = useState(false);
+  const hidden = channel.visibility === "HIDDEN";
+
+  async function toggleVisibility() {
+    const res = await changeChannelVisibility(channel.id, hidden ? "VISIBLE" : "HIDDEN").catch(() => null);
+    if (res?.ok) {
+      toast.success(hidden ? "Channel is now visible to its members" : "Channel is now hidden");
+      router.refresh();
+    } else toast.error(res?.error ?? "Could not change the channel.");
+  }
+
+  async function remove() {
+    if (!(await askConfirm({ title: "Delete channel", message: `Are you sure you want to delete "${channel.name}"? All of its posts, comments and likes are deleted with it.`, action: "Delete" }))) return;
+    const res = await removeChannel(channel.id).catch(() => null);
+    if (res?.ok) {
+      toast.success("Channel deleted");
+      router.push(basePath);
+      router.refresh();
+    } else toast.error(res?.error ?? "Could not delete the channel.");
+  }
+
+  return (
+    <header className="-mx-4 -mt-6 border-b border-border bg-background px-4 sm:-mx-8 sm:-mt-8 sm:px-8">
+      <div className="flex items-start gap-4 pb-3 pt-5">
+      <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted text-3xl leading-none" aria-hidden>
+        {channel.imageUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={channel.imageUrl} alt="" className="h-full w-full object-cover" />
+        ) : (
+          channel.emoji || "💬"
+        )}
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h1 className="break-words text-2xl font-semibold tracking-tight">{channel.name}</h1>
+          {canManage && hidden && (
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-slate-700">
+              <EyeOff className="h-3.5 w-3.5" aria-hidden /> Hidden
+            </span>
+          )}
+        </div>
+        {canManage ? (
+          <button type="button" onClick={() => setEditing(true)} className="mt-0.5 text-left text-sm text-muted-foreground hover:text-foreground hover:underline">
+            {describe(channel.audience)}. Click here for channel info
+          </button>
+        ) : (
+          <p className="mt-0.5 text-sm text-muted-foreground">By {channel.creatorName}</p>
+        )}
+      </div>
+
+      {canManage && (
+        <>
+          <DropdownMenu>
+            <DropdownMenuTrigger aria-label="Channel options" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-700 outline-none hover:bg-muted">
+              <MoreHorizontal className="h-5 w-5" aria-hidden />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56 p-1.5">
+              <DropdownMenuItem onClick={() => setEditing(true)} className="gap-2.5 px-3 py-2.5 text-[15px]">
+                <Pencil className="h-4 w-4" aria-hidden /> Edit channel
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={toggleVisibility} className="gap-2.5 px-3 py-2.5 text-[15px]">
+                {hidden ? <Eye className="h-4 w-4" aria-hidden /> : <EyeOff className="h-4 w-4" aria-hidden />}
+                {hidden ? "Make visible" : "Hide channel"}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={remove} className="gap-2.5 px-3 py-2.5 text-[15px] text-destructive">
+                <Trash2 className="h-4 w-4" aria-hidden /> Delete channel
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <ChannelDialog open={editing} onOpenChange={setEditing} channel={channel} groups={groups} courses={courses} />
+        </>
+      )}
+      </div>
+
+      {/* The channel's tabs. Feed is the only one for now. */}
+      <nav aria-label="Channel sections" className="flex gap-6">
+        <span aria-current="page" className="-mb-px inline-block border-b-[3px] border-brand-600 pb-2.5 pt-1 text-[15px] font-semibold text-brand-700">
+          Feed
+        </span>
+      </nav>
+    </header>
+  );
+}
