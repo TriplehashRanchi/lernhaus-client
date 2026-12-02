@@ -5,8 +5,8 @@ import { cn } from "@/lib/utils";
 // is for a dark background. The size comes from the text size of `className`.
 const FIRST = { dark: "text-slate-800", light: "text-white" };
 const SECOND = {
-  dark: "from-brand-600 to-violet-500",
-  light: "from-sky-200 to-violet-300",
+  dark: "from-brand-600 to-amber-500",
+  light: "from-amber-200 to-orange-300",
 };
 
 export function Logo({ tone = "dark", className }) {

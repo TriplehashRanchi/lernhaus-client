@@ -126,7 +126,7 @@ export function CheckoutCard({ offerId, title, type, priceInr, compareAtPriceInr
       description: payment.description,
       order_id: payment.orderId,
       prefill: payment.prefill,
-      theme: { color: "#3737ff" },
+      theme: { color: "#d6420a" },
       handler: (r) =>
         confirm(
           { razorpayOrderId: r.razorpay_order_id, razorpayPaymentId: r.razorpay_payment_id, razorpaySignature: r.razorpay_signature },
@@ -351,7 +351,7 @@ export function CheckoutCard({ offerId, title, type, priceInr, compareAtPriceInr
                         type="button"
                         onClick={applyCode}
                         disabled={applying || busy || !hydrated}
-                        className="h-11 shrink-0 rounded-lg border border-brand-600 px-4 text-sm font-semibold text-brand-700 hover:bg-brand-50 disabled:opacity-60"
+                        className="h-11 shrink-0 rounded-lg border border-brand-600 px-4 text-sm font-semibold text-brand-700 hover:bg-muted disabled:opacity-60"
                       >
                         {applying ? "Checking…" : "Apply"}
                       </button>

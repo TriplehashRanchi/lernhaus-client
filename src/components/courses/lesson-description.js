@@ -57,7 +57,7 @@ export function LessonDescription({ lesson }) {
         </p>
       )}
       <div className="flex justify-end gap-3">
-        <Button type="button" variant="secondary" size="lg" className="h-11 bg-slate-200 px-5 font-semibold text-slate-900 hover:bg-slate-300" onClick={cancel} disabled={pending}>
+        <Button type="button" variant="secondary" size="lg" className="h-11 bg-slate-200 px-5 font-semibold text-slate-900 hover:bg-slate-300/50" onClick={cancel} disabled={pending}>
           Cancel
         </Button>
         <Button type="button" size="lg" className="h-11 bg-slate-900 px-5 font-semibold text-white hover:bg-slate-800 disabled:bg-slate-500 disabled:opacity-100" onClick={save} disabled={pending || !changed}>

@@ -96,7 +96,7 @@ function AskForm({ lessonId, onAsked, onCancel }) {
           </p>
         )}
         <div className="flex justify-end gap-3">
-          <button type="button" onClick={onCancel} disabled={pending} className="h-11 rounded-lg px-5 text-base font-semibold hover:bg-slate-100">
+          <button type="button" onClick={onCancel} disabled={pending} className="h-11 rounded-lg px-5 text-base font-semibold hover:bg-slate-100/70">
             Cancel
           </button>
           <button type="submit" disabled={pending || picture.preparing || !title.trim()} className={dark}>

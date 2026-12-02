@@ -64,7 +64,7 @@ export function ConfirmHost() {
         >
           <div className="flex items-start justify-between gap-4">
             <AlertDialog.Title className="min-w-0 break-words pt-0.5 text-xl font-semibold leading-7">{title}</AlertDialog.Title>
-            <button type="button" onClick={() => answer(false)} aria-label="Close" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-200 text-slate-900 outline-none transition hover:bg-slate-300 focus-visible:ring-3 focus-visible:ring-ring/50">
+            <button type="button" onClick={() => answer(false)} aria-label="Close" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-200 text-slate-900 outline-none transition hover:bg-slate-300/50 focus-visible:ring-3 focus-visible:ring-ring/50">
               <X className="h-5 w-5" aria-hidden />
             </button>
           </div>

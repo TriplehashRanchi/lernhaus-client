@@ -118,7 +118,7 @@ export function CertificateEditor({ courses, initial, creatorName, fixedCourseId
     <div className="cert-editor flex min-h-screen flex-col bg-background">
       <header className="flex items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-6">
         <div className="flex items-center gap-3">
-          <Link href="/dashboard/certificates" aria-label="Close" className="flex h-10 w-10 items-center justify-center rounded-full bg-muted hover:bg-slate-200">
+          <Link href="/dashboard/certificates" aria-label="Close" className="flex h-10 w-10 items-center justify-center rounded-full bg-muted hover:bg-slate-200/60">
             <X className="h-5 w-5" aria-hidden />
           </Link>
           <div>

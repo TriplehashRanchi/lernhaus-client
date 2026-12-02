@@ -18,7 +18,7 @@ export function CopyButton({ value, label = "Copy" }) {
       onClick={copy}
       aria-label={label}
       title={label}
-      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-brand-600 hover:bg-brand-50"
+      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-brand-600 hover:bg-muted"
     >
       <Copy className="h-4 w-4" aria-hidden />
     </button>

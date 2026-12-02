@@ -34,7 +34,7 @@ const FILTERS = [
 // The same headings, column dividers and square buttons as the Offers and Coupons tables.
 const divider = "relative px-4 py-5 text-center font-semibold before:absolute before:left-0 before:top-1/4 before:h-1/2 before:w-px before:bg-border";
 const square =
-  "inline-flex h-10 w-10 items-center justify-center rounded-lg bg-slate-200 text-slate-800 outline-none transition hover:bg-slate-300 focus-visible:ring-3 focus-visible:ring-ring/50";
+  "inline-flex h-10 w-10 items-center justify-center rounded-lg bg-slate-200 text-slate-800 outline-none transition hover:bg-slate-300/50 focus-visible:ring-3 focus-visible:ring-ring/50";
 
 // Every automatic email with its switch and its editor.
 export function TemplateList({ templates }) {

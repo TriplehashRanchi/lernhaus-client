@@ -133,7 +133,7 @@ export function CommentThread({ postId, commentsOff, onCount }) {
             disabled={busy || !text.trim()}
             aria-label="Send comment"
             title="Send"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-600 transition hover:bg-slate-100 enabled:text-slate-700 disabled:opacity-40"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-600 transition hover:bg-slate-100/70 enabled:text-slate-700 disabled:opacity-40"
           >
             <SendHorizontal className="h-6 w-6" aria-hidden />
           </button>
@@ -165,7 +165,7 @@ export function CommentThread({ postId, commentsOff, onCount }) {
                   </div>
                   {c.canDelete && (
                     <DropdownMenu>
-                      <DropdownMenuTrigger aria-label="Comment options" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-600 outline-none transition hover:bg-slate-100 focus-visible:ring-3 focus-visible:ring-ring/50">
+                      <DropdownMenuTrigger aria-label="Comment options" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-600 outline-none transition hover:bg-slate-100/70 focus-visible:ring-3 focus-visible:ring-ring/50">
                         <MoreHorizontal className="h-5 w-5" aria-hidden />
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="start" className="w-44 p-1.5">

@@ -38,7 +38,7 @@ export function PayoutSection({ account, locked }) {
           type="button"
           onClick={() => setEditing(true)}
           aria-label="Add bank account"
-          className="flex min-h-64 w-full flex-col items-center justify-center gap-4 rounded-xl border border-dashed border-slate-300 bg-slate-50 text-slate-800 transition hover:border-slate-400 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="flex min-h-64 w-full flex-col items-center justify-center gap-4 rounded-xl border border-dashed border-slate-300 bg-slate-50 text-slate-800 transition hover:border-slate-400 hover:bg-slate-100/70 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <span className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-slate-600">
             <Plus className="h-5 w-5" aria-hidden />

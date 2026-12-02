@@ -26,7 +26,7 @@ function Detail({ label, value }) {
         type="button"
         onClick={() => copyText(value, `${label} copied`)}
         aria-label={`Copy ${label}`}
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-brand-600 outline-none transition hover:bg-brand-50 focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-brand-600 outline-none transition hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
       >
         <Copy className="h-4 w-4" aria-hidden />
       </button>

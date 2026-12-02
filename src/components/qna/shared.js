@@ -125,7 +125,7 @@ export function Chosen({ picture, className }) {
 export function UploadSquare({ picture }) {
   if (picture.preview) return <Chosen picture={picture} />;
   return (
-    <PictureButton picture={picture} disabled={picture.preparing} className="flex h-32 w-32 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 text-base outline-none transition hover:border-brand-500 hover:bg-brand-50 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60">
+    <PictureButton picture={picture} disabled={picture.preparing} className="flex h-32 w-32 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 text-base outline-none transition hover:border-brand-500 hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60">
       <Plus className="h-5 w-5" aria-hidden />
       {picture.preparing ? "Adding…" : "Upload"}
     </PictureButton>

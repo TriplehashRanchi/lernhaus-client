@@ -48,7 +48,7 @@ function Images({ images }) {
   );
 }
 
-const footerButton = "inline-flex items-center gap-2 rounded-lg px-2 py-1.5 text-[15px] text-slate-600 transition hover:bg-slate-100";
+const footerButton = "inline-flex items-center gap-2 rounded-lg px-2 py-1.5 text-[15px] text-slate-600 transition hover:bg-slate-100/70";
 
 // A post, the same on both sides of the feed.
 //   role "creator": the three-dot menu with pin, edit, remove...; the heart only shows the count.
@@ -163,7 +163,7 @@ export function PostCard({ post: initial, role, onEdit, onRepost, single = false
         </div>
         {isCreator && (
           <DropdownMenu>
-            <DropdownMenuTrigger aria-label="Post options" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-600 outline-none transition hover:bg-slate-100 focus-visible:ring-3 focus-visible:ring-ring/50">
+            <DropdownMenuTrigger aria-label="Post options" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-600 outline-none transition hover:bg-slate-100/70 focus-visible:ring-3 focus-visible:ring-ring/50">
               <MoreHorizontal className="h-5 w-5" aria-hidden />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-64 p-2">

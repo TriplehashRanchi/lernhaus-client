@@ -149,7 +149,7 @@ export function TemplateEditor({ kind, template, creatorName, fromName, creatorE
   return (
     <div className="flex min-h-screen flex-col bg-surface">
       <header className="sticky top-0 z-20 flex flex-wrap items-center gap-3 border-b border-border bg-background px-4 py-3 sm:px-6">
-        <button type="button" onClick={back} aria-label="Back to automations" className="flex h-10 w-10 items-center justify-center rounded-full bg-muted hover:bg-slate-200">
+        <button type="button" onClick={back} aria-label="Back to automations" className="flex h-10 w-10 items-center justify-center rounded-full bg-muted hover:bg-slate-200/60">
           <ArrowLeft className="h-5 w-5" aria-hidden />
         </button>
         <div className="min-w-0 flex-1">
@@ -195,7 +195,7 @@ export function TemplateEditor({ kind, template, creatorName, fromName, creatorE
                     // Keeps the cursor where it is while clicking.
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => insert(v)}
-                    className="rounded-full border border-brand-100 bg-brand-50 px-3 py-1 font-mono text-xs font-semibold text-brand-700 hover:bg-brand-100"
+                    className="rounded-full border border-brand-100 bg-brand-50 px-3 py-1 font-mono text-xs font-semibold text-brand-700 hover:bg-muted"
                   >
                     {`{${v}}`}
                   </button>

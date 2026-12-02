@@ -53,7 +53,7 @@ function initials(name) {
 
 // Round grey buttons on the right of the bar (apps, notifications).
 const roundButton =
-  "flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 text-slate-700 outline-none transition hover:bg-slate-200 focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:bg-slate-200";
+  "flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 text-slate-700 outline-none transition hover:bg-slate-200/60 focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:bg-slate-200";
 
 // A menu row with its icon in a grey circle.
 const rowClass = "gap-4 rounded-xl px-3 py-2.5 text-base font-medium";
@@ -94,8 +94,8 @@ export function DashboardTopbar() {
                 className={cn(
                   "relative isolate flex min-w-24 flex-col items-center justify-center gap-1.5 border-b-[3px] px-4 pt-1 transition before:absolute before:inset-x-0 before:inset-y-1.5 before:-z-10 before:rounded-lg before:transition",
                   active
-                    ? "border-brand-600 text-brand-600 hover:before:bg-brand-50"
-                    : "border-transparent text-[#656565] hover:text-slate-900 hover:before:bg-slate-100"
+                    ? "border-brand-600 text-brand-600 hover:before:bg-muted"
+                    : "border-transparent text-[#656565] hover:text-slate-900 hover:before:bg-muted"
                 )}
               >
                 <Icon weight="fill" className="h-6 w-6" aria-hidden />

@@ -53,7 +53,7 @@ function RoundIconButton({ label, onClick, disabled, children }) {
       title={label}
       onClick={onClick}
       disabled={disabled}
-      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-300/70 text-slate-800 outline-none transition hover:bg-slate-300 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
+      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-300/70 text-slate-800 outline-none transition hover:bg-slate-300/50 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50"
     >
       {children}
     </button>
@@ -97,7 +97,7 @@ function ChapterForm({ number, colon, initialTitle = "", placeholder, onSubmit, 
           type="button"
           variant="secondary"
           size="lg"
-          className="h-10 bg-slate-200 px-5 font-semibold text-slate-900 hover:bg-slate-300"
+          className="h-10 bg-slate-200 px-5 font-semibold text-slate-900 hover:bg-slate-300/50"
           onClick={onCancel}
         >
           Cancel
@@ -189,7 +189,7 @@ function ChapterRow({ lesson, number, open, onToggle, onClose, run, pending }) {
           <Button
             variant="secondary"
             size="lg"
-            className="h-10 bg-slate-200 px-4 font-semibold text-slate-900 hover:bg-slate-300"
+            className="h-10 bg-slate-200 px-4 font-semibold text-slate-900 hover:bg-slate-300/50"
             onClick={() => !open && onToggle()}
           >
             <Plus aria-hidden /> Content
@@ -386,7 +386,7 @@ function SectionForm({ initialTitle = "", className, label, pending, onSubmit, o
           type="button"
           variant="secondary"
           size="lg"
-          className="h-10 bg-slate-200 px-5 font-semibold text-slate-900 hover:bg-slate-300"
+          className="h-10 bg-slate-200 px-5 font-semibold text-slate-900 hover:bg-slate-300/50"
           onClick={onCancel}
         >
           Cancel

@@ -35,7 +35,7 @@ export function AffiliateTabs() {
 // The table and button styles of the Offers and Coupons pages.
 export const th = "relative px-4 py-4 font-semibold before:absolute before:left-0 before:top-1/4 before:h-1/2 before:w-px before:bg-border";
 export const square =
-  "flex h-10 w-10 items-center justify-center rounded-lg bg-slate-200 text-slate-800 outline-none transition hover:bg-slate-300 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50";
+  "flex h-10 w-10 items-center justify-center rounded-lg bg-slate-200 text-slate-800 outline-none transition hover:bg-slate-300/50 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50";
 export const big = "h-11 px-5 text-sm font-semibold";
 
 const STATUS = {

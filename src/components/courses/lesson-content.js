@@ -440,7 +440,7 @@ function SummaryCard({ lesson, onEdit }) {
           aria-label="Edit content"
           title="Edit content"
           onClick={onEdit}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-200 text-slate-800 outline-none transition hover:bg-slate-300 focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-200 text-slate-800 outline-none transition hover:bg-slate-300/50 focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <Pencil className="h-4 w-4" aria-hidden />
         </button>

@@ -106,7 +106,7 @@ function VideoDialog({ lesson, open, onClose, onStart, onLinkSaved }) {
         <div className="relative px-12 text-center">
           <DialogTitle className="text-xl font-semibold leading-9">Upload Video</DialogTitle>
           <DialogDescription className="sr-only">Add the video for {lesson.title}.</DialogDescription>
-          <button type="button" onClick={onClose} disabled={busy} aria-label="Close" className="absolute right-0 top-0 flex h-9 w-9 items-center justify-center rounded-full bg-slate-200 text-slate-800 transition hover:bg-slate-300 disabled:opacity-50">
+          <button type="button" onClick={onClose} disabled={busy} aria-label="Close" className="absolute right-0 top-0 flex h-9 w-9 items-center justify-center rounded-full bg-slate-200 text-slate-800 transition hover:bg-slate-300/50 disabled:opacity-50">
             <X className="h-5 w-5" aria-hidden />
           </button>
         </div>
@@ -152,7 +152,7 @@ function VideoDialog({ lesson, open, onClose, onStart, onLinkSaved }) {
               onClick={() => input.current?.click()}
               onDragOver={(e) => e.preventDefault()}
               onDrop={drop}
-              className="flex aspect-video w-full flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-slate-300 bg-slate-100 px-6 text-center outline-none transition hover:border-brand-500 hover:bg-brand-50 focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="flex aspect-video w-full flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-slate-300 bg-slate-100 px-6 text-center outline-none transition hover:border-brand-500 hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
             >
               <CloudUpload className="h-10 w-10 text-brand-600" aria-hidden />
               <span className="text-base font-semibold">Click here to upload video from computer</span>

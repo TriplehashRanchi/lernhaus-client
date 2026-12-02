@@ -178,7 +178,7 @@ export function CourseInfo({ course, offers, hydrated }) {
                     setOfferIds((ids) => ids.filter((x) => x !== o.id));
                     setErrors((e) => ({ ...e, offers: undefined }));
                   }}
-                  className="flex h-5 w-5 items-center justify-center rounded-full text-slate-600 hover:bg-slate-300"
+                  className="flex h-5 w-5 items-center justify-center rounded-full text-slate-600 hover:bg-slate-300/50"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden />
                 </button>
@@ -278,7 +278,7 @@ export function CourseInfo({ course, offers, hydrated }) {
                   htmlFor="course-cover"
                   className={cn(
                     buttonVariants({ variant: "secondary", size: "lg" }),
-                    "h-10 cursor-pointer bg-slate-200 px-5 font-semibold text-slate-900 hover:bg-slate-300"
+                    "h-10 cursor-pointer bg-slate-200 px-5 font-semibold text-slate-900 hover:bg-slate-300/50"
                   )}
                 >
                   <Upload aria-hidden /> {coverPreview ? "Change cover" : "Upload cover"}

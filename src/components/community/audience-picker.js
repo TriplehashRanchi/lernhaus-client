@@ -34,7 +34,7 @@ export function AudiencePicker({ courses, value, onSave, onBack, onClose }) {
     });
 
   const canSave = all || ids.size > 0;
-  const round = "flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 hover:bg-slate-200";
+  const round = "flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 hover:bg-slate-200/60";
   const choice = (on) => cn("flex w-full items-start gap-3 rounded-xl border px-4 py-3 text-left transition", on ? "border-brand-600 bg-brand-50" : "border-border hover:bg-slate-50");
 
   return (
@@ -79,7 +79,7 @@ export function AudiencePicker({ courses, value, onSave, onBack, onClose }) {
             ) : (
               <>
                 <label className="flex cursor-pointer items-center gap-2 text-[15px]">
-                  <input type="checkbox" checked={everyShownTicked} onChange={toggleShown} className="h-4 w-4 accent-[var(--color-brand-600,#3737ff)]" /> Select all
+                  <input type="checkbox" checked={everyShownTicked} onChange={toggleShown} className="h-4 w-4 accent-[var(--color-brand-600,#d6420a)]" /> Select all
                 </label>
                 <ul className="space-y-2">
                   {shown.map((c) => (
@@ -91,7 +91,7 @@ export function AudiencePicker({ courses, value, onSave, onBack, onClose }) {
                             {c.status === "PUBLISHED" ? "Published" : "Draft"}
                           </span>
                         </span>
-                        <input type="checkbox" checked={ids.has(c.id)} onChange={() => toggle(c.id)} aria-label={`Show to students of ${c.title}`} className="h-4 w-4 shrink-0 accent-[var(--color-brand-600,#3737ff)]" />
+                        <input type="checkbox" checked={ids.has(c.id)} onChange={() => toggle(c.id)} aria-label={`Show to students of ${c.title}`} className="h-4 w-4 shrink-0 accent-[var(--color-brand-600,#d6420a)]" />
                       </label>
                     </li>
                   ))}

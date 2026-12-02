@@ -76,10 +76,10 @@ function Composer({ questionId, creator, onSent }) {
           className="max-h-40 min-h-11 flex-1 resize-none rounded-3xl bg-slate-100 px-5 py-2.5 text-base outline-none focus:ring-2 focus:ring-brand-500"
           style={{ fieldSizing: "content" }}
         />
-        <PictureButton picture={picture} aria-label="Add a picture" title="Add a picture" className="flex h-11 w-11 items-center justify-center rounded-full text-slate-700 hover:bg-slate-100">
+        <PictureButton picture={picture} aria-label="Add a picture" title="Add a picture" className="flex h-11 w-11 items-center justify-center rounded-full text-slate-700 hover:bg-slate-100/70">
           <Camera className="h-6 w-6" aria-hidden />
         </PictureButton>
-        <button type="submit" disabled={!ready} aria-label="Send reply" title="Send" className="flex h-11 w-11 items-center justify-center rounded-full text-brand-600 hover:bg-brand-50 disabled:text-slate-400">
+        <button type="submit" disabled={!ready} aria-label="Send reply" title="Send" className="flex h-11 w-11 items-center justify-center rounded-full text-brand-600 hover:bg-muted disabled:text-slate-400">
           {pending ? <Spinner size={20} /> : <SendHorizontal className="h-6 w-6" aria-hidden />}
         </button>
       </div>
@@ -156,7 +156,7 @@ function Panel({ questionId, onClose, onChanged }) {
         <Dialog.Backdrop onClick={onClose} className="fixed inset-0 z-50 bg-black/45 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0" />
         <Dialog.Popup className="fixed inset-y-0 right-0 z-50 flex w-full flex-col bg-background text-sm outline-none duration-200 data-open:animate-in data-open:slide-in-from-right data-closed:animate-out data-closed:slide-out-to-right sm:w-[52vw] sm:min-w-[32rem]">
           <div className="shrink-0 px-6 pb-4 pt-5">
-            <Dialog.Close aria-label="Close" className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-200 text-slate-900 outline-none transition hover:bg-slate-300 focus-visible:ring-3 focus-visible:ring-ring/50">
+            <Dialog.Close aria-label="Close" className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-200 text-slate-900 outline-none transition hover:bg-slate-300/50 focus-visible:ring-3 focus-visible:ring-ring/50">
               <X className="h-5 w-5" aria-hidden />
             </Dialog.Close>
             <Dialog.Title className="sr-only">Question and replies</Dialog.Title>

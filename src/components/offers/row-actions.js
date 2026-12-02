@@ -16,7 +16,7 @@ import { askConfirm } from "@/components/confirm";
 
 // Square grey buttons, as in the reference list.
 const square =
-  "flex h-10 w-10 items-center justify-center rounded-lg bg-slate-200 text-slate-800 outline-none transition hover:bg-slate-300 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 aria-expanded:bg-slate-300";
+  "flex h-10 w-10 items-center justify-center rounded-lg bg-slate-200 text-slate-800 outline-none transition hover:bg-slate-300/50 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 aria-expanded:bg-slate-300";
 
 export function OfferRowActions({ id, title, status, path, canDelete }) {
   const router = useRouter();

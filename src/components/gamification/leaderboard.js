@@ -214,7 +214,7 @@ export function Leaderboard({ rows, period, pointName, pointIcon }) {
                   <td className="max-w-xs px-4 py-4">{r.courses.join(", ")}</td>
                   <td className="px-4 py-4">
                     <div className="flex justify-end">
-                      <button type="button" onClick={() => setManaging(r.userId)} aria-label={`Manage points of ${r.name}`} title="Manage points" className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-200 text-slate-800 outline-none transition hover:bg-slate-300 focus-visible:ring-3 focus-visible:ring-ring/50">
+                      <button type="button" onClick={() => setManaging(r.userId)} aria-label={`Manage points of ${r.name}`} title="Manage points" className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-200 text-slate-800 outline-none transition hover:bg-slate-300/50 focus-visible:ring-3 focus-visible:ring-ring/50">
                         <MoreHorizontal className="h-5 w-5" aria-hidden />
                       </button>
                     </div>

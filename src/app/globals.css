@@ -5,16 +5,16 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Brand tokens: rebrand the whole app by editing this block only.
+ * Brand tokens: change the whole app by editing this block only.
  * The shadcn/ui tokens below are mapped onto these.
  */
 :root {
-  --brand-50: #efefff;
-  --brand-100: #e0e0ff;
-  --brand-500: #5c5cff;
-  --brand-600: #3737ff;
-  --brand-700: #2a2ad9;
-  --brand-900: #191980;
+  --brand-50: #fff2ea;
+  --brand-100: #fedfcd;
+  --brand-500: #ed4c10;
+  --brand-600: #d6420a;
+  --brand-700: #b4350a;
+  --brand-900: #6e2006;
   --highlight: #f59e0b;
 
   --background: #ffffff;
@@ -28,13 +28,13 @@
   --primary-foreground: #ffffff;
   --secondary: var(--brand-50);
   --secondary-foreground: var(--brand-700);
-  --muted: #f1f5f9;
+  --muted: #f6f6f7;
   --muted-foreground: #656565;
-  --accent: var(--brand-50);
-  --accent-foreground: var(--brand-700);
+  --accent: #f6f6f7;
+  --accent-foreground: var(--foreground);
   --destructive: #dc2626;
-  --border: #e2e8f0;
-  --input: #e2e8f0;
+  --border: #e1e1e1;
+  --input: #e1e1e1;
   --ring: var(--brand-500);
   /* Every corner size is worked out from this one (see --radius-sm to --radius-4xl). */
   --radius: 0.375rem;
@@ -42,6 +42,10 @@
 
 /* Tailwind's slate-500 (text-slate-500 and the like) is the very same grey as --muted-foreground. */
 @theme {
+  --color-slate-50: #f7f7f7;
+  --color-slate-100: #e1e1e1;
+  --color-slate-200: #e1e1e1;
+  --color-slate-300: #d0d0d0;
   --color-slate-500: #656565;
 }
 
@@ -167,13 +171,15 @@
   margin: calc(var(--d, 5px) / -2) 0 0 calc(var(--d, 5px) / -2);
   border-radius: 9999px;
   background: currentColor;
-  transform: rotate(calc(var(--i) * 36deg)) translateY(calc(var(--s, 40px) / -2 + var(--d, 5px) / 2));
+  --r: calc(var(--s, 40px) / -2 + var(--d, 5px) / 2);
+  transform: rotate(calc(var(--i) * 36deg)) translateY(var(--r));
   animation: spinner-dot 1s linear infinite;
   animation-delay: calc(var(--i) * 0.1s - 1s);
 }
+/* The scale sits last in the transform, so the dot shrinks in place and stays on the circle. */
 @keyframes spinner-dot {
-  0% { opacity: 1; scale: 1; }
-  100% { opacity: 0.18; scale: 0.55; }
+  0% { opacity: 1; transform: rotate(calc(var(--i) * 36deg)) translateY(var(--r)) scale(1); }
+  100% { opacity: 0.18; transform: rotate(calc(var(--i) * 36deg)) translateY(var(--r)) scale(0.55); }
 }
 @media (prefers-reduced-motion: reduce) {
   .spinner-dots > i { animation-duration: 2.4s; }
@@ -353,8 +359,7 @@
   }
 }
 
-/* The sidebar's scrollbar: a slim rounded bar with no track or arrows. It is faint until the pointer is
-   over the sidebar, and darker while the bar itself is hovered or dragged. */
+/* The sidebar's scrollbar: a slim rounded bar with no track or arrows. The colour never changes on hover. */
 .side-scroll::-webkit-scrollbar {
   width: 10px;
 }
@@ -369,22 +374,14 @@
   border: 3px solid transparent;
   border-radius: 999px;
   background-clip: padding-box;
-  background-color: #cbd5e1;
-}
-.side-scroll:hover::-webkit-scrollbar-thumb {
-  background-color: #94a3b8;
-}
-.side-scroll::-webkit-scrollbar-thumb:hover,
-.side-scroll::-webkit-scrollbar-thumb:active {
-  border-width: 2px;
-  background-color: #656565;
+  background-color: #d0d0d0;
 }
 /* Firefox has no such parts to style, only a width and two colours. (Chrome would ignore all of the
    above if it were given these.) */
 @supports not selector(::-webkit-scrollbar) {
   .side-scroll {
     scrollbar-width: thin;
-    scrollbar-color: #94a3b8 transparent;
+    scrollbar-color: #d0d0d0 transparent;
   }
 }
 

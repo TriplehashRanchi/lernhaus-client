@@ -93,7 +93,7 @@ function PostForm({ onOpenChange, post, repostOf, creator, courses }) {
   }
 
   const label = preparing ? "Adding pictures…" : pending ? "Saving…" : post ? "Save changes" : scheduling && publishAt ? "Schedule post" : "Publish";
-  const toolButton = "flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 text-slate-800 transition hover:bg-slate-200 disabled:opacity-50";
+  const toolButton = "flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 text-slate-800 transition hover:bg-slate-200/60 disabled:opacity-50";
   const left = POST_MAX - body.length;
   const pictures = [
     ...kept.map((img) => ({ key: img.id, url: img.url, remove: () => setKept((x) => x.filter((i) => i.id !== img.id)) })),
@@ -121,7 +121,7 @@ function PostForm({ onOpenChange, post, repostOf, creator, courses }) {
       <div className="relative shrink-0 px-6 pb-3 pt-5 text-center">
         <DialogTitle className="text-xl font-semibold">{post ? "Edit post" : repostOf ? "Repost" : "Create new post"}</DialogTitle>
         <DialogDescription className="sr-only">Write a post for your students.</DialogDescription>
-        <button type="button" onClick={() => onOpenChange(false)} disabled={pending} aria-label="Close" className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 hover:bg-slate-200">
+        <button type="button" onClick={() => onOpenChange(false)} disabled={pending} aria-label="Close" className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 hover:bg-slate-200/60">
           <X className="h-5 w-5" aria-hidden />
         </button>
       </div>
@@ -140,7 +140,7 @@ function PostForm({ onOpenChange, post, repostOf, creator, courses }) {
                 type="button"
                 onClick={() => setPicking(true)}
                 aria-label={`Who can see this post: ${audienceLabel}. Change`}
-                className="mt-1 inline-flex max-w-full items-center gap-1.5 rounded-md bg-slate-100 px-2.5 py-1 text-sm font-medium text-slate-700 transition hover:bg-slate-200"
+                className="mt-1 inline-flex max-w-full items-center gap-1.5 rounded-md bg-slate-100 px-2.5 py-1 text-sm font-medium text-slate-700 transition hover:bg-slate-200/60"
               >
                 {audience.all ? <Globe2 className="h-4 w-4 shrink-0" aria-hidden /> : <Users className="h-4 w-4 shrink-0" aria-hidden />}
                 <span className="truncate">{audienceLabel}</span>
