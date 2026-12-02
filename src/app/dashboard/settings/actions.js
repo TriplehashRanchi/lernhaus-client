@@ -9,6 +9,8 @@ import { slugSchema } from "@/lib/slug";
 import { readImage, uploadPublicImage } from "@/lib/storage";
 import { accountNumberSchema, destinationLabel, ifscSchema, legalNameSchema, panSchema, upiSchema } from "@/lib/payout-details";
 import { phoneSchema } from "@/lib/validation";
+import { cleanSocialLinks, SOCIAL_SITES } from "@/lib/storefront";
+import { cleanSections } from "@/lib/storefront-sections";
 
 const PATH = "/dashboard/settings";
 
@@ -67,6 +69,100 @@ export async function saveProfile(formData) {
   revalidatePath(PATH, "layout");
   revalidatePath("/dashboard", "layout");
   return { ok: true };
+}
+
+// ---------------------------------------------------------------- storefront
+
+const storefrontSchema = z.object({
+  tagline: z.string().trim().max(90, "Use 90 characters or fewer"),
+});
+
+// The banner, the one-line tagline and the links shown on /c/[slug].
+export async function saveStorefront(formData) {
+  const { user, creator } = await requireCreator("/dashboard/storefront/edit");
+
+  const parsed = storefrontSchema.safeParse({ tagline: String(formData.get("tagline") ?? "") });
+  const fieldErrors = {};
+  if (!parsed.success) for (const i of parsed.error.issues) fieldErrors[i.path[0]] ??= i.message;
+
+  const input = Object.fromEntries(SOCIAL_SITES.map(({ key }) => [key, formData.get(key)]));
+  const { links, errors } = cleanSocialLinks(input);
+  Object.assign(fieldErrors, errors);
+
+  const image = await readImage(formData.get("cover"));
+  if (image.error) fieldErrors.cover = image.error;
+  if (Object.keys(fieldErrors).length) return { error: "Please fix the highlighted fields.", fieldErrors };
+
+  // The ids of the published offers to list; every other published offer of this creator is hidden.
+  const listed = formData.getAll("listed").map(String);
+  // Every offer, top to bottom, as the creator arranged them.
+  const order = formData.getAll("order").map(String);
+
+  // The rows of the page (the default row and any groups), as arranged in the editor.
+  let sections = null;
+  if (formData.get("sections") != null) {
+    let parsedSections;
+    try {
+      parsedSections = JSON.parse(String(formData.get("sections")));
+    } catch {
+      return { error: "The sections could not be read. Refresh the page and try again." };
+    }
+    const own = await db.offer.findMany({ where: { creatorId: creator.id }, select: { id: true } });
+    const cleaned = cleanSections(parsedSections, own.map((o) => o.id));
+    if (cleaned.error) return { error: cleaned.error };
+    sections = cleaned.sections;
+  }
+
+  let coverUrl;
+  try {
+    if (!image.empty) coverUrl = await uploadPublicImage(user.id, image, "cover");
+    else if (formData.get("removeCover") === "1") coverUrl = null;
+  } catch (e) {
+    console.error("cover upload failed", e);
+    return { error: "Could not upload the banner. Please try again.", fieldErrors: { cover: "Upload failed" } };
+  }
+
+  try {
+    await db.$transaction([
+      db.creator.update({
+        where: { id: creator.id },
+        data: {
+          tagline: parsed.data.tagline || null,
+          socialLinks: Object.keys(links).length ? links : null,
+          ...(coverUrl !== undefined ? { coverUrl } : {}),
+        },
+      }),
+      // Only this creator's own offers can be changed, whatever ids the browser sends.
+      db.offer.updateMany({ where: { creatorId: creator.id, status: "PUBLISHED", id: { in: listed } }, data: { showOnStorefront: true } }),
+      db.offer.updateMany({ where: { creatorId: creator.id, status: "PUBLISHED", id: { notIn: listed } }, data: { showOnStorefront: false } }),
+      ...order.map((id, storefrontPosition) => db.offer.updateMany({ where: { id, creatorId: creator.id }, data: { storefrontPosition } })),
+      // The rows are written afresh each time: nothing else points at them.
+      ...(sections
+        ? [
+            db.storefrontSection.deleteMany({ where: { creatorId: creator.id } }),
+            ...sections.map((s, position) =>
+              db.storefrontSection.create({
+                data: {
+                  creatorId: creator.id,
+                  kind: s.kind,
+                  title: s.title,
+                  visible: s.visible,
+                  layout: s.layout,
+                  position,
+                  items: { create: s.offerIds.map((offerId, at) => ({ offerId, position: at })) },
+                },
+              })
+            ),
+          ]
+        : []),
+    ]);
+  } catch (e) {
+    console.error("saveStorefront failed", e);
+    return { error: "Something went wrong. Please try again." };
+  }
+  revalidatePath("/dashboard/storefront", "layout");
+  revalidatePath(`/c/${creator.slug}`);
+  return { ok: true, links };
 }
 
 // ---------------------------------------------------------------- payout details

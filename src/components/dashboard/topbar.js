@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "@/components/logo";
 // Filled icons for the tabs (the lucide set only has outlines).
-import { Archive, BookOpen as BookOpenFilled, Stack, Users } from "@phosphor-icons/react";
+import { BookOpen as BookOpenFilled, Stack, Tag, Users } from "@phosphor-icons/react";
 import {
   BadgePlus,
   Bell,
@@ -23,6 +23,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { StoreIcon } from "@/components/dashboard/store-icon";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/components/auth-provider";
 
@@ -35,11 +36,13 @@ const tabs = [
       p.startsWith("/dashboard") &&
       !p.startsWith("/dashboard/courses") &&
       !p.startsWith("/dashboard/offers") &&
-      !p.startsWith("/dashboard/community"),
+      !p.startsWith("/dashboard/community") &&
+      !p.startsWith("/dashboard/storefront"),
   },
   { href: "/dashboard/community", label: "Community", icon: Users, match: (p) => p.startsWith("/dashboard/community") },
-  { href: "/dashboard/offers", label: "Offers", icon: Archive, match: (p) => p.startsWith("/dashboard/offers") },
+  { href: "/dashboard/offers", label: "Offers", icon: Tag, match: (p) => p.startsWith("/dashboard/offers") },
   { href: "/dashboard/courses", label: "Courses", icon: BookOpenFilled, match: (p) => p.startsWith("/dashboard/courses") },
+  { href: "/dashboard/storefront", label: "Storefront", icon: StoreIcon, match: (p) => p.startsWith("/dashboard/storefront") },
 ];
 
 function initials(name) {

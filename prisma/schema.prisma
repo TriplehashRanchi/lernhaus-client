@@ -100,6 +100,10 @@ model Creator {
   displayName String
   bio         String?
   avatarUrl   String?
+  // Storefront (/c/[slug]): a one-line tagline, a banner picture and links to the creator's other sites.
+  tagline     String?
+  coverUrl    String?
+  socialLinks Json? // { website, instagram, youtube, x } as full https:// addresses
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -120,32 +124,38 @@ model Creator {
   pointEvents          PointEvent[]
   badges               Badge[]
   affiliates           Affiliate[]
+  storefrontSections   StorefrontSection[]
 }
 
 // The sellable product. Price, sales page and checkout live here; courses are the
 // content an offer unlocks (see docs/MVP.md section 4.4).
 model Offer {
-  id                String      @id @default(cuid())
-  creatorId         String
-  slug              String
-  title             String
-  description       String?     @db.Text // sanitized HTML from the rich-text editor
-  coverUrl          String?
-  type              OfferType   @default(ONE_TIME)
-  priceInr          Int         @default(0) // paise, 0 for FREE
-  compareAtPriceInr Int? // paise, original price shown struck through
-  successMessage    String?
-  status            OfferStatus @default(DRAFT)
+  id                 String      @id @default(cuid())
+  creatorId          String
+  slug               String
+  title              String
+  description        String?     @db.Text // sanitized HTML from the rich-text editor
+  coverUrl           String?
+  type               OfferType   @default(ONE_TIME)
+  priceInr           Int         @default(0) // paise, 0 for FREE
+  compareAtPriceInr  Int? // paise, original price shown struck through
+  successMessage     String?
+  status             OfferStatus @default(DRAFT)
   // Percent of a sale an affiliate earns; empty = affiliates are off for this offer.
-  affiliatePercent  Int?
-  createdAt         DateTime    @default(now())
-  updatedAt         DateTime    @updatedAt
+  affiliatePercent   Int?
+  // Whether the offer is listed on the creator's storefront (/c/[slug]). The offer's own page works either way.
+  showOnStorefront   Boolean     @default(true)
+  // Where the offer sits on the storefront, smallest first; offers with the same number go newest first.
+  storefrontPosition Int         @default(0)
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
 
-  creator         Creator          @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  creator         Creator                 @relation(fields: [creatorId], references: [id], onDelete: Cascade)
   items           OfferItem[]
   orders          Order[]
   coupons         CouponOffer[]
   affiliateClicks AffiliateClick[]
+  sectionItems    StorefrontSectionItem[]
 
   @@unique([creatorId, slug])
   @@index([creatorId, status])
@@ -880,4 +890,46 @@ model LessonReply {
 
   @@index([questionId, createdAt])
   @@index([userId])
+}
+
+// ---------------------------------------------------------------- storefront sections
+
+enum StorefrontSectionKind {
+  ALL_OFFERS // the default row with every offer the creator lists
+  OFFERS_GROUP // a named row of chosen offers
+}
+
+enum StorefrontLayout {
+  CARDS // cards in one row that scrolls sideways
+  LIST // one offer per line, stacked
+}
+
+// One block of a creator's storefront, in the order shown. A creator with no rows gets the default page
+// (a single row with all their listed offers).
+model StorefrontSection {
+  id        String                @id @default(cuid())
+  creatorId String
+  kind      StorefrontSectionKind
+  title     String
+  position  Int                   @default(0)
+  visible   Boolean               @default(true)
+  layout    StorefrontLayout      @default(CARDS)
+
+  creator Creator                 @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  items   StorefrontSectionItem[]
+
+  @@index([creatorId, position])
+}
+
+// An offer inside an OFFERS_GROUP, in the order shown.
+model StorefrontSectionItem {
+  sectionId String
+  offerId   String
+  position  Int    @default(0)
+
+  section StorefrontSection @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  offer   Offer             @relation(fields: [offerId], references: [id], onDelete: Cascade)
+
+  @@id([sectionId, offerId])
+  @@index([offerId])
 }

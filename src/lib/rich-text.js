@@ -60,7 +60,9 @@ export function isRichEmpty(html) {
 
 // Plain text from sanitized HTML, shortened for meta descriptions and cards.
 export function richToText(html, max = 160) {
-  const text = sanitizeHtml(String(html ?? ""), { allowedTags: [], allowedAttributes: {} })
+  // A space where a paragraph, heading, list item or line ends, so words do not run together.
+  const spaced = String(html ?? "").replace(/<\/(p|h[1-6]|li|div|blockquote)>|<br\s*\/?>/gi, " ");
+  const text = sanitizeHtml(spaced, { allowedTags: [], allowedAttributes: {} })
     .replace(/&nbsp;/g, " ")
     .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")

@@ -77,18 +77,18 @@ async function OfferContent({ params }) {
       {/* Two halves: the offer on white, the payment panel on grey. */}
       <div className="grid min-h-screen lg:grid-cols-2">
         <article className="relative bg-background px-6 pb-28 pt-24 lg:flex lg:justify-end lg:px-12 lg:pb-12">
-          <div className="absolute left-5 top-5">
+          <Link href={`/c/${creator.slug}`} aria-label={`More from ${creator.displayName}`} className="absolute left-5 top-5 rounded-full outline-none transition hover:opacity-90 focus-visible:ring-3 focus-visible:ring-ring/50">
             <Avatar className="size-11">
               {creator.avatarUrl && <AvatarImage src={creator.avatarUrl} alt="" />}
               <AvatarFallback className="bg-brand-600 text-sm font-semibold text-white">{initials}</AvatarFallback>
             </Avatar>
-          </div>
+          </Link>
 
           <div className="flex w-full max-w-[34rem] min-w-0 flex-col">
             <h1 className="break-words text-3xl font-bold leading-tight tracking-tight sm:text-4xl">{offer.title}</h1>
             <p className="mt-3 text-sm text-muted-foreground">
               By{" "}
-              <span className="font-medium text-foreground">{creator.displayName}</span>
+              <Link href={`/c/${creator.slug}`} className="font-medium text-foreground hover:underline">{creator.displayName}</Link>
             </p>
             <Price offer={offer} className="mt-3" />
 
