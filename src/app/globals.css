@@ -29,7 +29,7 @@
   --secondary: var(--brand-50);
   --secondary-foreground: var(--brand-700);
   --muted: #f1f5f9;
-  --muted-foreground: #64748b;
+  --muted-foreground: #656565;
   --accent: var(--brand-50);
   --accent-foreground: var(--brand-700);
   --destructive: #dc2626;
@@ -38,6 +38,11 @@
   --ring: var(--brand-500);
   /* Every corner size is worked out from this one (see --radius-sm to --radius-4xl). */
   --radius: 0.375rem;
+}
+
+/* Tailwind's slate-500 (text-slate-500 and the like) is the very same grey as --muted-foreground. */
+@theme {
+  --color-slate-500: #656565;
 }
 
 @theme inline {
@@ -372,7 +377,7 @@
 .side-scroll::-webkit-scrollbar-thumb:hover,
 .side-scroll::-webkit-scrollbar-thumb:active {
   border-width: 2px;
-  background-color: #64748b;
+  background-color: #656565;
 }
 /* Firefox has no such parts to style, only a width and two colours. (Chrome would ignore all of the
    above if it were given these.) */

@@ -16,7 +16,7 @@ export default function GlobalError({ error, unstable_retry, reset }) {
       <body style={{ margin: 0, fontFamily: "system-ui, sans-serif", color: "#0f172a", background: "#fff" }}>
         <main style={{ maxWidth: 520, margin: "0 auto", padding: "120px 16px", textAlign: "center" }}>
           <h1 style={{ fontSize: 28, margin: "0 0 12px" }}>Something went wrong</h1>
-          <p style={{ color: "#64748b", margin: "0 0 28px" }}>Please try again in a moment.</p>
+          <p style={{ color: "#656565", margin: "0 0 28px" }}>Please try again in a moment.</p>
           {error?.digest && <p style={{ color: "#94a3b8", fontSize: 12 }}>Reference: {error.digest}</p>}
           <button
             type="button"

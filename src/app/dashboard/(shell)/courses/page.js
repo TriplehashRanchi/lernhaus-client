@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BookOpen, ImageIcon, Plus, Search, Tag } from "lucide-react";
+import { Archive, BookOpen, ImageIcon, Plus, Search } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireCreator } from "@/lib/auth";
 import { formatDuration } from "@/lib/courses";
@@ -58,7 +58,7 @@ export default async function CoursesPage({ searchParams }) {
       {!hasOffers ? (
         <div className="mt-6">
           <EmptyState
-            icon={Tag}
+            icon={Archive}
             title="No offer, no course"
             description="Create your first offer to start hosting courses. An offer holds the price and the sales page, and courses are linked to it."
             action={

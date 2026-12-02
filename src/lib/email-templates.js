@@ -23,7 +23,7 @@ function layout({ preheader, body }) {
 <tr><td style="font-size:18px;font-weight:600;color:${BRAND};padding-bottom:20px">${esc(site.name)}</td></tr>
 <tr><td style="font-size:15px;line-height:1.6">${body}</td></tr>
 </table>
-<p style="max-width:480px;font-size:12px;color:#64748b;margin:16px 0 0">You are receiving this email because of activity on ${esc(site.name)}.</p>
+<p style="max-width:480px;font-size:12px;color:#656565;margin:16px 0 0">You are receiving this email because of activity on ${esc(site.name)}.</p>
 </td></tr></table></body></html>`;
 }
 
@@ -58,11 +58,11 @@ export function accessEmail({ name, offerTitle, creatorName, amountLabel, paid, 
       body: `<p style="margin:0 0 16px">Hi ${esc(first)},</p>
 <p style="margin:0 0 16px;font-size:20px;font-weight:600">${esc(heading)}</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px;background:#f8fafc;border-radius:12px;padding:16px;font-size:14px">
-<tr><td style="color:#64748b;padding:3px 0">Offer</td><td align="right" style="padding:3px 0;font-weight:600">${esc(offerTitle)}</td></tr>
-<tr><td style="color:#64748b;padding:3px 0">By</td><td align="right" style="padding:3px 0">${esc(creatorName)}</td></tr>
-<tr><td style="color:#64748b;padding:3px 0">Amount</td><td align="right" style="padding:3px 0">${esc(amountLabel)}</td></tr>
-<tr><td style="color:#64748b;padding:3px 0">Date</td><td align="right" style="padding:3px 0">${esc(when)}</td></tr>
-<tr><td style="color:#64748b;padding:3px 0">Reference</td><td align="right" style="padding:3px 0;font-family:Consolas,Menlo,monospace;font-size:12px">${esc(reference)}</td></tr>
+<tr><td style="color:#656565;padding:3px 0">Offer</td><td align="right" style="padding:3px 0;font-weight:600">${esc(offerTitle)}</td></tr>
+<tr><td style="color:#656565;padding:3px 0">By</td><td align="right" style="padding:3px 0">${esc(creatorName)}</td></tr>
+<tr><td style="color:#656565;padding:3px 0">Amount</td><td align="right" style="padding:3px 0">${esc(amountLabel)}</td></tr>
+<tr><td style="color:#656565;padding:3px 0">Date</td><td align="right" style="padding:3px 0">${esc(when)}</td></tr>
+<tr><td style="color:#656565;padding:3px 0">Reference</td><td align="right" style="padding:3px 0;font-family:Consolas,Menlo,monospace;font-size:12px">${esc(reference)}</td></tr>
 </table>
 <p style="margin:0 0 20px">${button(loginUrl, "Log in and start learning")}</p>
 <p style="margin:0;color:#475569;font-size:13px">Log in with this email address. We send a ${CODE_LENGTH}-digit code by email each time, so there is no password to remember.</p>`,

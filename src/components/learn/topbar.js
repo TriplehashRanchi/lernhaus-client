@@ -2,7 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Award, Bell, GraduationCap, Handshake, LogOut, MessagesSquare, Trophy } from "lucide-react";
+import { Logo } from "@/components/logo";
+import { Bell, LogOut } from "lucide-react";
+// Filled icons for the tabs (the lucide set only has outlines).
+import { GraduationCap, Handshake, Medal, Trophy, Users } from "@phosphor-icons/react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -41,8 +44,8 @@ export function StudentTopbar() {
   const home = user?.affiliateOnly ? "/learn/affiliate" : "/learn";
   const allTabs = [
     { href: "/learn",label: "My courses", icon: GraduationCap, active: pathname.startsWith("/learn") && !onCertificates && !onCommunity && !onAchievements && !onAffiliate },
-    { href: "/learn/community", label: "Community", icon: MessagesSquare, active: onCommunity },
-    { href: "/learn/certificates", label: "Certificates", icon: Award, active: onCertificates },
+    { href: "/learn/community", label: "Community", icon: Users, active: onCommunity },
+    { href: "/learn/certificates", label: "Certificates", icon: Medal, active: onCertificates },
     { href: "/learn/achievements", label: "Achievements", icon: Trophy, active: onAchievements },
     ...(user?.isAffiliate ? [{ href: "/learn/affiliate", label: "Affiliate", icon: Handshake, active: onAffiliate }] : []),
   ];
@@ -51,11 +54,12 @@ export function StudentTopbar() {
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background">
       <div className="flex h-[72px] items-stretch justify-between gap-4 px-4 sm:px-6">
-        <Link href={home} className="flex items-center text-xl font-semibold tracking-tight text-brand-700">
-          Creator Platform
+        <Link href={home} className="flex items-center">
+          <Logo className="text-[26px]" />
         </Link>
 
-        <nav aria-label="Sections" className="hidden items-stretch gap-3 md:flex">
+        {/* A grid with equal columns: every tab, and so its hover background, is as wide as the widest one. */}
+        <nav aria-label="Sections" className="hidden items-stretch md:grid md:auto-cols-fr md:grid-flow-col">
           {tabs.map(({ href, label, icon: Icon, active }) => (
             <Link
               key={href}
@@ -63,10 +67,10 @@ export function StudentTopbar() {
               aria-current={active ? "page" : undefined}
               className={cn(
                 "relative isolate flex min-w-24 flex-col items-center justify-center gap-1.5 border-b-[3px] px-4 pt-1 transition before:absolute before:inset-x-0 before:inset-y-1.5 before:-z-10 before:rounded-lg before:transition",
-                active ? "border-brand-600 text-brand-600 hover:before:bg-brand-50" : "border-transparent text-slate-500 hover:text-slate-900 hover:before:bg-slate-100"
+                active ? "border-brand-600 text-brand-600 hover:before:bg-brand-50" : "border-transparent text-[#656565] hover:text-slate-900 hover:before:bg-slate-100"
               )}
             >
-              <Icon className="h-6 w-6" strokeWidth={active ? 2.25 : 2} aria-hidden />
+              <Icon weight="fill" className="h-6 w-6" aria-hidden />
               <span className="text-xs font-semibold uppercase tracking-[0.14em]">{label}</span>
             </Link>
           ))}

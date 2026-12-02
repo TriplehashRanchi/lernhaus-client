@@ -3,17 +3,19 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Award, BookOpen, ChevronDown, Handshake, MessagesSquare, Receipt, Rocket, Settings, Tag, TicketPercent, Trophy, Users, Wallet, Zap } from "lucide-react";
+import { ChevronDown } from "lucide-react";
+// Filled icons (the lucide set only has outlines).
+import { Archive, BookOpen, Gear, Handshake, Lightning, Medal, Receipt, RocketLaunch, Ticket, Trophy, Users, UsersThree, Wallet } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 
 const items = [
-  { href: "/dashboard", label: "Get started", icon: Rocket, exact: true },
-  { href: "/dashboard/offers", label: "Offers", icon: Tag },
+  { href: "/dashboard", label: "Get started", icon: RocketLaunch, exact: true },
+  { href: "/dashboard/offers", label: "Offers", icon: Archive },
   { href: "/dashboard/courses", label: "Courses", icon: BookOpen },
-  { href: "/dashboard/coupons", label: "Coupons", icon: TicketPercent },
-  { href: "/dashboard/certificates", label: "Certificates", icon: Award },
-  { href: "/dashboard/community", label: "Community", icon: MessagesSquare },
-  { href: "/dashboard/automations", label: "Automations", icon: Zap },
+  { href: "/dashboard/coupons", label: "Coupons", icon: Ticket },
+  { href: "/dashboard/certificates", label: "Certificates", icon: Medal },
+  { href: "/dashboard/community", label: "Community", icon: Users },
+  { href: "/dashboard/automations", label: "Automations", icon: Lightning },
   {
     label: "Gamification",
     icon: Trophy,
@@ -29,14 +31,14 @@ const items = [
     icon: Handshake,
     children: [{ href: "/dashboard/affiliates", label: "Affiliates" }],
   },
-  { href: "/dashboard/students", label: "Students", icon: Users },
+  { href: "/dashboard/students", label: "Students", icon: UsersThree },
   { href: "/dashboard/orders", label: "Orders", icon: Receipt },
   { href: "/dashboard/earnings", label: "Earnings", icon: Wallet },
-  { href: "/dashboard/settings", label: "Settings", icon: Settings },
+  { href: "/dashboard/settings", label: "Settings", icon: Gear },
 ];
 
-const row = "flex shrink-0 items-center gap-4 rounded-xl px-2.5 py-3 text-base font-medium transition md:text-[17px]";
-const idle = "text-slate-600 hover:bg-muted hover:text-slate-900";
+const row = "flex shrink-0 items-center gap-4 rounded-xl px-2.5 py-2.5 text-base font-medium transition";
+const idle = "text-[#656565] hover:bg-muted hover:text-slate-900";
 const current = "bg-brand-50 font-semibold text-slate-900";
 
 // A menu item with pages under it. It is open while one of those pages is shown, and can be opened or
@@ -51,7 +53,7 @@ function Group({ item, pathname }) {
   return (
     <div className="flex shrink-0 gap-1 md:flex-col">
       <button type="button" onClick={() => setChosen(!open)} aria-expanded={open} className={cn(row, "w-full text-left", inside && !open ? current : idle, inside && "font-semibold text-slate-900")}>
-        <Icon className={cn("h-6 w-6 shrink-0", inside ? "text-brand-600" : "text-slate-700")} aria-hidden />
+        <Icon weight="fill" className={cn("h-6 w-6 shrink-0", inside ? "text-brand-600" : "text-[#656565]")} aria-hidden />
         <span className="flex-1">{item.label}</span>
         <ChevronDown className={cn("h-4 w-4 shrink-0 transition", open && "rotate-180")} aria-hidden />
       </button>
@@ -64,7 +66,7 @@ function Group({ item, pathname }) {
                 <Link
                   href={c.href}
                   aria-current={active ? "page" : undefined}
-                  className={cn("flex items-center gap-3 rounded-xl px-2.5 py-2.5 text-[15px] font-medium transition md:pl-11", active ? current : idle)}
+                  className={cn("flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm font-medium transition md:pl-11", active ? current : idle)}
                 >
                   <span aria-hidden className={cn("h-1.5 w-1.5 rounded-full", active ? "bg-brand-600" : "bg-slate-400")} />
                   {c.label}
@@ -92,13 +94,13 @@ export function DashboardNav() {
             href={href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex shrink-0 items-center gap-4 rounded-xl px-2.5 py-3 text-base font-medium transition md:text-[17px]",
+              "flex shrink-0 items-center gap-4 rounded-xl px-2.5 py-2.5 text-base font-medium transition",
               active
                 ? "bg-brand-50 font-semibold text-slate-900"
-                : "text-slate-600 hover:bg-muted hover:text-slate-900"
+                : "text-[#656565] hover:bg-muted hover:text-slate-900"
             )}
           >
-            <Icon className={cn("h-6 w-6 shrink-0", active ? "text-brand-600" : "text-slate-700")} aria-hidden />
+            <Icon weight="fill" className={cn("h-6 w-6 shrink-0", active ? "text-brand-600" : "text-[#656565]")} aria-hidden />
             {label}
           </Link>
         );

@@ -2,16 +2,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Logo } from "@/components/logo";
+// Filled icons for the tabs (the lucide set only has outlines).
+import { Archive, BookOpen as BookOpenFilled, Stack, Users } from "@phosphor-icons/react";
 import {
   BadgePlus,
   Bell,
   BookOpen,
-  Layers,
   LayoutGrid,
   LogOut,
-  MessagesSquare,
   Settings,
-  Tag,
   User,
   UserCog,
 } from "lucide-react";
@@ -30,16 +30,16 @@ const tabs = [
   {
     href: "/dashboard",
     label: "Dashboard",
-    icon: Layers,
+    icon: Stack,
     match: (p) =>
       p.startsWith("/dashboard") &&
       !p.startsWith("/dashboard/courses") &&
       !p.startsWith("/dashboard/offers") &&
       !p.startsWith("/dashboard/community"),
   },
-  { href: "/dashboard/community", label: "Community", icon: MessagesSquare, match: (p) => p.startsWith("/dashboard/community") },
-  { href: "/dashboard/offers", label: "Offers", icon: Tag, match: (p) => p.startsWith("/dashboard/offers") },
-  { href: "/dashboard/courses", label: "Courses", icon: BookOpen, match: (p) => p.startsWith("/dashboard/courses") },
+  { href: "/dashboard/community", label: "Community", icon: Users, match: (p) => p.startsWith("/dashboard/community") },
+  { href: "/dashboard/offers", label: "Offers", icon: Archive, match: (p) => p.startsWith("/dashboard/offers") },
+  { href: "/dashboard/courses", label: "Courses", icon: BookOpenFilled, match: (p) => p.startsWith("/dashboard/courses") },
 ];
 
 function initials(name) {
@@ -78,11 +78,12 @@ export function DashboardTopbar() {
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background">
       <div className="flex h-[72px] items-stretch justify-between gap-4 px-4 sm:px-6">
-        <Link href="/dashboard" className="flex items-center text-xl font-semibold tracking-tight text-brand-700">
-          Creator Platform
+        <Link href="/dashboard" className="flex items-center">
+          <Logo className="text-[26px]" />
         </Link>
 
-        <nav aria-label="Sections" className="hidden items-stretch gap-3 md:flex">
+        {/* A grid with equal columns: every tab, and so its hover background, is as wide as the widest one. */}
+        <nav aria-label="Sections" className="hidden items-stretch md:grid md:auto-cols-fr md:grid-flow-col">
           {tabs.map(({ href, label, icon: Icon, match }) => {
             const active = match(pathname);
             return (
@@ -94,10 +95,10 @@ export function DashboardTopbar() {
                   "relative isolate flex min-w-24 flex-col items-center justify-center gap-1.5 border-b-[3px] px-4 pt-1 transition before:absolute before:inset-x-0 before:inset-y-1.5 before:-z-10 before:rounded-lg before:transition",
                   active
                     ? "border-brand-600 text-brand-600 hover:before:bg-brand-50"
-                    : "border-transparent text-slate-500 hover:text-slate-900 hover:before:bg-slate-100"
+                    : "border-transparent text-[#656565] hover:text-slate-900 hover:before:bg-slate-100"
                 )}
               >
-                <Icon className="h-6 w-6" strokeWidth={active ? 2.25 : 2} aria-hidden />
+                <Icon weight="fill" className="h-6 w-6" aria-hidden />
                 <span className="text-xs font-semibold uppercase tracking-[0.14em]">{label}</span>
               </Link>
             );

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronsUpDown, Filter, Plus, Search, Tag } from "lucide-react";
+import { Archive, ChevronsUpDown, Filter, Plus, Search } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireCreator } from "@/lib/auth";
 import { formatInr } from "@/lib/money";
@@ -96,7 +96,7 @@ export default async function OffersPage({ searchParams }) {
         <h1 className="text-2xl font-semibold tracking-tight">Offers</h1>
         <div className="mt-6">
           <EmptyState
-            icon={Tag}
+            icon={Archive}
             title="No offers yet"
             description="An offer is what people buy: a price, a sales page and the courses it unlocks. Create one, then add your courses to it."
             action={createButton}

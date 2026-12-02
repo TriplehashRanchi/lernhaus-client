@@ -71,14 +71,14 @@ export function renderAutomation({ template, vars, from, receipt, unsubscribeUrl
 
   const receiptHtml = receipt?.length
     ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px;background:#f8fafc;border-radius:12px;padding:16px;font-size:14px">${receipt
-        .map(([k, v]) => `<tr><td style="color:#64748b;padding:3px 0">${escapeHtml(k)}</td><td align="right" style="padding:3px 0;font-weight:600">${escapeHtml(v)}</td></tr>`)
+        .map(([k, v]) => `<tr><td style="color:#656565;padding:3px 0">${escapeHtml(k)}</td><td align="right" style="padding:3px 0;font-weight:600">${escapeHtml(v)}</td></tr>`)
         .join("")}</table>`
     : "";
   const button = vars.link
     ? `<p style="margin:4px 0 0"><a href="${escapeHtml(vars.link)}" style="display:inline-block;background:${BRAND};color:#ffffff;text-decoration:none;font-weight:600;padding:12px 24px;border-radius:10px">${escapeHtml(fill(template.buttonText, vars))}</a></p>`
     : "";
   const footer = unsubscribeUrl
-    ? `You are receiving this because you joined or started to join a course by ${escapeHtml(header)}. <a href="${escapeHtml(unsubscribeUrl)}" style="color:#64748b">Stop these emails</a>.`
+    ? `You are receiving this because you joined or started to join a course by ${escapeHtml(header)}. <a href="${escapeHtml(unsubscribeUrl)}" style="color:#656565">Stop these emails</a>.`
     : `You are receiving this email because of activity on ${escapeHtml(site.name)}.`;
 
   const html = `<!doctype html>
@@ -88,7 +88,7 @@ export function renderAutomation({ template, vars, from, receipt, unsubscribeUrl
 <tr><td style="font-size:18px;font-weight:600;color:${BRAND};padding-bottom:20px">${escapeHtml(header)}</td></tr>
 <tr><td style="font-size:15px;line-height:1.6;word-break:break-word">${inlineStyles(message)}${receiptHtml}${button}</td></tr>
 </table>
-<p style="max-width:520px;font-size:12px;line-height:1.5;color:#64748b;margin:16px auto 0">${footer}</p>
+<p style="max-width:520px;font-size:12px;line-height:1.5;color:#656565;margin:16px auto 0">${footer}</p>
 </td></tr></table></body></html>`;
 
   const text = [

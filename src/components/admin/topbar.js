@@ -2,7 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BadgeCheck, Bell, Layers, LogOut, Receipt, Wallet } from "lucide-react";
+import { Logo } from "@/components/logo";
+import { Bell, LogOut } from "lucide-react";
+// Filled icons for the tabs (the lucide set only has outlines).
+import { Receipt, SealCheck, Stack, Wallet } from "@phosphor-icons/react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -16,9 +19,9 @@ import { useAuth } from "@/components/auth-provider";
 // The same bar as the creator dashboard: tall bar, icon tabs with an underline, round grey buttons
 // and an account menu. The bell lists the work waiting for the admin.
 const tabs = [
-  { href: "/admin", label: "Overview", icon: Layers, exact: true },
+  { href: "/admin", label: "Overview", icon: Stack, exact: true },
   { href: "/admin/payouts", label: "Payouts", icon: Wallet },
-  { href: "/admin/creators", label: "Payout details", icon: BadgeCheck },
+  { href: "/admin/creators", label: "Payout details", icon: SealCheck },
   { href: "/admin/orders", label: "Orders", icon: Receipt },
 ];
 
@@ -48,11 +51,12 @@ export function AdminTopbar({ waiting = {} }) {
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background">
       <div className="flex h-[72px] items-stretch justify-between gap-4 px-4 sm:px-6">
-        <Link href="/admin" className="flex items-center text-xl font-semibold tracking-tight text-brand-700">
-          Creator Platform <span className="ml-2 rounded-md bg-brand-50 px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-brand-700">Admin</span>
+        <Link href="/admin" className="flex items-center">
+          <Logo className="text-[26px]" /> <span className="ml-2 rounded-md bg-brand-50 px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-brand-700">Admin</span>
         </Link>
 
-        <nav aria-label="Sections" className="hidden items-stretch gap-3 md:flex">
+        {/* A grid with equal columns: every tab, and so its hover background, is as wide as the widest one. */}
+        <nav aria-label="Sections" className="hidden items-stretch md:grid md:auto-cols-fr md:grid-flow-col">
           {tabs.map(({ href, label, icon: Icon, exact }) => {
             const active = exact ? pathname === href : pathname.startsWith(href);
             return (
@@ -61,11 +65,11 @@ export function AdminTopbar({ waiting = {} }) {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-w-24 flex-col items-center justify-center gap-1.5 border-b-[3px] px-4 pt-1 transition",
-                  active ? "border-brand-600 text-brand-600" : "border-transparent text-slate-500 hover:text-slate-900"
+                  "relative isolate flex min-w-24 flex-col items-center justify-center gap-1.5 border-b-[3px] px-4 pt-1 transition before:absolute before:inset-x-0 before:inset-y-1.5 before:-z-10 before:rounded-lg before:transition",
+                  active ? "border-brand-600 text-brand-600 hover:before:bg-brand-50" : "border-transparent text-[#656565] hover:text-slate-900 hover:before:bg-slate-100"
                 )}
               >
-                <Icon className="h-6 w-6" strokeWidth={active ? 2.25 : 2} aria-hidden />
+                <Icon weight="fill" className="h-6 w-6" aria-hidden />
                 <span className="text-xs font-semibold uppercase tracking-[0.14em]">{label}</span>
               </Link>
             );
