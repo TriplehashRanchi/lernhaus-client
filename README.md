@@ -1,10 +1,8 @@
-# Creator Platform
+# Lernhaus
 
 A platform where creators in India sell online courses and get paid in rupees. Buyers pay with UPI,
 cards or net banking, get access at once, and learn on the same site. The platform collects each payment,
 keeps a commission (5% by default) and records the rest as the creator's earnings, paid out on request.
-
-> "Creator Platform" is a working name.
 
 ## What is in it
 

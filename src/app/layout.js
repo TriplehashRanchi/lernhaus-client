@@ -1,6 +1,7 @@
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Poppins } from "next/font/google";
 import { ConfirmHost } from "@/components/confirm";
 import { Toaster } from "@/components/ui/sonner";
+import { site } from "@/lib/site";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -13,9 +14,16 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+// Only for the logo.
+const logoFont = Poppins({
+  variable: "--font-logo",
+  subsets: ["latin"],
+  weight: ["600"],
+});
+
 export const metadata = {
-  title: { default: "Creator Platform", template: "%s · Creator Platform" },
-  description: "Sell your courses online and get paid directly.",
+  title: { default: site.name, template: `%s · ${site.name}` },
+  description: site.tagline,
 };
 
 export default function RootLayout({ children }) {
@@ -23,7 +31,7 @@ export default function RootLayout({ children }) {
     <html
       lang="en"
       data-scroll-behavior="smooth"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${logoFont.variable} h-full antialiased`}
     >
       {/* suppressHydrationWarning: browser extensions (e.g. ColorZilla) add attributes to <body> */}
       <body className="min-h-full flex flex-col" suppressHydrationWarning>

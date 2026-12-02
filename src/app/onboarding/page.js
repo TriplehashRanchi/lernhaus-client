@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { isAdminEmail } from "@/lib/admin-emails";
-import { site } from "@/lib/site";
+import { Logo } from "@/components/logo";
 import { Spinner } from "@/components/ui/spinner";
 import OnboardingForm from "./onboarding-form";
 
@@ -26,7 +26,7 @@ export default function OnboardingPage() {
   return (
     <div className="flex-1 bg-surface">
       <main className="mx-auto w-full max-w-xl px-4 py-10 sm:py-14">
-        <p className="text-lg font-semibold tracking-tight text-brand-700">{site.name}</p>
+        <Logo className="text-2xl" />
         <h1 className="mt-6 text-3xl font-semibold tracking-tight">Set up your creator profile</h1>
         <p className="mt-2 text-muted-foreground">
           Choose how you appear to your students: your name and photo show on your offer pages, receipts and emails. You

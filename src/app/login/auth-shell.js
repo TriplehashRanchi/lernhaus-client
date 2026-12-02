@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Logo } from "@/components/logo";
 import { BookOpen, IndianRupee, PlayCircle } from "lucide-react";
 
 const points = [
@@ -15,8 +16,8 @@ export default function AuthShell({ children }) {
           aria-hidden
           className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-brand-500/30 blur-3xl"
         />
-        <Link href="/" className="relative text-xl font-semibold tracking-tight">
-          Creator Platform
+        <Link href="/" className="relative">
+          <Logo tone="light" className="text-[28px]" />
         </Link>
         <div className="relative max-w-md">
           <h2 className="text-4xl font-semibold leading-tight tracking-tight">
@@ -39,9 +40,9 @@ export default function AuthShell({ children }) {
       <main className="flex flex-col px-4 py-8 sm:px-8">
         <Link
           href="/"
-          className="mb-8 text-lg font-semibold tracking-tight text-brand-700 lg:hidden"
+          className="mb-8 lg:hidden"
         >
-          Creator Platform
+          <Logo className="text-2xl" />
         </Link>
         <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center">
           {children}

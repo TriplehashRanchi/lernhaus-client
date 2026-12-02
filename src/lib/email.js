@@ -42,7 +42,7 @@ export function emailConfigured() {
   return settings() !== null;
 }
 
-// "Creator Platform <hello@x.com>" -> "hello@x.com"
+// "Lernhaus <hello@x.com>" -> "hello@x.com"
 const addressIn = (from) => /<([^>]+)>/.exec(from)?.[1] ?? from;
 
 // Returns { ok: true } or { ok: false, error }. The error is for logs and tests, never for buyers.

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Logo } from "@/components/logo";
 import { site } from "@/lib/site";
 
 // Brand bar and legal footer for the simple public pages (storefront, not-found).
@@ -8,8 +9,8 @@ export function PublicFrame({ children }) {
     <div className="flex min-h-screen flex-col bg-background">
       <header className="border-b border-border">
         <div className="mx-auto flex h-14 max-w-6xl items-center px-4 sm:px-6">
-          <Link href="/" className="text-lg font-semibold tracking-tight text-brand-700">
-            {site.name}
+          <Link href="/">
+            <Logo className="text-2xl" />
           </Link>
         </div>
       </header>
