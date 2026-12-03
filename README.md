@@ -1,4 +1,4 @@
-# Lernhaus
+# AcademyPilot
 
 A platform where creators in India sell online courses and get paid in rupees. Buyers pay with UPI,
 cards or net banking, get access at once, and learn on the same site. The platform collects each payment,

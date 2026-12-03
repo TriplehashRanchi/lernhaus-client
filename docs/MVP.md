@@ -1,8 +1,8 @@
-# Lernhaus: Production-Ready MVP Specification
+# AcademyPilot: Production-Ready MVP Specification
 
 Status: Draft v2 (adds the Offer model and guest checkout) · Owner: Solo developer · Market: India (INR) · Stack: Next.js (JavaScript), Supabase (Postgres + Auth), Prisma, Razorpay, Bunny Stream
 
-> The product is called Lernhaus (set in `src/lib/site.js`). The UI uses its own brand, palette and copy. It follows common creator-platform layout patterns (hero, feature grid, pricing, dashboards, an offers list with a live-preview editor, a two-column checkout) but does not copy any other product's branding, assets or text.
+> The product is called AcademyPilot (set in `src/lib/site.js`). The UI uses its own brand, palette and copy. It follows common creator-platform layout patterns (hero, feature grid, pricing, dashboards, an offers list with a live-preview editor, a two-column checkout) but does not copy any other product's branding, assets or text.
 
 ### Changes in v2
 - **Offer** is now the sellable product. A **Course** is content only. One offer can include several courses (bundles), and a course can belong to several offers.
