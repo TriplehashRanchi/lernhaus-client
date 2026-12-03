@@ -1,13 +1,16 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useCallback, useState } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { Eye, EyeOff, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { changeChannelVisibility, removeChannel } from "@/app/dashboard/community/channel-actions";
 import { askConfirm } from "@/components/confirm";
 import { toast } from "@/components/toast";
 import { ChannelDialog } from "@/components/community/channel-dialogs";
+import { ChannelInfoDrawer } from "@/components/community/channel-info";
 import { useCommunity } from "@/components/community/community-data";
+import { cn } from "@/lib/utils";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -19,10 +22,14 @@ function describe({ all, courseIds }) {
 
 // The top of a channel's page: its picture and name, who it is for, and (for the creator) the menu to edit,
 // show or hide, and delete it.
-export function ChannelHeader({ channel }) {
+//   flush: the header sits at the very top of a page that fills the area (no page padding to take back).
+export function ChannelHeader({ channel, flush = false }) {
   const router = useRouter();
+  const pathname = usePathname();
   const { canManage, basePath, groups, courses } = useCommunity();
   const [editing, setEditing] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(false);
+  const closeInfo = useCallback(() => setInfoOpen(false), []);
   const hidden = channel.visibility === "HIDDEN";
 
   async function toggleVisibility() {
@@ -44,7 +51,7 @@ export function ChannelHeader({ channel }) {
   }
 
   return (
-    <header className="-mx-4 -mt-6 border-b border-border bg-background px-4 sm:-mx-8 sm:-mt-8 sm:px-8">
+    <header className={cn("shrink-0 border-b border-border bg-background px-4 sm:px-8", !flush && "-mx-4 -mt-6 sm:-mx-8 sm:-mt-8")}>
       <div className="flex items-start gap-4 pb-3 pt-5">
       <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted text-3xl leading-none" aria-hidden>
         {channel.imageUrl ? (
@@ -63,13 +70,9 @@ export function ChannelHeader({ channel }) {
             </span>
           )}
         </div>
-        {canManage ? (
-          <button type="button" onClick={() => setEditing(true)} className="mt-0.5 text-left text-sm text-muted-foreground hover:text-foreground hover:underline">
-            {describe(channel.audience)}. Click here for channel info
-          </button>
-        ) : (
-          <p className="mt-0.5 text-sm text-muted-foreground">By {channel.creatorName}</p>
-        )}
+        <button type="button" onClick={() => setInfoOpen(true)} className="mt-0.5 text-left text-sm text-muted-foreground hover:text-foreground hover:underline">
+          {canManage ? describe(channel.audience) : `By ${channel.creatorName}`}. Click here for channel info
+        </button>
       </div>
 
       {canManage && (
@@ -97,12 +100,30 @@ export function ChannelHeader({ channel }) {
       )}
       </div>
 
-      {/* The channel's tabs. Feed is the only one for now. */}
+      {/* The channel's tabs: the feed and/or the chat, as the channel has them. */}
       <nav aria-label="Channel sections" className="flex gap-6">
-        <span aria-current="page" className="-mb-px inline-block border-b-[3px] border-brand-600 pb-2.5 pt-1 text-[15px] font-semibold text-brand-700">
-          Feed
-        </span>
+        {[channel.feedOn && { href: `${basePath}/c/${channel.id}`, label: "Feed" }, channel.messagesOn && { href: `${basePath}/c/${channel.id}/messages`, label: "Messages" }]
+          .filter(Boolean)
+          .map(({ href, label }) => {
+            const active = pathname === href;
+            return (
+              <Link key={label} href={href} aria-current={active ? "page" : undefined} className={cn("-mb-px inline-block border-b-[3px] pb-2.5 pt-1 text-[15px] font-semibold transition", active ? "border-brand-600 text-brand-700" : "border-transparent text-muted-foreground hover:text-foreground")}>
+                {label}
+              </Link>
+            );
+          })}
       </nav>
+      {infoOpen && (
+        <ChannelInfoDrawer
+          channel={channel}
+          canManage={canManage}
+          onClose={closeInfo}
+          onEdit={() => {
+            setInfoOpen(false);
+            setEditing(true);
+          }}
+        />
+      )}
     </header>
   );
 }

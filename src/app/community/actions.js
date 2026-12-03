@@ -1,6 +1,7 @@
 "use server";
 
 import { requireUser } from "@/lib/auth";
+import { countChannelMembers, listChannelMembers } from "@/lib/channels";
 import { addComment, commentTextSchema, deleteComment, loadChannelFeed, loadComments, loadStudentFeed, recordView, toggleLike } from "@/lib/community";
 import { onComment, onCommentRemoved, onPostLiked } from "@/lib/gamification";
 import { rateLimit, waitText } from "@/lib/rate-limit";
@@ -57,4 +58,17 @@ export async function loadMoreStudentPosts({ skip, channelId } = {}) {
     return page ? { ok: true, ...page } : { error: "You cannot open this channel." };
   }
   return { ok: true, ...(await loadStudentFeed({ userId: user.id, skip: start })) };
+}
+
+// The people in a channel. Only the channel's creator gets the list; anyone who can open the channel gets the count.
+export async function loadChannelMembersPage(channelId, { query, skip } = {}) {
+  const user = await requireUser("/learn/community");
+  const page = await listChannelMembers({ channelId: String(channelId ?? ""), userId: user.id, query: String(query ?? "").slice(0, 80), skip: Math.max(0, Math.floor(Number(skip) || 0)) });
+  return page ? { ok: true, ...page } : { error: "You cannot see the members of this channel." };
+}
+
+export async function loadChannelMemberCount(channelId) {
+  const user = await requireUser("/learn/community");
+  const count = await countChannelMembers({ channelId: String(channelId ?? ""), userId: user.id });
+  return count === null ? { error: "You cannot open this channel." } : { ok: true, count };
 }

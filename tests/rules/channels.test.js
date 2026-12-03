@@ -6,10 +6,12 @@ import {
   cleanLink,
   cleanName,
   createChannel,
+  countChannelMembers,
   createGroup,
   createLink,
   deleteChannel,
   deleteGroup,
+  listChannelMembers,
   loadChannel,
   loadMenuForCreator,
   loadMenusForStudent,
@@ -51,12 +53,14 @@ describe("checking what is typed", () => {
     expect(cleanName("  Intro  ").value).toBe("Intro");
     expect(cleanName("   ").error).toBeTruthy();
     expect(cleanName("x".repeat(21)).error).toBeTruthy();
-    expect(cleanChannelFields({ name: "Wins", emoji: "🏆", visibility: "VISIBLE" }).value).toEqual({ name: "Wins", emoji: "🏆", visibility: "VISIBLE" });
+    expect(cleanChannelFields({ name: "Wins", emoji: "🏆", visibility: "VISIBLE" }).value).toEqual({ name: "Wins", emoji: "🏆", visibility: "VISIBLE", feedOn: true, messagesOn: false, studentsCanWrite: true });
+    expect(cleanChannelFields({ name: "A", feedOn: false, messagesOn: false }).error).toBeTruthy();
+    expect(cleanChannelFields({ name: "A", feedOn: false, messagesOn: true }).value.messagesOn).toBe(true);
   });
 
   it("only known pictures are kept, and anything but VISIBLE means hidden", () => {
     expect(EMOJIS).toContain("🏆");
-    expect(cleanChannelFields({ name: "A", emoji: "<script>", visibility: "everyone" }).value).toEqual({ name: "A", emoji: "", visibility: "HIDDEN" });
+    expect(cleanChannelFields({ name: "A", emoji: "<script>", visibility: "everyone" }).value).toMatchObject({ name: "A", emoji: "", visibility: "HIDDEN" });
   });
 
   it("links are made https and refuse rubbish", () => {
@@ -277,5 +281,40 @@ describe("the menu", () => {
     const moving = (await createChannel({ creatorId: creator.id, groupId: a, fields: fields("Moving"), audience: all })).id;
     await updateChannel({ creatorId: creator.id, channelId: moving, groupId: b, fields: fields("Moving"), audience: all });
     expect((await loadMenuForCreator(creator.id)).groups.find((g) => g.id === b).channels.map((c) => c.id)).toEqual([first, moving]);
+  });
+});
+
+describe("a channel's members", () => {
+  it("are listed for the creator only, matching who the channel is for, with a search", async () => {
+    const { creatorUser, creator, courseA, studentA, studentB, stranger } = await setup();
+    await db.user.update({ where: { id: studentA.id }, data: { name: "Asha Verma" } });
+    await db.user.update({ where: { id: studentB.id }, data: { name: "Ravi Kumar" } });
+    const third = await makeUser();
+    await db.user.update({ where: { id: third.id }, data: { name: "Meera Iyer" } });
+    await db.enrollment.create({ data: { userId: third.id, courseId: courseA.id } });
+
+    const everyone = await createChannel({ creatorId: creator.id, groupId: "", fields: fields("All"), audience: all });
+    const course = await createChannel({ creatorId: creator.id, groupId: "", fields: fields("A only"), audience: { all: false, courseIds: [courseA.id], userIds: [] } });
+
+    expect((await listChannelMembers({ channelId: everyone.id, userId: creatorUser.id })).members.map((m) => m.name)).toEqual(["Asha Verma", "Meera Iyer", "Ravi Kumar"]);
+    expect((await listChannelMembers({ channelId: course.id, userId: creatorUser.id })).members.map((m) => m.name)).toEqual(["Asha Verma", "Meera Iyer"]);
+    expect((await listChannelMembers({ channelId: course.id, userId: creatorUser.id, query: "mee" })).members.map((m) => m.name)).toEqual(["Meera Iyer"]);
+    // Nobody else gets the list, and no email leaves.
+    expect(await listChannelMembers({ channelId: everyone.id, userId: studentA.id })).toBeNull();
+    expect(await listChannelMembers({ channelId: everyone.id, userId: stranger.id })).toBeNull();
+    expect(JSON.stringify(await listChannelMembers({ channelId: everyone.id, userId: creatorUser.id }))).not.toContain("@");
+    // Paging.
+    const page = await listChannelMembers({ channelId: everyone.id, userId: creatorUser.id, take: 2 });
+    expect(page).toMatchObject({ hasMore: true, total: 3 });
+    expect((await listChannelMembers({ channelId: everyone.id, userId: creatorUser.id, take: 2, skip: 2 })).members.map((m) => m.name)).toEqual(["Ravi Kumar"]);
+  });
+
+  it("are counted for anyone who can open the channel, the creator included", async () => {
+    const { creatorUser, creator, courseA, studentA, studentB, stranger } = await setup();
+    const id = (await createChannel({ creatorId: creator.id, groupId: "", fields: fields("A only"), audience: { all: false, courseIds: [courseA.id], userIds: [] } })).id;
+    expect(await countChannelMembers({ channelId: id, userId: creatorUser.id })).toBe(2); // creator + one student
+    expect(await countChannelMembers({ channelId: id, userId: studentA.id })).toBe(2);
+    expect(await countChannelMembers({ channelId: id, userId: studentB.id })).toBeNull(); // not in it
+    expect(await countChannelMembers({ channelId: id, userId: stranger.id })).toBeNull();
   });
 });

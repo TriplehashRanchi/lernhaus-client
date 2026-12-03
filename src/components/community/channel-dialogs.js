@@ -190,6 +190,28 @@ function Members({ courses, value, onChange, error }) {
   );
 }
 
+// One feature of a channel with its on/off switch.
+function FeatureRow({ title, text, on, onToggle }) {
+  return (
+    <div className="flex items-center gap-4 rounded-xl bg-muted px-4 py-3">
+      <div className="min-w-0 flex-1">
+        <p className="text-[15px] font-semibold">{title}</p>
+        <p className="text-sm text-muted-foreground">{text}</p>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-label={`${title} on or off`}
+        onClick={onToggle}
+        className={cn("relative h-7 w-12 shrink-0 rounded-full outline-none transition focus-visible:ring-3 focus-visible:ring-ring/50", on ? "bg-brand-600" : "bg-slate-300")}
+      >
+        <span className={cn("absolute left-1 top-1 h-5 w-5 rounded-full bg-white transition-transform", on && "translate-x-5")} />
+      </button>
+    </div>
+  );
+}
+
 // `channel` is null for a new channel, otherwise { id, name, emoji, visibility, groupId, audience: { all, courseIds, userIds } }.
 function ChannelForm({ channel, groups, courses, onOpenChange, defaultGroupId }) {
   const router = useRouter();
@@ -202,6 +224,10 @@ function ChannelForm({ channel, groups, courses, onOpenChange, defaultGroupId })
     courseIds: new Set(channel?.audience?.courseIds ?? []),
   });
   const [visibility, setVisibility] = useState(channel?.visibility ?? "HIDDEN");
+  // What the channel has: a feed of posts, a live chat, or both.
+  const [feedOn, setFeedOn] = useState(channel?.feedOn ?? true);
+  const [messagesOn, setMessagesOn] = useState(channel?.messagesOn ?? false);
+  const [studentsCanWrite, setStudentsCanWrite] = useState(channel?.studentsCanWrite ?? true);
   const [errors, setErrors] = useState({});
   const [pending, startTransition] = useTransition();
   // The picture: the saved one, or a new one just chosen (made smaller first), or none.
@@ -248,6 +274,9 @@ function ChannelForm({ channel, groups, courses, onOpenChange, defaultGroupId })
     fd.set("emoji", emoji);
     fd.set("groupId", groupId);
     fd.set("visibility", visibility);
+    fd.set("feedOn", feedOn ? "1" : "0");
+    fd.set("messagesOn", messagesOn ? "1" : "0");
+    fd.set("studentsCanWrite", studentsCanWrite ? "1" : "0");
     fd.set("audience", members.all ? "all" : "courses");
     fd.set("courseIds", JSON.stringify([...members.courseIds]));
     if (file) fd.set("image", file);
@@ -334,6 +363,21 @@ function ChannelForm({ channel, groups, courses, onOpenChange, defaultGroupId })
         </div>
 
         <div>
+          <p className={cn(labelClass, "mb-2")}>Channel features</p>
+          <div className="space-y-2">
+            <FeatureRow title="Feed" text="Share posts, pictures and updates with the channel." on={feedOn} onToggle={() => setFeedOn((v) => !v)} />
+            <FeatureRow title="Messages" text="A live chat for the channel, with pictures and files." on={messagesOn} onToggle={() => setMessagesOn((v) => !v)} />
+            {messagesOn && (
+              <button type="button" role="checkbox" aria-checked={studentsCanWrite} onClick={() => setStudentsCanWrite((v) => !v)} className="flex w-full items-center gap-3 rounded-xl px-4 py-2.5 text-left hover:bg-muted">
+                <Tick on={studentsCanWrite} />
+                <span className="text-[15px]">Students can write in the chat <span className="text-muted-foreground">(otherwise only you can)</span></span>
+              </button>
+            )}
+          </div>
+          {!feedOn && !messagesOn && <p role="alert" className="mt-2 text-sm text-destructive">Turn on the feed, the chat, or both.</p>}
+        </div>
+
+        <div>
           <p className={cn(labelClass, "mb-2")}>Who is in this channel</p>
           <Members courses={courses} value={members} onChange={setMembers} error={errors.audience} />
         </div>
@@ -353,7 +397,7 @@ function ChannelForm({ channel, groups, courses, onOpenChange, defaultGroupId })
           </p>
         </div>
       </div>
-      <Footer onCancel={() => onOpenChange(false)} onSave={save} saving={pending} disabled={!name.trim() || !groupId || preparing} saveLabel={channel ? "Save" : "Create"} />
+      <Footer onCancel={() => onOpenChange(false)} onSave={save} saving={pending} disabled={!name.trim() || !groupId || preparing || (!feedOn && !messagesOn)} saveLabel={channel ? "Save" : "Create"} />
     </>
   );
 }

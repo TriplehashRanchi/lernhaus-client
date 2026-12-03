@@ -20,7 +20,7 @@ import {
   setChannelVisibility,
   updateChannel,
 } from "@/lib/channels";
-import { deletePublicUrls } from "@/lib/r2";
+import { deletePrivate, deletePublicUrls } from "@/lib/r2";
 import { readImage, uploadPublicImage } from "@/lib/storage";
 
 const PATH = "/dashboard/community";
@@ -58,7 +58,7 @@ export async function saveChannel(formData) {
   const { user, creator } = await requireCreator(PATH);
   const text = (key) => String(formData.get(key) ?? "");
 
-  const fields = cleanChannelFields({ name: text("name"), emoji: text("emoji"), visibility: text("visibility") });
+  const fields = cleanChannelFields({ name: text("name"), emoji: text("emoji"), visibility: text("visibility"), feedOn: text("feedOn") !== "0", messagesOn: text("messagesOn") === "1", studentsCanWrite: text("studentsCanWrite") !== "0" });
   if (fields.error) return { error: fields.error, fieldErrors: { name: fields.error } };
 
   let courseIds = [];
@@ -111,7 +111,10 @@ export async function changeChannelVisibility(channelId, visibility) {
 export async function removeChannel(channelId) {
   const { creator } = await requireCreator(PATH);
   const res = await deleteChannel({ creatorId: creator.id, channelId: String(channelId ?? "") });
-  if (res.ok) await deletePublicUrls(res.removedUrls);
+  if (res.ok) {
+    await deletePublicUrls(res.removedUrls);
+    await deletePrivate(res.removedPrivatePaths);
+  }
   return done(res.ok ? { ok: true } : res);
 }
 

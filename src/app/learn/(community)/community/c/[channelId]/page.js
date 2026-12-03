@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { requireStudent } from "@/lib/auth";
 import { loadChannel } from "@/lib/channels";
@@ -18,6 +18,8 @@ async function Channel({ params }) {
   const user = await requireStudent(`/learn/community/c/${channelId}`);
   const found = await loadChannel({ channelId, userId: user.id });
   if (!found || found.role !== "student") notFound();
+  // A channel with only a chat has no feed page.
+  if (!found.channel.feedOn) redirect(`/learn/community/c/${channelId}/messages`);
   const { posts, hasMore } = await loadChannelFeed({ channelId, userId: user.id });
 
   return (

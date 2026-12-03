@@ -5,7 +5,7 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Brand tokens: change the whole app by editing this block only (orange).
+ * Brand tokens: change the whole app by editing this block only (orange, v3).
  * The shadcn/ui tokens below are mapped onto these.
  */
 :root {
@@ -441,3 +441,29 @@
   --tone-line: #ebccd1;
   --tone-text: #a94442;
 }
+
+/* A page that fills the whole area next to the sidebar (the chat pages): it takes back the page's own padding and is
+   exactly as tall as the area, so nothing scrolls except the lists inside it. */
+.chat-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 32rem;
+  margin: -1.5rem -1rem;
+  height: calc(100% + 3rem);
+  background: var(--background);
+}
+@media (min-width: 40rem) {
+  .chat-page {
+    margin: -2rem;
+    height: calc(100% + 4rem);
+  }
+}
+/* Side by side (the inbox) instead of top to bottom. */
+.chat-page.chat-page-row {
+  flex-direction: row;
+}
+
+/* The channel info drawer: fixed to the right edge, below the top bar. */
+.info-drawer-backdrop { position: fixed; left: 0; right: 0; bottom: 0; top: 73px; z-index: 40; background: rgb(0 0 0 / 0.1); }
+.info-drawer { position: fixed; right: 0; bottom: 0; top: 73px; z-index: 50; display: flex; flex-direction: column; width: 100%; max-width: 26rem; background: var(--background); border-left: 1px solid var(--border); box-shadow: -10px 0 30px rgb(15 23 42 / 0.12); animation: info-drawer-in 0.2s ease-out; }
+@keyframes info-drawer-in { from { transform: translateX(100%); } to { transform: none; } }

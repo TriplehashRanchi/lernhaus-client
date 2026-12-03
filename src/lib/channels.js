@@ -27,13 +27,14 @@ export function channelAccessFilter(userId) {
 
 // ---------------------------------------------------------------- checking input
 
-// Name, picture and visibility as typed. Returns { value } or { error }.
-export function cleanChannelFields({ name, emoji, visibility }) {
+// Name, picture, visibility and features as typed. A channel has a feed, a chat, or both. Returns { value } or { error }.
+export function cleanChannelFields({ name, emoji, visibility, feedOn = true, messagesOn = false, studentsCanWrite = true }) {
   const title = String(name ?? "").trim();
   if (!title) return { error: "Give the channel a name." };
   if (title.length > NAME_MAX) return { error: `Use ${NAME_MAX} characters or fewer.` };
   const picture = EMOJIS.includes(emoji) ? emoji : "";
-  return { value: { name: title, emoji: picture, visibility: visibility === "VISIBLE" ? "VISIBLE" : "HIDDEN" } };
+  if (!feedOn && !messagesOn) return { error: "Turn on the feed, the chat, or both." };
+  return { value: { name: title, emoji: picture, visibility: visibility === "VISIBLE" ? "VISIBLE" : "HIDDEN", feedOn: Boolean(feedOn), messagesOn: Boolean(messagesOn), studentsCanWrite: Boolean(studentsCanWrite) } };
 }
 
 export function cleanName(raw, what = "name") {
@@ -82,7 +83,7 @@ const audienceData = (a) => ({
 
 // ---------------------------------------------------------------- reading
 
-const channelSelect = { id: true, name: true, emoji: true, imageUrl: true, visibility: true, groupId: true, position: true };
+const channelSelect = { id: true, name: true, emoji: true, imageUrl: true, visibility: true, groupId: true, position: true, feedOn: true, messagesOn: true };
 
 function arrange(groups, channels, links, { hideEmpty }) {
   const byGroup = new Map(groups.map((g) => [g.id, []]));
@@ -130,7 +131,7 @@ export async function loadMenusForStudent(userId) {
 export async function loadChannel({ channelId, userId }) {
   const channel = await db.channel.findUnique({
     where: { id: channelId },
-    include: { courses: { select: { courseId: true } }, members: { select: { userId: true } }, creator: { select: { userId: true, displayName: true } } },
+    include: { courses: { select: { courseId: true } }, members: { select: { userId: true } }, creator: { select: { userId: true, displayName: true, avatarUrl: true } } },
   });
   if (!channel) return null;
   const shape = (role) => ({
@@ -144,6 +145,11 @@ export async function loadChannel({ channelId, userId }) {
       groupId: channel.groupId,
       creatorId: channel.creatorId,
       creatorName: channel.creator.displayName,
+      creatorUserId: channel.creator.userId,
+      creatorAvatarUrl: channel.creator.avatarUrl,
+      feedOn: channel.feedOn,
+      messagesOn: channel.messagesOn,
+      studentsCanWrite: channel.studentsCanWrite,
       // Who else is in the channel is the creator's business: a student is never sent the list.
       audience: role === "creator" ? { all: channel.audienceAll, courseIds: channel.courses.map((c) => c.courseId), userIds: channel.members.map((m) => m.userId) } : null,
     },
@@ -224,10 +230,15 @@ export async function setChannelVisibility({ creatorId, channelId, visibility })
 // Deletes the channel with its posts (and their comments, likes and views). Returns the image addresses of the
 // posts so the caller can remove the files.
 export async function deleteChannel({ creatorId, channelId }) {
-  const channel = await db.channel.findFirst({ where: { id: channelId, creatorId }, select: { id: true, imageUrl: true, posts: { select: { images: { select: { url: true } } } } } });
+  const channel = await db.channel.findFirst({ where: { id: channelId, creatorId }, select: { id: true, imageUrl: true, posts: { select: { images: { select: { url: true } } } }, messages: { where: { attachmentPath: { not: null } }, select: { attachmentPath: true } } } });
   if (!channel) return { error: "This channel no longer exists." };
   await db.channel.delete({ where: { id: channelId } });
-  return { ok: true, removedUrls: [...(channel.imageUrl ? [channel.imageUrl] : []), ...channel.posts.flatMap((p) => p.images.map((i) => i.url))] };
+  return {
+    ok: true,
+    removedUrls: [...(channel.imageUrl ? [channel.imageUrl] : []), ...channel.posts.flatMap((p) => p.images.map((i) => i.url))],
+    // Files sent in the chat live in the private bucket.
+    removedPrivatePaths: channel.messages.map((m) => m.attachmentPath),
+  };
 }
 
 export async function createLink({ creatorId, title, url }) {
@@ -259,4 +270,39 @@ export async function reorderChannels({ creatorId, groupId, ids }) {
   if (!Array.isArray(ids) || !sameIds(ids, stored.map((c) => c.id))) return { error: CHANGED };
   await db.$transaction(ids.map((id, position) => db.channel.update({ where: { id }, data: { position } })));
   return { ok: true };
+}
+
+// ---------------------------------------------------------------- members
+
+// Who is in a channel: every student of the creator, or the students of the chosen courses and the chosen students.
+function memberWhere(channel, query) {
+  const own = { enrollments: { some: { course: { creatorId: channel.creatorId } } } };
+  const audience = channel.audienceAll
+    ? {}
+    : { OR: [{ enrollments: { some: { courseId: { in: channel.courses.map((c) => c.courseId) } } } }, { channelMemberships: { some: { channelId: channel.id } } }] };
+  const search = query.trim() ? { OR: [{ name: { contains: query.trim(), mode: "insensitive" } }, { email: { contains: query.trim(), mode: "insensitive" } }] } : {};
+  return { AND: [own, audience, search] };
+}
+
+// How many people are in a channel (the creator and the members), for anyone who can open it. Returns a number or null.
+export async function countChannelMembers({ channelId, userId }) {
+  const found = await loadChannel({ channelId, userId });
+  if (!found) return null;
+  const channel = await db.channel.findUnique({ where: { id: channelId }, select: { id: true, creatorId: true, audienceAll: true, courses: { select: { courseId: true } } } });
+  return 1 + (await db.user.count({ where: memberWhere(channel, "") }));
+}
+
+// A page of a channel's members for its creator (nobody else sees who is in it): { members: [{ id, name, avatarUrl }],
+// hasMore, total }, alphabetical, filtered by a search. Emails are searched but never sent. Returns null for anyone but
+// the creator.
+export async function listChannelMembers({ channelId, userId, query = "", skip = 0, take = 40 }) {
+  const found = await loadChannel({ channelId, userId });
+  if (!found || found.role !== "creator") return null;
+  const channel = await db.channel.findUnique({ where: { id: channelId }, select: { id: true, creatorId: true, audienceAll: true, courses: { select: { courseId: true } } } });
+  const where = memberWhere(channel, String(query ?? ""));
+  const [rows, total] = await Promise.all([
+    db.user.findMany({ where, orderBy: [{ name: "asc" }, { email: "asc" }], skip: Math.max(0, skip), take: take + 1, select: { id: true, name: true, email: true, avatarUrl: true } }),
+    db.user.count({ where }),
+  ]);
+  return { members: rows.slice(0, take).map((u) => ({ id: u.id, name: studentDisplayName(u), avatarUrl: u.avatarUrl })), hasMore: rows.length > take, total };
 }

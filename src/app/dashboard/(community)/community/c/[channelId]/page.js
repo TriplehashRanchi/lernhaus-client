@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { requireCreator } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { loadChannel } from "@/lib/channels";
@@ -14,6 +14,8 @@ export default async function ChannelPage({ params, searchParams }) {
   const { user, creator } = await requireCreator(`/dashboard/community/c/${channelId}`);
   const found = await loadChannel({ channelId, userId: user.id });
   if (!found || found.role !== "creator") notFound();
+  // A channel with only a chat has no feed page.
+  if (!found.channel.feedOn) redirect(`/dashboard/community/c/${channelId}/messages`);
 
   const sp = await searchParams;
   const filter = ["pinned", "scheduled"].includes(sp?.filter) ? sp.filter : "all";

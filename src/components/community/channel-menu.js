@@ -6,12 +6,14 @@ import { usePathname, useRouter } from "next/navigation";
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { ChevronDown, EyeOff, Menu, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, EyeOff, Menu, MessageCircle, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 import { removeGroup, saveChannelOrder, saveGroupOrder } from "@/app/dashboard/community/channel-actions";
 import { askConfirm } from "@/components/confirm";
 import { toast } from "@/components/toast";
 import { ChannelDialog, GroupDialog } from "@/components/community/channel-dialogs";
+import { useChatSignal } from "@/components/chat/use-chat-signal";
 import { useCommunity } from "@/components/community/community-data";
+import { userTopic } from "@/lib/realtime";
 import { PostDialog } from "@/components/community/post-dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
@@ -44,8 +46,13 @@ function useDragClickGuard(isDragging) {
   return () => Date.now() < until.current;
 }
 
+// A small orange number for unread messages.
+function Badge({ n }) {
+  return <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-brand-600 px-1.5 text-xs font-bold text-white">{n > 99 ? "99+" : n}</span>;
+}
+
 // One channel: a link, draggable by the creator.
-function ChannelRow({ channel, href, active, canManage }) {
+function ChannelRow({ channel, href, active, canManage, unread = 0 }) {
   const { setNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({ id: channel.id, disabled: !canManage });
   const afterDrag = useDragClickGuard(isDragging);
   const link = useRef(null);
@@ -73,13 +80,14 @@ function ChannelRow({ channel, href, active, canManage }) {
         </span>
         <span className="min-w-0 flex-1 truncate">{channel.name}</span>
         {canManage && channel.visibility === "HIDDEN" && <EyeOff className="h-4 w-4 shrink-0 text-slate-500" aria-label="Hidden" />}
+        {unread > 0 && <Badge n={unread} />}
       </Link>
     </li>
   );
 }
 
 // A group: its heading (draggable by the creator, opens and closes) and its channels (draggable inside it).
-function GroupBlock({ group, real, basePath, pathname, canManage, onRename, onAddChannel, onDelete, onChannelsChange }) {
+function GroupBlock({ group, real, basePath, pathname, canManage, unread, onRename, onAddChannel, onDelete, onChannelsChange }) {
   const [open, setOpen] = useState(true);
   const sensors = useDragSensors();
   const { setNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({ id: group.id || "ungrouped", disabled: !canManage || !real });
@@ -136,7 +144,7 @@ function GroupBlock({ group, real, basePath, pathname, canManage, onRename, onAd
             <SortableContext items={group.channels.map((c) => c.id)} strategy={verticalListSortingStrategy}>
               <ul className="space-y-0.5">
                 {group.channels.map((c) => (
-                  <ChannelRow key={c.id} channel={c} href={`${basePath}/c/${c.id}`} active={pathname === `${basePath}/c/${c.id}`} canManage={canManage} />
+                  <ChannelRow key={c.id} channel={c} href={c.feedOn === false ? `${basePath}/c/${c.id}/messages` : `${basePath}/c/${c.id}`} active={pathname.startsWith(`${basePath}/c/${c.id}`)} canManage={canManage} unread={unread.channels[c.id] ?? 0} />
                 ))}
               </ul>
             </SortableContext>
@@ -153,7 +161,7 @@ function GroupBlock({ group, real, basePath, pathname, canManage, onRename, onAd
 }
 
 // The groups of one creator's menu (a student can learn from several creators).
-function MenuBlock({ block, heading, basePath, pathname, canManage, dialogs }) {
+function MenuBlock({ block, heading, basePath, pathname, canManage, unread, dialogs }) {
   const router = useRouter();
   const sensors = useDragSensors();
   const [groups, setGroups] = useState(block.groups);
@@ -178,7 +186,7 @@ function MenuBlock({ block, heading, basePath, pathname, canManage, dialogs }) {
     saved(saveChannelOrder(groupId, channels.map((c) => c.id)));
   }
 
-  const common = { basePath, pathname, canManage, onRename: dialogs.rename, onAddChannel: dialogs.addChannel, onDelete: dialogs.deleteGroup };
+  const common = { basePath, pathname, canManage, unread, onRename: dialogs.rename, onAddChannel: dialogs.addChannel, onDelete: dialogs.deleteGroup };
 
   return (
     <div>
@@ -197,7 +205,7 @@ function MenuBlock({ block, heading, basePath, pathname, canManage, dialogs }) {
 
 // `menus` is [{ creator: { id, name } | null, groups, ungrouped }]. A creator has one block (creator is
 // null); a student has one block per creator, named when there is more than one.
-export function ChannelMenu({ menus }) {
+export function ChannelMenu({ menus, unread = { dm: 0, channels: {} }, meId }) {
   const router = useRouter();
   const pathname = usePathname();
   const { canManage, basePath, creator, courses, groups, channels } = useCommunity();
@@ -220,8 +228,11 @@ export function ChannelMenu({ menus }) {
   };
 
   // Everything below starts again from the server's data when it changes (a group or channel added, renamed, moved).
-  const version = menus.map((m) => `${m.groups.map((g) => `${g.id}:${g.name}:${g.channels.map((c) => `${c.id}${c.name}${c.emoji}${c.imageUrl}${c.visibility}`).join("|")}`).join(",")}~${m.ungrouped.map((c) => c.id + c.name).join(",")}`).join("//");
+  const version = menus.map((m) => `${m.groups.map((g) => `${g.id}:${g.name}:${g.channels.map((c) => `${c.id}${c.name}${c.emoji}${c.imageUrl}${c.visibility}${c.feedOn}${c.messagesOn}`).join("|")}`).join(",")}~${m.ungrouped.map((c) => c.id + c.name).join(",")}`).join("//");
   const feedActive = pathname === basePath;
+  const messagesActive = pathname.startsWith(`${basePath}/messages`);
+  // A message for this person: refresh the numbers (also now and then, in case the connection drops).
+  useChatSignal(meId ? [userTopic(meId)] : [], () => router.refresh(), { everyMs: 45000 });
 
   return (
     <nav aria-label="Community">
@@ -243,6 +254,12 @@ export function ChannelMenu({ menus }) {
           Feed
         </Link>
 
+        <Link href={`${basePath}/messages`} aria-current={messagesActive ? "page" : undefined} className={cn(row, "w-full flex-none", messagesActive ? current : idle)}>
+          <MessageCircle className="h-6 w-6 shrink-0" aria-hidden />
+          <span className="flex-1">Messages</span>
+          {unread.dm > 0 && <Badge n={unread.dm} />}
+        </Link>
+
         <div className="mt-2 border-t border-border pt-1">
           {menus.length === 0 || menus.every((m) => m.groups.length === 0 && m.ungrouped.length === 0) ? (
             <p className="px-3 py-4 text-sm text-muted-foreground">{canManage ? "Start with a channel group, then add channels to it." : "No channels yet."}</p>
@@ -255,6 +272,7 @@ export function ChannelMenu({ menus }) {
                 basePath={basePath}
                 pathname={pathname}
                 canManage={canManage}
+                unread={unread}
                 dialogs={dialogs}
               />
             ))
