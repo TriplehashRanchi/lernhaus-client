@@ -18,50 +18,58 @@ export const metadata = { title: "Dashboard" };
 const day = (key) => new Date(`${key}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
 const plural = (n, one, many) => `${n.toLocaleString("en-IN")} ${n === 1 ? one : many}`;
 
-// The setup list, shown until every step is done.
+// The setup list, shown until every step is done. It is one line (progress and the next step) that opens to the full list.
 function SetupChecklist({ steps }) {
   const completed = steps.filter((s) => s.done).length;
   const nextIndex = steps.findIndex((s) => !s.done);
+  const next = steps[nextIndex];
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-lg">Finish setting up</CardTitle>
-        <p className="text-sm text-muted-foreground">
-          {completed} out of {steps.length} steps completed
-        </p>
-        <div role="progressbar" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={completed} aria-label="Setup progress" className="mt-2 h-2 rounded-full bg-muted">
-          <div className="h-2 rounded-full bg-brand-600 transition-all" style={{ width: `${(completed / steps.length) * 100}%` }} />
-        </div>
-      </CardHeader>
-      <CardContent>
-        <ol className="divide-y divide-border">
+    <Card className="gap-0 p-0 ring-0">
+      <details className="group" open={completed < 3}>
+        <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-5 gap-y-3 px-5 py-4 [&::-webkit-details-marker]:hidden">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-3">
+              <h2 className="text-base font-semibold">Finish setting up</h2>
+              <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-semibold text-brand-700">{completed} of {steps.length} done</span>
+            </div>
+            <div role="progressbar" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={completed} aria-label="Setup progress" className="mt-2.5 h-1.5 max-w-md rounded-full bg-muted">
+              <div className="h-1.5 rounded-full bg-brand-600 transition-all" style={{ width: `${(completed / steps.length) * 100}%` }} />
+            </div>
+          </div>
+          {next?.href && (
+            <Link href={next.href} className={cn(buttonVariants({ size: "sm" }), "h-9 px-4")}>
+              {next.label} <ArrowRight className="ml-1 h-4 w-4" aria-hidden />
+            </Link>
+          )}
+        </summary>
+        <ol className="space-y-1 px-5 pb-4 pt-1">
           {steps.map((s, i) => (
-            <li key={s.label} className="flex items-center gap-4 py-3">
+            <li key={s.label} className="flex items-center gap-3.5 rounded-lg px-1 py-2.5">
               <span
                 className={cn(
-                  "flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold",
+                  "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
                   s.done ? "bg-green-500 text-white" : i === nextIndex ? "border-2 border-brand-600 text-brand-700" : "border border-border text-muted-foreground"
                 )}
               >
                 {s.done ? <Check className="h-4 w-4" aria-hidden /> : i + 1}
               </span>
-              <span className={cn("flex-1", s.done && "text-muted-foreground line-through")}>{s.label}</span>
+              <span className={cn("flex-1 text-sm", s.done && "text-muted-foreground line-through")}>{s.label}</span>
               {!s.done && s.href && (
-                <Link href={s.href} className={cn("flex items-center gap-1 text-sm font-medium text-brand-600 hover:text-brand-700", i !== nextIndex && "text-muted-foreground")}>
+                <Link href={s.href} className="flex items-center gap-1 text-sm font-medium text-brand-600 hover:text-brand-700">
                   {i === nextIndex ? "Start" : "Open"} <ArrowRight className="h-4 w-4" aria-hidden />
                 </Link>
               )}
             </li>
           ))}
         </ol>
-      </CardContent>
+      </details>
     </Card>
   );
 }
 
-function Panel({ title, description, action, children, className }) {
+function Panel({ title, description, action, headline, children, className }) {
   return (
-    <Card className={cn("gap-0 p-5", className)}>
+    <Card className={cn("gap-0 p-5 ring-0", className)}>
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold">{title}</h2>
@@ -69,6 +77,7 @@ function Panel({ title, description, action, children, className }) {
         </div>
         {action}
       </div>
+      {headline && <div className="mb-4">{headline}</div>}
       {children}
     </Card>
   );
@@ -106,32 +115,29 @@ export default async function DashboardOverview({ searchParams }) {
   const studentData = series.map((d) => ({ label: day(d.from), range: label(d), value: d.students }));
   const finishedPercent = progress.students ? Math.round((progress.finished / progress.students) * 100) : null;
   const per = range.days > 90 ? "week" : "day";
+  const today = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       {!payoutReady && (
-        <section aria-labelledby="payout-alert" className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-900 to-brand-700 p-6 text-white sm:p-8">
-          <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-highlight/20 blur-3xl" />
-          <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center">
-            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white/10">
-              <TriangleAlert className="h-7 w-7 text-highlight" aria-hidden />
-            </span>
-            <div className="flex-1">
-              <h2 id="payout-alert" className="text-xl font-semibold">Important</h2>
-              <p className="mt-1 text-brand-100">
-                We pay your earnings to your bank account or UPI. You can create offers and courses now, and sales build up in your earnings, but you need to add your payout details before you can withdraw them.
-              </p>
-            </div>
-            <Link href="/dashboard/settings/payout" className={cn(buttonVariants({ variant: "secondary" }), "h-11 px-5 text-base")}>
-              Add payout details
-            </Link>
+        <section aria-labelledby="payout-alert" className="flex flex-col gap-3 rounded-xl bg-amber-50 px-5 py-4 sm:flex-row sm:items-center">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700">
+            <TriangleAlert className="h-5 w-5" aria-hidden />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 id="payout-alert" className="text-sm font-semibold text-amber-900">Add your payout details to get paid</h2>
+            <p className="mt-0.5 text-sm text-amber-800">Sales build up in your earnings now, but you need payout details before you can withdraw them.</p>
           </div>
+          <Link href="/dashboard/settings/payout" className={cn(buttonVariants({ size: "sm" }), "h-9 px-4")}>
+            Add payout details
+          </Link>
         </section>
       )}
 
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Hello {creator.displayName || user.name}</h1>
+          <p className="text-sm font-medium text-muted-foreground">{today}</p>
+          <h1 className="mt-0.5 text-2xl font-semibold tracking-tight sm:text-3xl">Hello, {creator.displayName || user.name}</h1>
           <p className="mt-1 text-muted-foreground">Here is how your teaching business is doing.</p>
         </div>
         <RangeTabs ranges={RANGES} current={range.value} />
@@ -140,10 +146,11 @@ export default async function DashboardOverview({ searchParams }) {
       {!setupDone && <SetupChecklist steps={steps} />}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Earnings" value={formatInr(totals.earned)} icon={Wallet} change={percentChange(totals.earned, totals.prevEarned)} now={totals.earned} versus={versus} spark={series.map((d) => d.earned)} />
-        <StatCard label="Sales" value={totals.sales.toLocaleString("en-IN")} icon={ShoppingBag} change={percentChange(totals.sales, totals.prevSales)} now={totals.sales} versus={versus} spark={series.map((d) => d.sales)} />
-        <StatCard label="New students" value={totals.students.toLocaleString("en-IN")} icon={Users} change={percentChange(totals.students, totals.prevStudents)} now={totals.students} versus={versus} spark={series.map((d) => d.students)} />
+        <StatCard tone="orange" label="Earnings" value={formatInr(totals.earned)} icon={Wallet} change={percentChange(totals.earned, totals.prevEarned)} now={totals.earned} versus={versus} spark={series.map((d) => d.earned)} />
+        <StatCard tone="blue" label="Sales" value={totals.sales.toLocaleString("en-IN")} icon={ShoppingBag} change={percentChange(totals.sales, totals.prevSales)} now={totals.sales} versus={versus} spark={series.map((d) => d.sales)} />
+        <StatCard tone="green" label="New students" value={totals.students.toLocaleString("en-IN")} icon={Users} change={percentChange(totals.students, totals.prevStudents)} now={totals.students} versus={versus} spark={series.map((d) => d.students)} />
         <StatCard
+          tone="violet"
           label="Completion rate"
           value={finishedPercent == null ? "—" : `${finishedPercent}%`}
           icon={GraduationCap}
@@ -152,7 +159,17 @@ export default async function DashboardOverview({ searchParams }) {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <Panel title="Earnings" description={`Your share of sales, per ${per}. Total ${formatInr(totals.earned)} from ${formatInr(totals.gross)} sold.`} className="lg:col-span-2">
+        <Panel
+          title="Earnings"
+          description={`Your share of sales, per ${per}.`}
+          className="lg:col-span-2"
+          headline={
+            <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span className="text-3xl font-semibold tracking-tight">{formatInr(totals.earned)}</span>
+              <span className="text-sm text-muted-foreground">from {formatInr(totals.gross)} sold</span>
+            </p>
+          }
+        >
           <TrendChart data={earnedData} kind="area" money ariaLabel={`Earnings per ${per}, ${range.label.toLowerCase()}`} empty="No sales in this period yet. Your earnings will show up here." />
           <ChartTable heading="Earnings" valueLabel="Earnings" rows={series.map((d) => ({ key: d.from, label: label(d), value: formatInr(d.earned) }))} />
         </Panel>
@@ -167,7 +184,12 @@ export default async function DashboardOverview({ searchParams }) {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <Panel title="New students" description={`People who joined one of your courses for the first time, per ${per}.`} className="lg:col-span-3">
+        <Panel
+          title="New students"
+          description={`People who joined one of your courses for the first time, per ${per}.`}
+          className="lg:col-span-3"
+          headline={<p className="text-3xl font-semibold tracking-tight">{totals.students.toLocaleString("en-IN")}</p>}
+        >
           <TrendChart data={studentData} kind="columns" unit={["new student", "new students"]} ariaLabel={`New students per ${per}, ${range.label.toLowerCase()}`} empty="No new students in this period yet." />
           <ChartTable heading="New students" valueLabel="New students" rows={series.map((d) => ({ key: d.from, label: label(d), value: String(d.students) }))} />
         </Panel>
@@ -182,30 +204,35 @@ export default async function DashboardOverview({ searchParams }) {
           {recent.length === 0 ? (
             <EmptyState icon={IndianRupee} title="No sales yet" description="When someone buys one of your offers, it will show up here." className="border-0 bg-muted py-10" />
           ) : (
-            <div className="-mx-5 overflow-x-auto">
-              <table className="w-full min-w-[34rem] text-sm">
-                <thead className="border-y border-border bg-muted/60 text-left text-xs text-muted-foreground">
+            <div className="-mx-5 overflow-x-auto px-3">
+              <table className="w-full min-w-[40rem] border-separate border-spacing-y-1 text-sm">
+                <thead className="text-left text-xs font-medium text-muted-foreground">
                   <tr>
-                    <th scope="col" className="px-5 py-2.5 font-medium">Buyer</th>
-                    <th scope="col" className="px-4 py-2.5 font-medium">Offer</th>
-                    <th scope="col" className="px-4 py-2.5 font-medium">Date</th>
-                    <th scope="col" className="px-4 py-2.5 text-right font-medium">Amount</th>
-                    <th scope="col" className="px-5 py-2.5 text-right font-medium">You earn</th>
+                    <th scope="col" className="px-3 py-2 font-medium">Buyer</th>
+                    <th scope="col" className="px-3 py-2 font-medium">Offer</th>
+                    <th scope="col" className="px-3 py-2 font-medium">Date</th>
+                    <th scope="col" className="px-3 py-2 text-right font-medium">Amount</th>
+                    <th scope="col" className="px-3 py-2 text-right font-medium">You earn</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border">
+                <tbody>
                   {recent.map((o) => (
-                    <tr key={o.id}>
-                      <td className="max-w-56 px-5 py-3.5">
-                        <p className="truncate font-medium" title={o.buyerName}>{o.buyerName}</p>
-                        <p className="truncate text-xs text-muted-foreground" title={o.buyerEmail}>{o.buyerEmail}</p>
+                    <tr key={o.id} className="group">
+                      <td className="max-w-64 rounded-l-xl px-3 py-3 transition group-hover:bg-muted">
+                        <div className="flex items-center gap-3">
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-sm font-semibold text-brand-700">{(o.buyerName || o.buyerEmail || "?").trim().charAt(0).toUpperCase()}</span>
+                          <div className="min-w-0">
+                            <p className="truncate font-medium" title={o.buyerName}>{o.buyerName}</p>
+                            <p className="truncate text-xs text-muted-foreground" title={o.buyerEmail}>{o.buyerEmail}</p>
+                          </div>
+                        </div>
                       </td>
-                      <td className="max-w-56 px-4 py-3.5">
-                        <Link href={`/dashboard/offers/${o.offerId}`} className="block truncate hover:text-brand-700 hover:underline" title={o.offer.title}>{o.offer.title}</Link>
+                      <td className="max-w-56 px-3 py-3 transition group-hover:bg-muted">
+                        <Link href={`/dashboard/offers/${o.offerId}`} className="inline-block max-w-full truncate rounded-full bg-muted px-3 py-1 text-xs font-medium text-foreground hover:bg-brand-50 hover:text-brand-700 group-hover:bg-background" title={o.offer.title}>{o.offer.title}</Link>
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3.5 text-muted-foreground">{formatDateTime(o.createdAt)}</td>
-                      <td className="whitespace-nowrap px-4 py-3.5 text-right font-semibold tabular-nums">{formatInr(o.amountInr)}</td>
-                      <td className="whitespace-nowrap px-5 py-3.5 text-right tabular-nums text-muted-foreground">{formatInr(o.creatorShareInr)}</td>
+                      <td className="whitespace-nowrap px-3 py-3 text-muted-foreground transition group-hover:bg-muted">{formatDateTime(o.createdAt)}</td>
+                      <td className="whitespace-nowrap px-3 py-3 text-right font-semibold tabular-nums transition group-hover:bg-muted">{formatInr(o.amountInr)}</td>
+                      <td className="whitespace-nowrap rounded-r-xl px-3 py-3 text-right font-semibold tabular-nums text-green-700 transition group-hover:bg-muted">+{formatInr(o.creatorShareInr)}</td>
                     </tr>
                   ))}
                 </tbody>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { formatInr } from "@/lib/money";
 
 // The dashboard's trend charts, drawn as plain SVG (no chart library):
@@ -13,7 +13,7 @@ import { formatInr } from "@/lib/money";
 //   unit: ["sale", "sales"] - the tooltip's word for one and for many
 //   empty: text shown over the chart when every value is zero
 
-const HEIGHT = 240;
+const HEIGHT = 260;
 const PAD = { top: 14, right: 14, bottom: 28, left: 54 };
 const INK = "var(--muted-foreground)";
 const LINE = "var(--brand-600)";
@@ -40,6 +40,7 @@ function shortInr(paise) {
 
 export function TrendChart({ data, kind = "area", money = false, unit = ["item", "items"], empty, ariaLabel }) {
   const box = useRef(null);
+  const gradient = useId();
   const [width, setWidth] = useState(640);
   const [active, setActive] = useState(null);
 
@@ -85,7 +86,16 @@ export function TrendChart({ data, kind = "area", money = false, unit = ["item",
   }
 
   const points = data.map((d, i) => [xAt(i), yAt(d.value)]);
-  const line = points.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join(" ");
+  const smooth = kind === "area" && n > 2;
+  const line = points
+    .map(([x, y], i) => {
+      if (!i) return `M${x.toFixed(1)} ${y.toFixed(1)}`;
+      if (!smooth) return `L${x.toFixed(1)} ${y.toFixed(1)}`;
+      const [px, py] = points[i - 1];
+      const mid = ((px + x) / 2).toFixed(1);
+      return `C${mid} ${py.toFixed(1)} ${mid} ${y.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`;
+    })
+    .join(" ");
   const area = n > 0 ? `${line} L${points[n - 1][0].toFixed(1)} ${yAt(0)} L${points[0][0].toFixed(1)} ${yAt(0)} Z` : "";
   const barW = Math.max(2, Math.min(24, band - 2));
   const isEmpty = top === 0;
@@ -109,7 +119,7 @@ export function TrendChart({ data, kind = "area", money = false, unit = ["item",
         {/* grid and the numbers down the side */}
         {ticks.map((v) => (
           <g key={v}>
-            <line x1={PAD.left} x2={width - PAD.right} y1={yAt(v)} y2={yAt(v)} stroke="var(--border)" strokeWidth="1" />
+            <line x1={PAD.left} x2={width - PAD.right} y1={yAt(v)} y2={yAt(v)} stroke="var(--border)" strokeWidth="1" strokeDasharray={v === 0 ? undefined : "3 5"} />
             <text x={PAD.left - 10} y={yAt(v) + 4} textAnchor="end" fontSize="11" fill={INK}>
               {axis(v)}
             </text>
@@ -118,8 +128,14 @@ export function TrendChart({ data, kind = "area", money = false, unit = ["item",
 
         {kind === "area" && n > 0 && (
           <>
-            <path d={area} fill={LINE} fillOpacity="0.1" />
-            <path d={line} fill="none" stroke={LINE} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+            <defs>
+              <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={LINE} stopOpacity="0.28" />
+                <stop offset="100%" stopColor={LINE} stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            <path d={area} fill={`url(#${gradient})`} />
+            <path d={line} fill="none" stroke={LINE} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
           </>
         )}
 
@@ -153,7 +169,8 @@ export function TrendChart({ data, kind = "area", money = false, unit = ["item",
         {hit && kind === "area" && (
           <>
             <line x1={hitX} x2={hitX} y1={PAD.top} y2={PAD.top + innerH} stroke="var(--muted-foreground)" strokeOpacity="0.5" strokeWidth="1" />
-            <circle cx={hitX} cy={yAt(hit.value)} r="5" fill={LINE} stroke="var(--card)" strokeWidth="2" />
+            <circle cx={hitX} cy={yAt(hit.value)} r="9" fill={LINE} fillOpacity="0.18" />
+            <circle cx={hitX} cy={yAt(hit.value)} r="5" fill={LINE} stroke="var(--card)" strokeWidth="2.5" />
           </>
         )}
         {/* the last point, marked */}

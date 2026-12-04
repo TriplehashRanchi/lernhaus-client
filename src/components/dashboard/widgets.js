@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 // One row above everything it controls: Last 7 days / 30 / 90 / 12 months.
 export function RangeTabs({ ranges, current, base = "/dashboard" }) {
   return (
-    <nav aria-label="Period" className="inline-flex rounded-xl border border-border bg-card p-1">
+    <nav aria-label="Period" className="inline-flex rounded-xl bg-card p-1">
       {ranges.map((r) => (
         <Link
           key={r.value}
@@ -31,8 +31,16 @@ export function RangeTabs({ ranges, current, base = "/dashboard" }) {
 
 // ---------------------------------------------------------------- headline numbers
 
+// The colour of each headline card: the badge behind its icon and the line of its trend.
+const TONES = {
+  orange: { badge: "bg-brand-50 text-brand-600", line: "var(--brand-600)" },
+  blue: { badge: "bg-blue-50 text-blue-600", line: "#2563eb" },
+  green: { badge: "bg-emerald-50 text-emerald-600", line: "#059669" },
+  violet: { badge: "bg-violet-50 text-violet-600", line: "#7c3aed" },
+};
+
 // A tiny line of the last days, no axes: it only shows the shape.
-function Sparkline({ values }) {
+function Sparkline({ values, color }) {
   const n = values.length;
   const max = Math.max(...values, 0);
   if (n < 2) return null;
@@ -41,8 +49,8 @@ function Sparkline({ values }) {
   const line = pts.map(([x, yy], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${yy.toFixed(1)}`).join(" ");
   return (
     <svg viewBox="0 0 120 32" preserveAspectRatio="none" aria-hidden className="h-9 w-full overflow-visible">
-      {max > 0 && <path d={`${line} L120 32 L0 32 Z`} fill="var(--brand-600)" fillOpacity="0.1" />}
-      <path d={line} fill="none" stroke={max > 0 ? "var(--brand-600)" : "var(--border)"} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      {max > 0 && <path d={`${line} L120 32 L0 32 Z`} fill={color} fillOpacity="0.1" />}
+      <path d={line} fill="none" stroke={max > 0 ? color : "var(--border)"} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
@@ -73,13 +81,14 @@ function Delta({ change, now, versus }) {
 }
 
 // label · big number · change against the period before · a small trend line.
-export function StatCard({ label, value, icon: Icon, change, now = 0, versus, hint, spark }) {
+export function StatCard({ label, value, icon: Icon, change, now = 0, versus, hint, spark, tone = "orange" }) {
+  const t = TONES[tone] ?? TONES.orange;
   return (
-    <Card className="gap-0 p-5">
+    <Card className="gap-0 p-5 ring-0">
       <div className="flex items-center justify-between">
         <p className="text-sm font-medium text-muted-foreground">{label}</p>
         {Icon && (
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 text-brand-600">
+          <span className={`flex h-9 w-9 items-center justify-center rounded-full ${t.badge}`}>
             <Icon className="h-4 w-4" aria-hidden />
           </span>
         )}
@@ -87,7 +96,7 @@ export function StatCard({ label, value, icon: Icon, change, now = 0, versus, hi
       <p className="mt-3 text-3xl font-semibold tracking-tight">{value}</p>
       <div className="mt-1.5 min-h-6">{versus ? <Delta change={change} now={now} versus={versus} /> : <span className="text-xs text-muted-foreground">{hint}</span>}</div>
       {spark && <div className="mt-3">
-        <Sparkline values={spark} />
+        <Sparkline values={spark} color={t.line} />
       </div>}
     </Card>
   );
@@ -133,12 +142,12 @@ export function Meter({ percent, label }) {
 // "View as table" under a chart: every value, for anyone who cannot or would rather not read the picture.
 export function ChartTable({ heading, rows, valueLabel }) {
   return (
-    <details className="group mt-3 border-t border-border pt-3">
+    <details className="group mt-3 pt-1">
       <summary className="cursor-pointer list-none text-sm font-medium text-brand-600 hover:text-brand-700 [&::-webkit-details-marker]:hidden">
         <span className="group-open:hidden">View as table</span>
         <span className="hidden group-open:inline">Hide table</span>
       </summary>
-      <div className="mt-3 max-h-64 overflow-auto rounded-lg border border-border">
+      <div className="mt-3 max-h-64 overflow-auto rounded-lg bg-muted/40">
         <table className="w-full text-sm">
           <caption className="sr-only">{heading}</caption>
           <thead className="sticky top-0 bg-muted text-left text-xs text-muted-foreground">
@@ -151,7 +160,7 @@ export function ChartTable({ heading, rows, valueLabel }) {
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border">
+          <tbody>
             {rows.map((r) => (
               <tr key={r.key}>
                 <td className="px-3 py-1.5 text-muted-foreground">{r.label}</td>
