@@ -4,6 +4,7 @@ import { Search } from "lucide-react";
 import { requireCreator } from "@/lib/auth";
 import { DashboardNav } from "@/components/dashboard/nav";
 import { DashboardTopbar } from "@/components/dashboard/topbar";
+import { DemoTour } from "@/components/demo/tour";
 import { AuthProvider } from "@/components/auth-provider";
 import { FullPageSpinner } from "@/components/ui/spinner";
 
@@ -47,6 +48,7 @@ async function Shell({ children }) {
         <main className="min-w-0 flex-1 px-4 py-6 sm:px-8 sm:py-8 md:h-full md:overflow-y-auto">{children}</main>
       </div>
     </div>
+    {creator.isDemo && <DemoTour />}
     </AuthProvider>
   );
 }
