@@ -7,6 +7,7 @@ import { AdminNav } from "@/components/admin/admin-nav";
 import { AdminTopbar } from "@/components/admin/topbar";
 import { AuthProvider } from "@/components/auth-provider";
 import { DashboardFrameSkeleton } from "@/components/ui/page-skeletons";
+import { AdminRouteSkeleton } from "@/components/skeletons/route/admin-route";
 
 export const metadata = { title: "Admin", robots: { index: false } };
 
@@ -49,7 +50,11 @@ async function Frame({ children }) {
 
 export default function AdminLayout({ children }) {
   return (
-    <Suspense fallback={<DashboardFrameSkeleton />}>
+    <Suspense fallback={
+        <DashboardFrameSkeleton>
+          <AdminRouteSkeleton />
+        </DashboardFrameSkeleton>
+      }>
       <Frame>{children}</Frame>
     </Suspense>
   );

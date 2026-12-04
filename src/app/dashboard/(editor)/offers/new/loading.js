@@ -1,5 +1,5 @@
-import { EditorSkeleton } from "@/components/ui/page-skeletons";
+import { OfferEditorSkeleton } from "@/components/skeletons/editors-public";
 
 export default function Loading() {
-  return <EditorSkeleton />;
+  return <OfferEditorSkeleton isNew />;
 }

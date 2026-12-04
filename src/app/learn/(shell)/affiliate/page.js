@@ -5,7 +5,7 @@ import { requireLearner } from "@/lib/auth";
 import { affiliatePage } from "@/lib/affiliates";
 import { AffiliateHome } from "@/components/affiliates/home";
 import { EmptyState } from "@/components/empty-state";
-import { StudentPageSkeleton } from "@/components/ui/page-skeletons";
+import Loading from "./loading";
 
 export const metadata = { title: "Affiliate" };
 
@@ -29,7 +29,7 @@ async function Affiliate() {
 
 export default function AffiliatePage() {
   return (
-    <Suspense fallback={<StudentPageSkeleton />}>
+    <Suspense fallback={<Loading />}>
       <Affiliate />
     </Suspense>
   );

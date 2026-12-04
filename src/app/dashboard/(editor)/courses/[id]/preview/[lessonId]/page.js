@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { requireCreator } from "@/lib/auth";
 import { loadPreview } from "@/lib/learn";
 import { LessonPlayer } from "@/components/learn/lesson-player";
-import { LessonSkeleton } from "@/components/ui/page-skeletons";
+import Loading from "./loading";
 
 // The title and the page both need this; cache() makes them share one load per request.
 const load = cache(async (id, lessonId) => {
@@ -32,7 +32,7 @@ async function Player({ params }) {
 
 export default function PreviewLessonPage({ params }) {
   return (
-    <Suspense fallback={<LessonSkeleton fullScreen />}>
+    <Suspense fallback={<Loading />}>
       <Player params={params} />
     </Suspense>
   );

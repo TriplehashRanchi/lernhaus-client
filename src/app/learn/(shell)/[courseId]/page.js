@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { requireLearner } from "@/lib/auth";
 import { loadLearning } from "@/lib/learn";
 import { CourseOverview } from "@/components/learn/course-overview";
-import { CourseOutlineSkeleton } from "@/components/ui/page-skeletons";
+import Loading from "./loading";
 
 async function load(courseId) {
   await connection();
@@ -35,7 +35,7 @@ async function Outline({ params }) {
 
 export default function CoursePage({ params }) {
   return (
-    <Suspense fallback={<CourseOutlineSkeleton />}>
+    <Suspense fallback={<Loading />}>
       <Outline params={params} />
     </Suspense>
   );

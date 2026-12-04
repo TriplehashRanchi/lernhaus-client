@@ -5,7 +5,7 @@ import { requireStudent } from "@/lib/auth";
 import { creatorsOfStudent, loadStudentFeed } from "@/lib/community";
 import { EmptyState } from "@/components/empty-state";
 import { Feed } from "@/components/community/feed";
-import { FeedSkeleton } from "@/components/ui/page-skeletons";
+import Loading from "./loading";
 
 export const metadata = { title: "Community" };
 
@@ -37,7 +37,7 @@ async function Community() {
 
 export default function CommunityPage() {
   return (
-    <Suspense fallback={<FeedSkeleton />}>
+    <Suspense fallback={<Loading />}>
       <Community />
     </Suspense>
   );

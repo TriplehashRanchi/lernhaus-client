@@ -1,5 +1,5 @@
-import { StorefrontSkeleton } from "@/components/ui/page-skeletons";
+import { SchoolPageSkeleton } from "@/components/skeletons/editors-public";
 
 export default function Loading() {
-  return <StorefrontSkeleton />;
+  return <SchoolPageSkeleton />;
 }

@@ -1,5 +1,5 @@
-import { CenteredCardSkeleton } from "@/components/ui/page-skeletons";
+import { ReceiptSkeleton } from "@/components/skeletons/editors-public";
 
 export default function Loading() {
-  return <CenteredCardSkeleton />;
+  return <ReceiptSkeleton />;
 }

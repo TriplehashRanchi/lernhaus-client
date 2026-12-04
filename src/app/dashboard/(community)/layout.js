@@ -9,6 +9,7 @@ import { ChannelMenu } from "@/components/community/channel-menu";
 import { CommunityProvider } from "@/components/community/community-data";
 import { DashboardTopbar } from "@/components/dashboard/topbar";
 import { CommunityFrameSkeleton } from "@/components/ui/page-skeletons";
+import { CommunityRouteSkeleton } from "@/components/skeletons/route/community-route";
 
 // The community has its own frame: the usual top bar, with the community menu (feed, channel groups, channels) as
 // the sidebar instead of the dashboard menu.
@@ -64,7 +65,11 @@ async function Shell({ children }) {
 
 export default function CommunityLayout({ children }) {
   return (
-    <Suspense fallback={<CommunityFrameSkeleton topbar />}>
+    <Suspense fallback={
+        <CommunityFrameSkeleton topbar>
+          <CommunityRouteSkeleton creator />
+        </CommunityFrameSkeleton>
+      }>
       <Shell>{children}</Shell>
     </Suspense>
   );

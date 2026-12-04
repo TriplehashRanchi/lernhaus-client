@@ -7,7 +7,7 @@ import { richToText, sanitizeRichText } from "@/lib/rich-text";
 import { site } from "@/lib/site";
 import { CheckoutCard } from "@/components/public/checkout-card";
 import { TrackAffiliate } from "@/components/affiliates/track-click";
-import { OfferPageSkeleton } from "@/components/ui/page-skeletons";
+import Loading from "./loading";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 // One lookup per request, shared by the page and its metadata.
@@ -167,7 +167,7 @@ async function OfferContent({ params }) {
 
 export default function OfferPage({ params }) {
   return (
-    <Suspense fallback={<OfferPageSkeleton />}>
+    <Suspense fallback={<Loading />}>
       <OfferContent params={params} />
     </Suspense>
   );
