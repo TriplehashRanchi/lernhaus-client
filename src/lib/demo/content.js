@@ -29,8 +29,246 @@
 //   The upload script puts every picture in both the public and the private store, so a picture works as a
 //   lesson image and as a school, course, offer or post picture. Audio and PDFs are private files.
 //
+// WRITING A TEXT LESSON
+//   Text lessons are written between `backticks` in LESSON_TEXTS just below, and a lesson points at one with
+//   `text: LESSON_TEXTS.someName`. Leave an empty line between blocks. A few marks give formatting, which
+//   creators then see and edit in the course editor like any lesson they wrote themselves:
+//       ## A heading            ### A smaller heading
+//       - a bullet point        1. a numbered step
+//       **bold words**          *italic words*
+//
 // Every name, address and text below is made up.
 // =====================================================================================================
+
+const LESSON_TEXTS = {
+  howThisCourseWorks: `
+    ## Welcome, and how to get the most from this course
+
+    This course takes you from shooting in auto mode to making deliberate choices about every photo you take. It is built for beginners, but if you have owned a camera for years and never left auto, you are in exactly the right place.
+
+    ### How each section works
+
+    Every section follows the same rhythm, so you always know what comes next:
+
+    1. **Watch** a short video that explains one idea, with real examples.
+    2. **Read** the written lesson. It covers the same idea in more depth and is easy to come back to later.
+    3. **Practise** with a small exercise. This is where the learning actually happens.
+
+    Plan on about an hour a week. Most students finish in three to four weeks, but there is no deadline. Your access never expires.
+
+    ### What you need
+
+    - Any camera with a manual (M) or shutter-priority (S or Tv) mode. A phone with a "Pro" mode works too.
+    - A charged battery and an empty memory card.
+    - The **camera checklist** in the next lesson. Print it and keep it in your bag.
+
+    ### Share as you go
+
+    Post your practice photos in the **Photo of the week** channel in the community. Feedback from other students is one of the fastest ways to improve, and I read every post myself.
+
+    If you get stuck, use the **Questions** tab under any lesson. Ask anything. There are no silly questions here, only photos you have not taken yet.
+
+    When you complete every lesson, you will receive a **certificate** you can download and share.
+  `,
+
+  readingTheHistogram: `
+    ## Reading the histogram
+
+    The screen on the back of your camera lies. In bright sunshine it looks too dark; at night it looks too bright. The **histogram** does not lie, and learning to read it takes about five minutes.
+
+    ### What the graph shows
+
+    The histogram is a graph of every pixel in your photo, sorted by brightness:
+
+    - The **left edge** is pure black.
+    - The **right edge** is pure white.
+    - The **height** at any point shows how many pixels have that brightness.
+
+    It does not show *where* things are in the frame, only how much of the photo is dark, middle or bright.
+
+    ### The three shapes to recognise
+
+    1. **Piled against the right edge.** Highlights are "clipped": parts of the sky or a white shirt have turned to pure white with no detail. You cannot recover them later. Use a faster shutter speed or lower your ISO.
+    2. **Piled against the left edge.** Shadows are clipped to pure black. Sometimes that is the look you want; if not, open the aperture or slow the shutter down.
+    3. **A hill that fits inside the box.** Every tone has detail. This is a safe exposure you can edit freely later.
+
+    ### There is no "perfect" histogram
+
+    A photo of a black cat on a dark sofa *should* sit to the left. A snowy landscape *should* sit to the right. Check the edges, not the middle: as long as nothing important is crushed against either side, your exposure is fine.
+
+    ### Turn it on
+
+    Most cameras hide the histogram by default. Look for **Display** or **Info** in your playback menu and switch on the view with the graph. On a phone, the Pro or Manual mode usually has a histogram option in its settings.
+
+    **Try it now:** take the same photo three times, once too dark, once too bright and once just right, and compare the three histograms.
+  `,
+
+  photoWalkAssignment: `
+    ## Assignment: three photos from your walk
+
+    Time to put shutter speed to work. Go for a walk of about thirty minutes, anywhere you like: your street, a market, a park, a railway platform. Bring your camera in **shutter priority** (S or Tv) mode.
+
+    ### Your three photos
+
+    1. **Freeze the motion.** Find something moving (a cyclist, a splash of water, a bird taking off) and use a fast shutter of **1/500 or faster**. Every detail should be sharp.
+    2. **Show the motion.** Find something that moves in a steady line, like traffic, a fountain or a swing. Use a slow shutter of **1/15 or slower**, and brace your camera against a wall or railing so everything that is still stays sharp.
+    3. **One you simply love.** Any setting, any subject. Trust your eye.
+
+    ### How to share them
+
+    Post all three in the **Photo of the week** channel. Under each photo, write:
+
+    - the shutter speed, aperture and ISO you used
+    - one sentence about why you chose those settings
+    - what you would do differently next time
+
+    ### Tips before you head out
+
+    - Fast shutters need lots of light. If your photo comes out dark, raise the ISO.
+    - Slow shutters in daylight can turn everything white. Try again in the shade, or wait until evening.
+    - Take more photos than you think you need. Professionals keep about one in twenty.
+
+    This is not a test. The aim is to *feel* the difference shutter speed makes. Comment on at least two other students' photos while you are there.
+  `,
+
+  notesOnLight: `
+    ## Notes on light
+
+    Photography literally means "drawing with light". Before you think about your subject, look at the light falling on it. It decides the mood of the picture more than anything else.
+
+    ### Soft light
+
+    Soft light comes from a source that is **large compared with your subject**, or very close to it:
+
+    - an overcast sky
+    - a big window with no direct sun coming through
+    - sunlight bouncing off a white wall
+
+    Shadows are gentle, with soft edges. Skin looks smooth, colours look rich and details are clear. Soft light is the easy choice for portraits, food and products.
+
+    ### Hard light
+
+    Hard light comes from a source that is **small or far away**:
+
+    - the midday sun on a clear day
+    - a bare bulb or a phone torch
+    - a spotlight on a stage
+
+    Shadows are dark, with crisp edges. Textures stand out, contrast is strong and the mood is dramatic. Hard light is great for architecture, bold portraits and anything with interesting shapes.
+
+    ### Neither is better
+
+    The question is never "which light is good?" but "which light tells my story?". A calm portrait of a grandmother suits a soft window light. A street photo full of tension can come alive in hard afternoon sun.
+
+    ### How to change the light you have
+
+    1. **Move your subject.** Step into open shade for soft light, or out of it for hard light.
+    2. **Move yourself.** Shooting towards the light (backlight) gives glowing edges; shooting with the light behind you gives flat, even colour.
+    3. **Change the time.** The hour after sunrise and before sunset, the *golden hour*, gives warm, low, soft light almost everywhere.
+    4. **Add a bounce.** A white card, a sheet of paper or a steel plate can fill in a dark shadow.
+
+    **This week:** photograph the same object at three different times of day, without moving it. Compare the shadows.
+  `,
+
+  finalProject: `
+    ## Final project: a small story in natural light
+
+    This project brings together everything in the course. Take your time with it: most students spend a week or two.
+
+    ### The brief
+
+    Make a series of **five photos** that tell one small story, using **only natural light**. No flash, no lamps.
+
+    The story can be tiny. Ideas from past students:
+
+    - making morning chai, from the first boil to the last sip
+    - a neighbourhood shop opening its shutters
+    - a plant on a windowsill across one day
+    - a friend getting ready for a wedding
+
+    ### What to aim for
+
+    1. **An opening photo** that sets the scene and shows where we are.
+    2. **Three middle photos** that move the story along. Mix wide shots and close details.
+    3. **A closing photo** that feels like an ending.
+
+    Keep the look consistent: similar light, a similar colour feel and a similar edit across all five.
+
+    ### Write one line under each photo
+
+    For each photo, write a sentence about **the light you chose and why**. For example: *"Side light from the kitchen window, to show the steam rising."*
+
+    ### How it is reviewed
+
+    Post your series in the community. I will review every project in the next live critique session, looking at:
+
+    - **Story:** do the five photos belong together?
+    - **Light:** was it chosen on purpose?
+    - **Composition:** is each frame clear about what matters?
+
+    Finishing this project completes the course and unlocks your certificate. Good luck, and enjoy it.
+  `,
+
+  practiceFivePhotos: `
+    ## Practice: one object, five heights
+
+    Most phone photos are taken from the same place: standing up, phone at chest height. Simply changing your height changes the whole picture.
+
+    ### The exercise
+
+    Choose one everyday object, such as a cup, a shoe, a plant or a bicycle, and photograph it from five heights:
+
+    1. **Ground level.** Lie down or rest the phone on the floor. The object looks big and important.
+    2. **Knee height.** A child's view, and one we rarely see in photos.
+    3. **Eye level.** Your usual photo. Keep it for comparison.
+    4. **Above your head.** Hold the phone up high and look down at an angle.
+    5. **Straight down.** Directly above, looking flat onto the object. This is the classic "flat lay".
+
+    ### Look at them side by side
+
+    Open all five in your gallery and ask yourself:
+
+    - Which one makes the object look strongest?
+    - Which one has the cleanest background?
+    - Which one surprised you?
+
+    Most people find their favourite is *not* the eye-level shot.
+
+    ### Tips
+
+    - Tap the screen on your object before each photo so the focus and brightness are right.
+    - Turn on the **grid** in your camera settings. It helps keep lines straight.
+    - Clean your lens first. A thumbprint makes every photo look hazy.
+
+    Share your favourite of the five in the community and say which height it was taken from.
+  `,
+
+  colourGradingBasics: `
+    ## Colour grading basics (draft)
+
+    *Draft: the video for this lesson is still being recorded. Notes so far.*
+
+    Colour grading is the last step of an edit, not the first. Fix the technical problems first, then make it beautiful.
+
+    ### The order that works
+
+    1. **White balance.** Make whites look white. Use the eyedropper on something that should be neutral grey or white.
+    2. **Exposure.** Set the overall brightness. Watch the histogram, not the screen.
+    3. **Contrast.** Adjust highlights, shadows, whites and blacks until the photo has depth.
+    4. **Colour.** Only now: shift hues, saturation and tones to set the mood.
+
+    ### Ideas to cover in the video
+
+    - Warm highlights with cool shadows: the "cinematic" look, and how not to overdo it
+    - Keeping skin tones natural while changing everything else
+    - Building a look once and saving it as a preset
+
+    ### Still to decide
+
+    - Show this in Lightroom or in a free app?
+    - Add a practice file to download?
+  `,
+};
 
 export const demoContent = {
   // ---------------------------------------------------------------------------------------------------
@@ -58,10 +296,10 @@ export const demoContent = {
   //   "COMPLETION"      a section opens when the one before it is finished
   // Lesson types: "VIDEO", "TEXT", "LINK", "AUDIO", "IMAGE", "PDF".
   //   VIDEO, AUDIO, IMAGE and PDF lessons name their file with `media`.
-  //   TEXT lessons have `text`; LINK lessons have `url`.
+  //   TEXT lessons have `text` (written in LESSON_TEXTS at the top of this file); LINK lessons have `url`.
   //   Any lesson may have a `description` (shown under the lesson), `freePreview: true` (anyone can watch
   //   it before buying) and `attachments` (a list of private files to download).
-  // Texts are plain writing; leave an empty line between paragraphs.
+  // Other texts (descriptions and so on) are plain writing; leave an empty line between paragraphs.
   courses: [
     {
       slug: "photography-foundations",
@@ -77,7 +315,7 @@ export const demoContent = {
           title: "Getting started",
           lessons: [
             { type: "VIDEO", title: "Welcome to the course", media: "welcome", freePreview: true, description: "A quick hello and a tour of what we will cover." },
-            { type: "TEXT", title: "How this course works", text: "Each section has a short video, a written lesson and a small exercise.\n\nWork through them in order, and share your photos in the community as you go. There are no wrong answers here." },
+            { type: "TEXT", title: "How this course works", text: LESSON_TEXTS.howThisCourseWorks },
             { type: "PDF", title: "Your camera checklist", media: "camera-checklist", description: "Print it and keep it in your camera bag." },
           ],
         },
@@ -86,7 +324,7 @@ export const demoContent = {
           lessons: [
             { type: "VIDEO", title: "The exposure triangle", media: "exposure-triangle", attachments: ["exposure-cheatsheet"] },
             { type: "IMAGE", title: "Shutter speed in practice", media: "shutter-speed-examples", description: "The same waterfall at 1/1000, 1/60 and 1 second." },
-            { type: "TEXT", title: "Reading the histogram", text: "The histogram shows how many pixels sit at each brightness, from black on the left to white on the right.\n\nA graph piled up against the right edge means lost highlights. Piled against the left means lost shadows. Aim for a shape that fits inside the box." },
+            { type: "TEXT", title: "Reading the histogram", text: LESSON_TEXTS.readingTheHistogram },
           ],
         },
         {
@@ -94,7 +332,7 @@ export const demoContent = {
           lessons: [
             { type: "AUDIO", title: "Photo walk briefing", media: "photo-walk-briefing", description: "Listen to this on your way out of the door." },
             { type: "LINK", title: "Ten ideas for your walk", url: "https://example.com/photo-walk-ideas" },
-            { type: "TEXT", title: "Assignment: three photos", text: "Take three photos on your walk: one with a fast shutter, one with a slow shutter and one you simply love.\n\nPost them in the Photo of the week channel and tell us your settings." },
+            { type: "TEXT", title: "Assignment: three photos", text: LESSON_TEXTS.photoWalkAssignment },
           ],
         },
       ],
@@ -115,7 +353,7 @@ export const demoContent = {
           lessons: [
             { type: "VIDEO", title: "Hard and soft light", media: "hard-soft-light", freePreview: true },
             { type: "IMAGE", title: "Golden hour, side by side", media: "golden-hour" },
-            { type: "TEXT", title: "Notes on light", text: "Soft light comes from a large source close to your subject: a cloudy sky, a window, a white wall.\n\nHard light comes from a small or distant source: the midday sun, a bare bulb. Neither is better. Choose the one that suits your story." },
+            { type: "TEXT", title: "Notes on light", text: LESSON_TEXTS.notesOnLight },
           ],
         },
         {
@@ -132,7 +370,7 @@ export const demoContent = {
           opensAfterDays: 14,
           lessons: [
             { type: "AUDIO", title: "Recorded critique session", media: "critique-session" },
-            { type: "TEXT", title: "Final project", text: "Make a series of five photos that tell one small story using only natural light.\n\nWrite a sentence under each one about the light you chose." },
+            { type: "TEXT", title: "Final project", text: LESSON_TEXTS.finalProject },
           ],
         },
       ],
@@ -152,7 +390,7 @@ export const demoContent = {
           lessons: [
             { type: "VIDEO", title: "Clean your lens (really)", media: "phone-basics", freePreview: true },
             { type: "PDF", title: "Phone camera settings", media: "phone-settings" },
-            { type: "TEXT", title: "Practice: five photos", text: "Take five photos of the same object from five different heights. Which one surprises you?" },
+            { type: "TEXT", title: "Practice: five photos", text: LESSON_TEXTS.practiceFivePhotos },
           ],
         },
         {
@@ -180,7 +418,7 @@ export const demoContent = {
           title: "Workflow",
           lessons: [
             { type: "VIDEO", title: "Importing and culling", media: "editing-import" },
-            { type: "TEXT", title: "Colour grading basics", text: "Draft notes: start with white balance, then exposure, then contrast. Colour comes last." },
+            { type: "TEXT", title: "Colour grading basics", text: LESSON_TEXTS.colourGradingBasics },
           ],
         },
         {

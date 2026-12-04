@@ -10,6 +10,31 @@ export const HOUR = 60 * MINUTE;
 export const DAY = 24 * HOUR;
 
 export const ago = (now, ms) => new Date(now.getTime() - ms);
+
+// A text lesson from content.js as the course editor would have saved it. Blocks are separated by a blank line; a
+// line starting "## " or "### " is a heading, lines starting "- " make a list, lines starting "1. ", "2. " a numbered
+// list, and **bold** and *italic* work inside any of them. Everything else is a paragraph.
+export function lessonTextHtml(text) {
+  const escape = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const inline = (s) => escape(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\*(.+?)\*/g, "<em>$1</em>");
+  const block = (lines) => {
+    const heading = lines[0].match(/^(#{2,3}) (.+)$/);
+    if (heading) {
+      const tag = `h${heading[1].length}`;
+      return `<${tag}>${inline(heading[2].trim())}</${tag}>${lines.length > 1 ? block(lines.slice(1)) : ""}`;
+    }
+    if (lines.every((l) => /^- /.test(l))) return `<ul>${lines.map((l) => `<li>${inline(l.slice(2))}</li>`).join("")}</ul>`;
+    if (lines.every((l) => /^\d+\. /.test(l))) return `<ol>${lines.map((l) => `<li>${inline(l.replace(/^\d+\. /, ""))}</li>`).join("")}</ol>`;
+    return `<p>${lines.map(inline).join("<br />")}</p>`;
+  };
+  const blocks = String(text ?? "")
+    .replace(/\r\n?/g, "\n")
+    .trim()
+    .split(/\n{2,}/)
+    .map((b) => b.split("\n").map((l) => l.trim()))
+    .filter((lines) => lines.some(Boolean));
+  return blocks.length ? blocks.map(block).join("") : null;
+}
 export const later = (date, ms) => new Date(new Date(date).getTime() + ms);
 export const earliest = (...dates) => new Date(Math.min(...dates.map((d) => new Date(d).getTime())));
 

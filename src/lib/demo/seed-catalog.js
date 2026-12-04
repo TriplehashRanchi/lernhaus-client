@@ -6,7 +6,7 @@ import { textToHtml } from "@/lib/qna";
 import { cleanSocialLinks } from "@/lib/storefront";
 import { cleanSections } from "@/lib/storefront-sections";
 import { sampleVideo } from "@/lib/demo/media";
-import { DAY, ago, later, makeId, mustFind, privateFile, publicPicture } from "./seed-tools.js";
+import { DAY, ago, later, lessonTextHtml, makeId, mustFind, privateFile, publicPicture } from "./seed-tools.js";
 
 // The demo school's shop window: its profile, courses with their lessons, offers, coupons, certificate designs and
 // storefront rows, all from content.js.
@@ -47,7 +47,7 @@ function lessonRow(lesson, { moduleId, position }) {
     contentHtml: `<p><em>Sample ${PLACEHOLDER[lesson.type]} coming soon.</em> In your own school, the ${PLACEHOLDER[lesson.type]} you upload appears here.</p>`,
   });
 
-  if (lesson.type === "TEXT") return { ...row, type: "TEXT", contentHtml: html(lesson.text) };
+  if (lesson.type === "TEXT") return { ...row, type: "TEXT", contentHtml: lessonTextHtml(lesson.text) };
   if (lesson.type === "LINK") return { ...row, type: "LINK", linkUrl: lesson.url ?? null };
   if (lesson.type === "VIDEO") {
     const video = lesson.media ? sampleVideo(lesson.media) : null;
