@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin";
+import { resetDemo } from "@/lib/demo/reset";
 import { refundOrder } from "@/lib/fulfil";
 import { orderMode, refundRazorpayPayment } from "@/lib/razorpay";
 
@@ -104,4 +105,22 @@ export async function refundPaidOrder(orderId) {
   await refundOrder({ paymentId: order.razorpayPaymentId });
   refresh();
   return { ok: true };
+}
+
+// ---------------------------------------------------------------- demo school
+
+// Empties the shared demo school and builds it again (the same reset the nightly cron runs). It can take
+// several seconds. If it stops half way, running it again finishes the job.
+export async function resetDemoAction() {
+  await requireAdmin();
+  try {
+    const counts = await resetDemo();
+    revalidatePath("/admin");
+    return { ok: true, ...counts };
+  } catch (e) {
+    console.error("demo reset failed", e);
+    // A second press while a reset is running (or the nightly one): say so, instead of "try again".
+    if (e?.message === "A demo reset is already running") return { error: e.message };
+    return { error: "The demo school could not be reset. Please try again." };
+  }
 }

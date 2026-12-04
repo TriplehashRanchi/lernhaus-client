@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { BadgeCheck, IndianRupee, Landmark, Percent, Send, TriangleAlert, Undo2, Wallet } from "lucide-react";
 import { adminTotals } from "@/lib/admin-stats";
+import { demoCreator } from "@/lib/demo/accounts";
+import { ResetDemoButton } from "@/components/admin/reset-demo-button";
 import { requireAdmin } from "@/lib/admin";
 import { formatInr } from "@/lib/money";
 import { commissionPercent, holdDays, minPayoutPaise } from "@/lib/payments";
@@ -41,7 +43,7 @@ function Stat({ label, value, hint, icon: Icon, href }) {
 export default async function AdminOverview() {
   const admin = await requireAdmin("/admin");
 
-  const { sales, commission, owed, paidOut, waitingPayouts, waitingDetails, refunded } = await adminTotals();
+  const [{ sales, commission, owed, paidOut, waitingPayouts, waitingDetails, refunded }, demo] = await Promise.all([adminTotals(), demoCreator()]);
 
   const work = [
     waitingPayouts._count > 0 && {
@@ -105,6 +107,26 @@ export default async function AdminOverview() {
         <Stat label="Paid out to creators" value={formatInr(paidOut._sum.amountInr ?? 0)} icon={Wallet} />
         <Stat label="Refunds" value={refunded._count} hint={`${formatInr(refunded._sum.amountInr ?? 0)} returned to buyers`} icon={Undo2} href="/admin/orders" />
       </dl>
+
+      <Card className="mt-8">
+        <CardHeader>
+          <CardTitle className="text-xl">Demo school</CardTitle>
+          <p className="text-sm text-muted-foreground">
+            The shared sample school you show to buyers. It is reset every night. Reset it by hand before a call.
+          </p>
+        </CardHeader>
+        <CardContent className="flex flex-wrap items-center gap-3">
+          <Link href="/demo" className={cn(buttonVariants({ variant: "outline" }), "h-10")}>
+            Open the demo page
+          </Link>
+          {demo && (
+            <Link href={`/c/${demo.slug}`} className={cn(buttonVariants({ variant: "outline" }), "h-10")}>
+              Demo storefront
+            </Link>
+          )}
+          <ResetDemoButton />
+        </CardContent>
+      </Card>
 
       <Card className="mt-8">
         <CardHeader>
