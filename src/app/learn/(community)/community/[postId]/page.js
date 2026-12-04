@@ -6,7 +6,7 @@ import { ArrowLeft } from "lucide-react";
 import { requireLearner } from "@/lib/auth";
 import { loadPost } from "@/lib/community";
 import { PostCard } from "@/components/community/post-card";
-import { FullPageSpinner } from "@/components/ui/spinner";
+import { FeedSkeleton } from "@/components/ui/page-skeletons";
 
 export const metadata = { title: "Post", robots: { index: false } };
 
@@ -31,7 +31,7 @@ async function Post({ params }) {
 
 export default function PostPage({ params }) {
   return (
-    <Suspense fallback={<FullPageSpinner />}>
+    <Suspense fallback={<FeedSkeleton items={2} />}>
       <Post params={params} />
     </Suspense>
   );

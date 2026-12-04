@@ -10,7 +10,7 @@ import { PublicFrame } from "@/components/public/frame";
 import { OffersScroller } from "@/components/public/offers-scroller";
 import { ShareButton } from "@/components/public/share-button";
 import { SOCIAL_ICONS } from "@/components/public/social-icons";
-import { FullPageSpinner } from "@/components/ui/spinner";
+import { StorefrontSkeleton } from "@/components/ui/page-skeletons";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 // The creator's storefront: who they are, and every offer that is on sale.
@@ -241,7 +241,7 @@ async function Storefront({ params }) {
 
 export default function StorefrontPage({ params }) {
   return (
-    <Suspense fallback={<FullPageSpinner />}>
+    <Suspense fallback={<StorefrontSkeleton />}>
       <Storefront params={params} />
     </Suspense>
   );

@@ -4,7 +4,7 @@ import { isAffiliateOnly, requireLearner } from "@/lib/auth";
 import { isAffiliate } from "@/lib/affiliates";
 import { AuthProvider } from "@/components/auth-provider";
 import { StudentTopbar } from "@/components/learn/topbar";
-import { FullPageSpinner } from "@/components/ui/spinner";
+import { LearnFrameSkeleton } from "@/components/ui/page-skeletons";
 
 // The student area has the same frame as the creator dashboard: a top bar on every page here.
 // The pages inside check the session again for themselves.
@@ -32,7 +32,7 @@ async function Frame({ children }) {
 
 export default function LearnLayout({ children }) {
   return (
-    <Suspense fallback={<FullPageSpinner />}>
+    <Suspense fallback={<LearnFrameSkeleton />}>
       <Frame>{children}</Frame>
     </Suspense>
   );

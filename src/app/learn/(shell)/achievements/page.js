@@ -7,7 +7,7 @@ import { studentAchievements } from "@/lib/gamification";
 import { PERIODS, periodFrom } from "@/lib/gamification-meta";
 import { BadgeIcon, PointIcon } from "@/components/gamification/icons";
 import { EmptyState } from "@/components/empty-state";
-import { FullPageSpinner } from "@/components/ui/spinner";
+import { StudentPageSkeleton } from "@/components/ui/page-skeletons";
 import { cn } from "@/lib/utils";
 
 export const metadata = { title: "Achievements" };
@@ -97,7 +97,7 @@ async function Achievements({ searchParams }) {
 
 export default function AchievementsPage({ searchParams }) {
   return (
-    <Suspense fallback={<FullPageSpinner />}>
+    <Suspense fallback={<StudentPageSkeleton />}>
       <Achievements searchParams={searchParams} />
     </Suspense>
   );

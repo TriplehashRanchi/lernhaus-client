@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { db } from "@/lib/db";
 import { optOut, validUnsubscribe } from "@/lib/automations";
 import { Button } from "@/components/ui/button";
-import { FullPageSpinner } from "@/components/ui/spinner";
+import { CenteredCardSkeleton } from "@/components/ui/page-skeletons";
 
 export const metadata = { title: "Stop emails", robots: { index: false } };
 
@@ -64,7 +64,7 @@ async function Unsubscribe({ searchParams }) {
 
 export default function UnsubscribePage({ searchParams }) {
   return (
-    <Suspense fallback={<FullPageSpinner />}>
+    <Suspense fallback={<CenteredCardSkeleton />}>
       <Unsubscribe searchParams={searchParams} />
     </Suspense>
   );

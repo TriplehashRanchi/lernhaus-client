@@ -8,7 +8,7 @@ import { formatDuration } from "@/lib/courses";
 import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/empty-state";
-import { FullPageSpinner } from "@/components/ui/spinner";
+import { CourseGridSkeleton } from "@/components/ui/page-skeletons";
 import { cn } from "@/lib/utils";
 
 export const metadata = { title: "My courses" };
@@ -172,7 +172,7 @@ async function Courses({ searchParams }) {
 
 export default function Learn({ searchParams }) {
   return (
-    <Suspense fallback={<FullPageSpinner />}>
+    <Suspense fallback={<CourseGridSkeleton />}>
       <Courses searchParams={searchParams} />
     </Suspense>
   );

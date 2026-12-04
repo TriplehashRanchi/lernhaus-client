@@ -6,7 +6,7 @@ import { requireUser } from "@/lib/auth";
 import { isAdminEmail } from "@/lib/admin-emails";
 import { isDemoEmail } from "@/lib/demo/constants";
 import { Logo } from "@/components/logo";
-import { Spinner } from "@/components/ui/spinner";
+import { FormSkeleton } from "@/components/ui/page-skeletons";
 import OnboardingForm from "./onboarding-form";
 
 export const metadata = { title: "Set up your creator profile" };
@@ -37,11 +37,7 @@ export default function OnboardingPage() {
         </p>
         <div className="mt-8">
           <Suspense
-            fallback={
-              <div className="flex justify-center py-16">
-                <Spinner size={48} label="Loading" />
-              </div>
-            }
+            fallback={<FormSkeleton fields={4} />}
           >
             <Content />
           </Suspense>

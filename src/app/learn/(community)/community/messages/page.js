@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { requireStudent } from "@/lib/auth";
 import { listChannelChats, listInboxForStudent } from "@/lib/chat";
 import { Inbox } from "@/components/chat/inbox";
-import { FullPageSpinner } from "@/components/ui/spinner";
+import { FeedSkeleton } from "@/components/ui/page-skeletons";
 
 export const metadata = { title: "Messages", robots: { index: false } };
 
@@ -17,7 +17,7 @@ async function Messages() {
 
 export default function MessagesPage() {
   return (
-    <Suspense fallback={<FullPageSpinner />}>
+    <Suspense fallback={<FeedSkeleton />}>
       <Messages />
     </Suspense>
   );
