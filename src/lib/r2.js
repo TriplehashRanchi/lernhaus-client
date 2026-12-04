@@ -6,7 +6,7 @@ import {
   S3Client,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { withoutProtectedKeys } from "@/lib/demo/media.js";
+import { withoutProtectedKeys } from "@/lib/demo/media";
 
 // File storage on Cloudflare R2 (S3-compatible). Two buckets:
 //   private (R2_PRIVATE_BUCKET): lesson audio, images and PDFs. Only reachable through links

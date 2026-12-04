@@ -1,10 +1,9 @@
-import samples from "./media.json";
+import samples from "./sample-media.json";
 import { DEMO_MEDIA_PREFIX } from "./constants.js";
 
 // The demo school's sample videos (on Bunny) and files (on R2) are uploaded once with
-// `scripts/demo-upload-media.mjs` and listed in media.json. Every demo reset points its lessons at
-// them, so deleting a sample lesson must never delete the shared file. Import this module as
-// "media.js": a bare "media" would be ambiguous with media.json.
+// `scripts/demo-upload-media.mjs` and listed in sample-media.json. Every demo reset points its lessons at
+// them, so deleting a sample lesson must never delete the shared file.
 
 const videos = samples.videos ?? {};
 const files = samples.files ?? {};

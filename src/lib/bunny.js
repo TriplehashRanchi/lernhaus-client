@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { connection } from "next/server";
 import { db } from "@/lib/db";
-import { isProtectedVideo } from "@/lib/demo/media.js";
+import { isProtectedVideo } from "@/lib/demo/media";
 
 // Bunny Stream: videos are uploaded from the creator's browser straight to Bunny (TUS), and
 // students watch them in Bunny's player through a link that expires. Three settings are needed

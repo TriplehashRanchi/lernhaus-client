@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db";
 
 // A pretend list of uploaded samples, so the test does not depend on what has really been uploaded.
-vi.mock("@/lib/demo/media.json", () => ({
+vi.mock("@/lib/demo/sample-media.json", () => ({
   default: {
     videos: { intro: { id: "vid-1", durationSec: 90 } },
     files: { guide: { key: "demo-samples/guide.pdf", name: "guide.pdf", size: 10, mime: "application/pdf", bucket: "private" } },
@@ -19,7 +19,7 @@ vi.mock("@aws-sdk/client-s3", async (original) => ({
 }));
 vi.mock("next/server", async (original) => ({ ...(await original()), connection: async () => {} }));
 
-import { isProtectedKey, isProtectedVideo, sampleFile, sampleVideo, withoutProtectedKeys } from "@/lib/demo/media.js";
+import { isProtectedKey, isProtectedVideo, sampleFile, sampleVideo, withoutProtectedKeys } from "@/lib/demo/media";
 import { deletePrivate, deletePublicUrls } from "@/lib/r2";
 import { deleteVideo } from "@/lib/bunny";
 

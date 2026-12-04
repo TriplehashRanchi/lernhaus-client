@@ -2,15 +2,15 @@
 //   node --env-file=.env.local scripts/demo-upload-media.mjs <folder>
 // Videos (.mp4 .mov .webm) go to Bunny Stream. Every other file goes to R2 under demo-samples/<file name>:
 // images to the public bucket, everything else to the private one. A file's name without its extension is
-// the name the demo uses for it. The result is merged into src/lib/demo/media.json. Run it again with new
-// files and it skips the names that are already there. Commit media.json afterwards.
+// the name the demo uses for it. The result is merged into src/lib/demo/sample-media.json. Run it again with new
+// files and it skips the names that are already there. Commit sample-media.json afterwards.
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { DEMO_MEDIA_PREFIX } from "../src/lib/demo/constants.js";
 
-const MEDIA_JSON = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "src", "lib", "demo", "media.json");
-const PREFIX = "demo-samples/"; // same as DEMO_MEDIA_PREFIX in src/lib/demo/constants.js
+const MEDIA_JSON = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "src", "lib", "demo", "sample-media.json");
 const BUNNY_API = "https://video.bunnycdn.com";
 const VIDEO_EXTENSIONS = new Set([".mp4", ".mov", ".webm"]);
 const MIME = {
@@ -113,7 +113,7 @@ for (const { name: fileName } of entries.sort((a, b) => a.name.localeCompare(b.n
       await bunny(`/videos/${encodeURIComponent(created.guid)}`, { method: "PUT", body: bytes, headers: { "content-type": "application/octet-stream" } });
       console.log(`Uploaded ${fileName} to Bunny, waiting for it to be processed...`);
       const durationSec = await waitForLength(created.guid);
-      if (durationSec === null) console.warn(`  ${name} is still processing; its durationSec is saved as 0. Fix it in media.json once it is ready.`);
+      if (durationSec === null) console.warn(`  ${name} is still processing; its durationSec is saved as 0. Fix it in sample-media.json once it is ready.`);
       media.videos[name] = { id: created.guid, durationSec: durationSec ?? 0 };
     } else {
       const mime = MIME[ext.toLowerCase()] ?? "application/octet-stream";
@@ -121,13 +121,13 @@ for (const { name: fileName } of entries.sort((a, b) => a.name.localeCompare(b.n
       await s3().send(
         new PutObjectCommand({
           Bucket: bucket === "public" ? env("R2_PUBLIC_BUCKET") : env("R2_PRIVATE_BUCKET"),
-          Key: `${PREFIX}${fileName}`,
+          Key: `${DEMO_MEDIA_PREFIX}${fileName}`,
           Body: bytes,
           ContentType: mime,
           ...(bucket === "public" ? { CacheControl: "public, max-age=31536000, immutable" } : {}),
         })
       );
-      media.files[name] = { key: `${PREFIX}${fileName}`, name: fileName, size: bytes.length, mime, bucket };
+      media.files[name] = { key: `${DEMO_MEDIA_PREFIX}${fileName}`, name: fileName, size: bytes.length, mime, bucket };
     }
     await save(); // after each one, so a failure later does not lose what already went up
     summary.uploaded.push(`${kind === "videos" ? "video" : "file"} ${name}`);
@@ -136,7 +136,7 @@ for (const { name: fileName } of entries.sort((a, b) => a.name.localeCompare(b.n
   }
 }
 
-console.log(`\nUploaded ${summary.uploaded.length}, skipped ${summary.skipped.length} (already in media.json), failed ${summary.failed.length}.`);
+console.log(`\nUploaded ${summary.uploaded.length}, skipped ${summary.skipped.length} (already in sample-media.json), failed ${summary.failed.length}.`);
 for (const line of summary.uploaded) console.log(`  + ${line}`);
 for (const line of summary.skipped) console.log(`  = ${line}`);
 for (const line of summary.failed) console.log(`  ! ${line}`);
