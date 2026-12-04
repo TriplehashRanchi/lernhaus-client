@@ -120,3 +120,44 @@ There is no automatic run on GitHub for now: run `npm test` (and `npm run lint`)
 
 On Windows, run the tests from a terminal whose path starts with a capital drive letter
 (`D:\GitHub\...`); a lowercase `d:` makes Vitest load itself twice and every test fails to start.
+
+## 7. Demo account
+
+A shared demo school on the live site for showing the platform to buyers. Everyone who opens `/demo`
+lands in the same school, so it is reset every night and whenever you press **Reset demo** in `/admin`.
+It never sends email: the demo accounts live on `demo.invalid`, an address that cannot receive mail.
+
+**Settings** (Vercel > Settings > Environment Variables, and `.env.local` for local runs):
+
+| Variable | What it is |
+|---|---|
+| `RAZORPAY_TEST_KEY_ID`, `RAZORPAY_TEST_KEY_SECRET` | Razorpay **test mode** keys (`rzp_test_...`). Only orders for the demo school use them, so no real money moves. |
+| `RAZORPAY_TEST_WEBHOOK_SECRET` | The secret of a second webhook created in Razorpay's **test mode**. |
+| `CRON_SECRET` | Also protects the nightly reset, like the other scheduled checks. |
+
+**Razorpay test-mode webhook.** In the Razorpay dashboard switch to Test Mode, then Account & Settings >
+Webhooks and add a webhook with the same URL as the live one (`https://YOUR-DOMAIN/api/webhooks/razorpay`),
+the same events (`payment.captured`, `order.paid`, `refund.processed`) and its own secret. Put that secret
+in `RAZORPAY_TEST_WEBHOOK_SECRET`. It must be different from the live `RAZORPAY_WEBHOOK_SECRET`: the
+webhook decides live or test by which secret verifies the call, so identical secrets would treat test
+payments as live and ignore them. The route accepts a payload signed with either secret and handles it in
+the matching mode. Pay in the demo with Razorpay's test cards or UPI id `success@razorpay`.
+
+**Sample media.** The demo's videos and files are uploaded once and shared by every reset. Put them in a
+folder, with the file name (without extension) as the name the demo uses, and run:
+
+```
+node --env-file=.env.local scripts/demo-upload-media.mjs path/to/folder
+```
+
+* Videos (`.mp4 .mov .webm`) go to Bunny Stream. The script waits for Bunny to process each one to read its length.
+* Images go to the public R2 bucket and every other file to the private bucket, under `demo-samples/<file name>`.
+* The result is merged into `src/lib/demo/sample-media.json`. Commit that file and deploy. Running the script again
+  skips names that are already listed; to replace one, delete its entry (and the file on Bunny / R2) first.
+* It needs the Bunny and R2 settings from `.env.local` (`BUNNY_STREAM_LIBRARY_ID`, `BUNNY_STREAM_API_KEY`,
+  `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_PRIVATE_BUCKET`, `R2_PUBLIC_BUCKET`).
+* The sample videos and everything under `demo-samples/` are protected: deleting a lesson or resetting the
+  demo never deletes them. Real creators' files are deleted exactly as before.
+
+**Resetting.** Press **Reset demo** in `/admin` (owner only) before a call. A nightly check at 03:00 IST does the
+same. A reset that stops half way can simply be run again.
