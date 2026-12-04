@@ -7,7 +7,7 @@ import { courseNames, renderAutomation } from "@/lib/automation-render";
 import { sectionAccess } from "@/lib/drip";
 import { sendEmail } from "@/lib/email";
 import { formatInr } from "@/lib/money";
-import { fetchOrderPayments, paymentsConfigured } from "@/lib/razorpay";
+import { fetchOrderPayments, orderMode, paymentsConfigured } from "@/lib/razorpay";
 import { isRichEmpty, sanitizeRichText } from "@/lib/rich-text";
 import { siteUrl } from "@/lib/site-url";
 
@@ -311,16 +311,18 @@ async function dueFor(template, now, { checkPaid, courses }) {
 }
 
 async function paidAtRazorpay(order) {
-  if (!order.razorpayOrderId || !paymentsConfigured()) return false;
-  const payments = await fetchOrderPayments(order.razorpayOrderId);
+  const mode = orderMode(order);
+  if (!order.razorpayOrderId || !paymentsConfigured(mode)) return false;
+  const payments = await fetchOrderPayments(order.razorpayOrderId, mode);
   return payments.some((p) => p.status === "captured" || p.status === "authorized");
 }
 
 // Sends everything that is due, at most `limit` emails. Safe to run as often as you like.
+// The demo school never sends: its students are fake.
 // Returns { sent, failed, skipped }.
 export async function runAutomations({ now = new Date(), limit = 100, send = sendEmail, checkPaid = paidAtRazorpay } = {}) {
   const templates = await db.emailTemplate.findMany({
-    where: { enabled: true, kind: { not: "PURCHASE_CONFIRMATION" } },
+    where: { enabled: true, kind: { not: "PURCHASE_CONFIRMATION" }, creator: { isDemo: false } },
     include: { creator: { select: { id: true, displayName: true, slug: true, emailSettings: true } } },
     orderBy: [{ creatorId: "asc" }, { kind: "asc" }],
   });

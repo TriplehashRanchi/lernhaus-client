@@ -30,7 +30,7 @@ export async function generateMetadata({ params }) {
   return {
     title,
     description,
-    robots: { index: offer.status === "PUBLISHED" },
+    robots: { index: offer.status === "PUBLISHED" && !creator.isDemo },
     openGraph: { title, description, type: "website", images: offer.coverUrl ? [offer.coverUrl] : undefined },
     twitter: { card: offer.coverUrl ? "summary_large_image" : "summary", title, description },
   };
@@ -147,6 +147,7 @@ async function OfferContent({ params }) {
               type={offer.type}
               priceInr={offer.priceInr}
               compareAtPriceInr={offer.compareAtPriceInr}
+              demo={creator.isDemo}
               viewer={viewer.user ? { name: viewer.user.name, email: viewer.user.email, phone: viewer.user.phone } : null}
               disabledReason={published ? "" : "This is a preview. Publish the offer to let people buy it."}
             />

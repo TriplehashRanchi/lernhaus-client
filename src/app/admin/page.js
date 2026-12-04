@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { BadgeCheck, IndianRupee, Landmark, Percent, Send, TriangleAlert, Undo2, Wallet } from "lucide-react";
-import { db } from "@/lib/db";
+import { adminTotals } from "@/lib/admin-stats";
+import { demoCreator } from "@/lib/demo/accounts";
+import { ResetDemoButton } from "@/components/admin/reset-demo-button";
 import { requireAdmin } from "@/lib/admin";
 import { formatInr } from "@/lib/money";
 import { commissionPercent, holdDays, minPayoutPaise } from "@/lib/payments";
@@ -41,16 +43,7 @@ function Stat({ label, value, hint, icon: Icon, href }) {
 export default async function AdminOverview() {
   const admin = await requireAdmin("/admin");
 
-  const [sales, commission, owed, paidOut, waitingPayouts, waitingDetails, refunded] = await Promise.all([
-    db.order.aggregate({ where: { status: "PAID", amountInr: { gt: 0 } }, _sum: { amountInr: true }, _count: true }),
-    db.order.aggregate({ where: { status: "PAID" }, _sum: { commissionInr: true } }),
-    // The ledger holds what we owe creators: sales minus refunds minus payouts.
-    db.ledgerEntry.aggregate({ _sum: { amountInr: true } }),
-    db.payout.aggregate({ where: { status: "PAID" }, _sum: { amountInr: true } }),
-    db.payout.aggregate({ where: { status: "REQUESTED" }, _sum: { amountInr: true }, _count: true }),
-    db.payoutAccount.count({ where: { status: "PENDING" } }),
-    db.order.aggregate({ where: { status: "REFUNDED" }, _sum: { amountInr: true }, _count: true }),
-  ]);
+  const [{ sales, commission, owed, paidOut, waitingPayouts, waitingDetails, refunded }, demo] = await Promise.all([adminTotals(), demoCreator()]);
 
   const work = [
     waitingPayouts._count > 0 && {
@@ -64,7 +57,7 @@ export default async function AdminOverview() {
       label: "Verify details",
     },
   ].filter(Boolean);
-  const razorpayOk = paymentsConfigured() && Boolean(process.env.RAZORPAY_WEBHOOK_SECRET);
+  const razorpayOk = paymentsConfigured("live") && Boolean(process.env.RAZORPAY_WEBHOOK_SECRET);
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -117,13 +110,33 @@ export default async function AdminOverview() {
 
       <Card className="mt-8">
         <CardHeader>
+          <CardTitle className="text-xl">Demo school</CardTitle>
+          <p className="text-sm text-muted-foreground">
+            The shared sample school you show to buyers. It is reset every night. Reset it by hand before a call.
+          </p>
+        </CardHeader>
+        <CardContent className="flex flex-wrap items-center gap-3">
+          <Link href="/demo" className={cn(buttonVariants({ variant: "outline" }), "h-10")}>
+            Open the demo page
+          </Link>
+          {demo && (
+            <Link href={`/c/${demo.slug}`} className={cn(buttonVariants({ variant: "outline" }), "h-10")}>
+              Demo storefront
+            </Link>
+          )}
+          <ResetDemoButton />
+        </CardContent>
+      </Card>
+
+      <Card className="mt-8">
+        <CardHeader>
           <CardTitle className="text-xl">Settings in use</CardTitle>
           <p className="text-sm text-muted-foreground">These come from your environment settings.</p>
         </CardHeader>
         <CardContent>
           <dl className="divide-y divide-border text-sm">
             {[
-              ["Razorpay", paymentsConfigured() ? `Connected (${keyMode()} mode)` : "Not connected: set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET"],
+              ["Razorpay", paymentsConfigured("live") ? `Connected (${keyMode()} mode)` : "Not connected: set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET"],
               ["Webhook secret", process.env.RAZORPAY_WEBHOOK_SECRET ? "Set" : "Missing: set RAZORPAY_WEBHOOK_SECRET"],
               ["Commission", `${commissionPercent()}% (PLATFORM_COMMISSION_PERCENT)`],
               ["Hold before withdrawal", `${holdDays()} days (PAYOUT_HOLD_DAYS)`],

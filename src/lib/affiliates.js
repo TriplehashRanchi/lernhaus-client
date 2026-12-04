@@ -11,6 +11,7 @@ import { accountNumberSchema, ifscSchema, legalNameSchema } from "@/lib/payout-d
 import { holdDays } from "@/lib/payments";
 import { siteUrl } from "@/lib/site-url";
 import { isAdminEmail } from "@/lib/admin-emails";
+import { isDemoEmail } from "@/lib/demo/constants";
 import { emailSchema, nameSchema } from "@/lib/validation";
 
 // Affiliates: inviting them, their commission rates, what each has sold and is owed, and their own page.
@@ -103,6 +104,8 @@ export async function inviteAffiliate(creator, input, { send = sendEmail, resolv
   const existing = await db.user.findUnique({ where: { email: email.data }, select: { id: true, creator: { select: { id: true } } } });
   // One account has one role.
   if (existing?.creator || isAdminEmail(email.data)) return refuse("This email belongs to a creator or admin account. Ask for a different email address.");
+  // The shared demo accounts and sample students never join a real school.
+  if (isDemoEmail(email.data)) return refuse("This is a demo address. Ask for a different email address.");
   if (existing && (await db.affiliate.findUnique({ where: { creatorId_userId: { creatorId: creator.id, userId: existing.id } } }))) {
     return refuse("This person is already your affiliate.");
   }

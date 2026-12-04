@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { Search } from "lucide-react";
-import { db } from "@/lib/db";
+import { waitingCounts } from "@/lib/admin-stats";
 import { requireAdmin } from "@/lib/admin";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { AdminTopbar } from "@/components/admin/topbar";
@@ -15,11 +15,7 @@ export const metadata = { title: "Admin", robots: { index: false } };
 async function Frame({ children }) {
   await connection();
   const user = await requireAdmin("/admin");
-  const [payouts, details] = await Promise.all([
-    db.payout.count({ where: { status: "REQUESTED" } }),
-    db.payoutAccount.count({ where: { status: "PENDING" } }),
-  ]);
-  const waiting = { payouts, details };
+  const waiting = await waitingCounts();
   const authUser = { id: user.id, email: user.email, name: user.name || "Admin", avatarUrl: null, role: user.role };
 
   return (

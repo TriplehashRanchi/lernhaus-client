@@ -58,7 +58,7 @@ function AlreadyOwned({ result }) {
 // The right-hand panel of the offer page: who is buying, what it costs, and the pay button.
 // The form reads its values from the DOM at submit time, so text typed before the page finished
 // loading is never lost.
-export function CheckoutCard({ offerId, title, type, priceInr, compareAtPriceInr, viewer, disabledReason }) {
+export function CheckoutCard({ offerId, title, type, priceInr, compareAtPriceInr, viewer, disabledReason, demo = false }) {
   const hydrated = useSyncExternalStore(() => () => {}, () => true, () => false);
   const [errors, setErrors] = useState({});
   const [notice, setNotice] = useState("");
@@ -402,6 +402,11 @@ export function CheckoutCard({ offerId, title, type, priceInr, compareAtPriceInr
           </p>
         )}
 
+        {demo && !free && (
+          <p role="note" className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            This is a shared demo. Use made-up details and Razorpay&apos;s test card 4111 1111 1111 1111 (any future date, any CVV).
+          </p>
+        )}
         <button
           type="submit"
           disabled={busy || !hydrated || Boolean(disabledReason)}

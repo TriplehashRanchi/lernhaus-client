@@ -5,7 +5,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireCreator } from "@/lib/auth";
 import { encrypt } from "@/lib/crypto";
-import { slugSchema } from "@/lib/slug";
+import { slugSchemaKeeping } from "@/lib/slug";
 import { readImage, uploadPublicImage } from "@/lib/storage";
 import { accountNumberSchema, destinationLabel, ifscSchema, legalNameSchema, panSchema, upiSchema } from "@/lib/payout-details";
 import { phoneSchema } from "@/lib/validation";
@@ -14,18 +14,20 @@ import { cleanSections } from "@/lib/storefront-sections";
 
 const PATH = "/dashboard/settings";
 
-const profileSchema = z.object({
-  displayName: z.string().trim().min(2, "Enter your display name").max(60, "Use 60 characters or fewer"),
-  slug: slugSchema,
-  bio: z.string().trim().max(500, "Use 500 characters or fewer"),
-});
+// The creator's current link is accepted as it is, even if it is now a reserved name.
+const profileSchema = (currentSlug) =>
+  z.object({
+    displayName: z.string().trim().min(2, "Enter your display name").max(60, "Use 60 characters or fewer"),
+    slug: slugSchemaKeeping(currentSlug),
+    bio: z.string().trim().max(500, "Use 500 characters or fewer"),
+  });
 
 // ---------------------------------------------------------------- profile
 
 export async function saveProfile(formData) {
   const { user, creator } = await requireCreator(PATH);
 
-  const parsed = profileSchema.safeParse({
+  const parsed = profileSchema(creator.slug).safeParse({
     displayName: String(formData.get("displayName") ?? ""),
     slug: String(formData.get("slug") ?? ""),
     bio: String(formData.get("bio") ?? ""),

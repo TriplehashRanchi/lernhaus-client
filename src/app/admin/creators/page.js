@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/admin";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import { revealPayoutAccount } from "@/lib/payout-reveal";
 import { AccountDecision } from "@/components/admin/admin-actions";
+import { DemoBadge } from "@/components/admin/demo-badge";
 import { cn } from "@/lib/utils";
 
 export const metadata = { title: "Payout details · Admin" };
@@ -38,7 +39,7 @@ export default async function AdminCreators({ searchParams }) {
     where: showAll ? {} : { status: "PENDING" },
     orderBy: { updatedAt: "desc" },
     take: 100,
-    include: { creator: { select: { displayName: true, slug: true, user: { select: { email: true, name: true } } } } },
+    include: { creator: { select: { displayName: true, slug: true, isDemo: true, user: { select: { email: true, name: true } } } } },
   });
 
   return (
@@ -88,7 +89,10 @@ export default async function AdminCreators({ searchParams }) {
                   return (
                     <tr key={a.id} aria-label={`Payout details of ${a.creator.displayName}`} className="border-b border-border align-top last:border-0">
                       <td className="max-w-xs px-6 py-5">
-                        <p className="break-words text-base font-semibold">{a.creator.displayName}</p>
+                        <p className="break-words text-base font-semibold">
+                          {a.creator.displayName}
+                          {a.creator.isDemo && <DemoBadge />}
+                        </p>
                         <p className="break-all text-muted-foreground">{a.creator.user.email}</p>
                         <p className="mt-1 text-xs text-muted-foreground">Updated {formatDateTime(a.updatedAt)}</p>
                       </td>
@@ -107,7 +111,7 @@ export default async function AdminCreators({ searchParams }) {
                         {a.statusNote && <p className="mt-2 max-w-[14rem] text-xs text-red-700">Note to creator: {a.statusNote}</p>}
                       </td>
                       <td className="min-w-[14rem] px-4 py-5">
-                        {a.status === "PENDING" && <AccountDecision creatorId={a.creatorId} status="PENDING" />}
+                        {a.status === "PENDING" && <AccountDecision creatorId={a.creatorId} status="PENDING" demo={a.creator.isDemo} />}
                         {a.status === "VERIFIED" && (
                           <div className="space-y-2">
                             <p className="text-sm text-muted-foreground">Verified{a.verifiedAt ? ` on ${formatDate(a.verifiedAt)}` : ""}. Nothing to do.</p>

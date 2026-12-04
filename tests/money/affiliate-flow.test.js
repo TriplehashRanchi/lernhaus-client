@@ -35,6 +35,7 @@ vi.mock("@/lib/razorpay", () => ({
   publicKeyId: () => "rzp_test_key",
   createRazorpayOrder: async () => ({ id: `order_${Math.random().toString(36).slice(2, 10)}` }),
   verifyPaymentSignature: () => true,
+  orderMode: (o) => (o.testMode ? "test" : "live"),
   fetchOrderPayments: async () => [],
 }));
 vi.mock("@/lib/purchase-email", () => ({ sendAccessEmail: vi.fn(async () => {}) }));

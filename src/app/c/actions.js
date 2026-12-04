@@ -7,12 +7,13 @@ import { affiliateForCheckout } from "@/lib/affiliate-sales";
 import { recordClick } from "@/lib/affiliates";
 import { createClient } from "@/lib/supabase/server";
 import { completePaidOrder, grantOffer, resolveBuyerAccount } from "@/lib/fulfil";
-import { createRazorpayOrder, paymentsConfigured, publicKeyId, verifyPaymentSignature } from "@/lib/razorpay";
+import { createRazorpayOrder, orderMode, paymentsConfigured, publicKeyId, verifyPaymentSignature } from "@/lib/razorpay";
 import { receiptPath } from "@/lib/receipt";
 import { emailSchema, nameSchema, phoneSchema } from "@/lib/validation";
 import { isAdminEmail } from "@/lib/admin-emails";
 import { clientIp, rateLimit, waitText } from "@/lib/rate-limit";
 import { applyCoupon, couponLabel } from "@/lib/coupons";
+import { isDemoEmail } from "@/lib/demo/constants";
 
 const MAX_CHECKOUTS_PER_EMAIL_PER_HOUR = 10;
 
@@ -67,6 +68,11 @@ export async function startCheckout(offerId, details) {
   // One account has one role. An email that belongs to a creator or an admin account cannot be used
   // to buy: whoever it is uses a different email for learning.
   const owner = await db.user.findUnique({ where: { email: email.data }, select: { creator: { select: { id: true } } } });
+  // The shared demo accounts (and the sample students' addresses) cannot buy either.
+  if (isDemoEmail(email.data)) {
+    const message = "The demo accounts can't be used to buy. Please use a different email address.";
+    return { error: message, fieldErrors: { email: message } };
+  }
   if (owner?.creator || isAdminEmail(email.data)) {
     const message = "This email is used for a creator or admin account. Please use a different email address to buy.";
     return { error: message, fieldErrors: { email: message } };
@@ -124,7 +130,10 @@ export async function startCheckout(offerId, details) {
 
     // ---- paid
     const creator = offer.creator;
-    if (!paymentsConfigured()) {
+    // The demo school is paid for with Razorpay's test keys, everyone else with the live ones. The
+    // choice is made here, once, and the order remembers it. It never falls back to the other keys.
+    const mode = creator.isDemo ? "test" : "live";
+    if (!paymentsConfigured(mode)) {
       return { error: "Payments are not available right now. Please try again later." };
     }
 
@@ -152,6 +161,7 @@ export async function startCheckout(offerId, details) {
         buyerPhone: buyer.phone,
         amountInr, // always worked out from our database (price minus any coupon)
         status: "CREATED",
+        testMode: mode === "test",
         ...couponFields,
       },
     });
@@ -161,6 +171,7 @@ export async function startCheckout(offerId, details) {
         amountInr,
         receipt: row.id,
         notes: { orderId: row.id, offerId: offer.id },
+        mode,
       });
       await db.order.update({ where: { id: row.id }, data: { razorpayOrderId: rzp.id } });
     } catch (e) {
@@ -172,7 +183,7 @@ export async function startCheckout(offerId, details) {
     return {
       ok: true,
       payment: {
-        keyId: publicKeyId(),
+        keyId: publicKeyId(mode),
         orderId: rzp.id,
         amount: amountInr,
         currency: "INR",
@@ -207,7 +218,7 @@ export async function confirmPayment(response) {
 
   let valid = false;
   try {
-    valid = verifyPaymentSignature({ orderId, paymentId, signature });
+    valid = verifyPaymentSignature({ orderId, paymentId, signature, mode: orderMode(order) });
   } catch {
     valid = false;
   }

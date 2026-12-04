@@ -34,6 +34,8 @@ export async function generateMetadata({ params }) {
   return {
     title,
     description,
+    // The shared demo school is not for search engines.
+    robots: creator.isDemo ? { index: false } : undefined,
     openGraph: { title, description, type: "profile", images: image ? [image] : undefined },
     twitter: { card: image ? "summary_large_image" : "summary", title, description },
   };

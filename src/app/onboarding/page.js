@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { isAdminEmail } from "@/lib/admin-emails";
+import { isDemoEmail } from "@/lib/demo/constants";
 import { Logo } from "@/components/logo";
 import { Spinner } from "@/components/ui/spinner";
 import OnboardingForm from "./onboarding-form";
@@ -14,6 +15,8 @@ async function Content() {
   await connection(); // session checks use the current time: render at request time
   const user = await requireUser("/onboarding");
   if (isAdminEmail(user.email)) redirect("/admin");
+  // The demo accounts never set up a school of their own (see createCreatorProfile).
+  if (isDemoEmail(user.email)) redirect("/demo");
   if (await db.creator.findUnique({ where: { userId: user.id } })) redirect("/dashboard");
   // Someone who has bought a course is a student. To teach, they use a different account.
   if ((await db.enrollment.count({ where: { userId: user.id } })) > 0) redirect("/learn");

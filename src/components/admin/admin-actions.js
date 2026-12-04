@@ -62,7 +62,8 @@ function ReasonForm({ label, placeholder, onSubmit, onCancel, ready, submitLabel
 // What an admin can do with someone's payout details depends on where they stand:
 //   PENDING   -> verify them, or reject them with a reason
 //   VERIFIED  -> they are already verified, so the only action is to take the verification back
-export function AccountDecision({ creatorId, status = "PENDING" }) {
+// The demo school's details are never verified (`demo`), so they can only be rejected.
+export function AccountDecision({ creatorId, status = "PENDING", demo = false }) {
   const { run, pending, error, ready } = useRun("Done");
   const [rejecting, setRejecting] = useState(false);
   const verified = status === "VERIFIED";
@@ -79,7 +80,7 @@ export function AccountDecision({ creatorId, status = "PENDING" }) {
         />
       ) : (
         <div className="flex flex-wrap gap-2">
-          {!verified && (
+          {!verified && !demo && (
             <Button type="button" size="lg" disabled={!ready} onClick={() => run(() => verifyPayoutAccount(creatorId))} className="h-10">
               <Busy pending={pending} /> Verify
             </Button>
@@ -94,7 +95,8 @@ export function AccountDecision({ creatorId, status = "PENDING" }) {
   );
 }
 
-export function PayoutDecision({ payoutId }) {
+// A payout of the demo school (`demo`) is never sent, so it can only be rejected.
+export function PayoutDecision({ payoutId, demo = false }) {
   const { run, pending, error, ready } = useRun("Done");
   const [rejecting, setRejecting] = useState(false);
   const [reference, setReference] = useState("");
@@ -110,10 +112,14 @@ export function PayoutDecision({ payoutId }) {
           }}
           className="flex flex-wrap items-center gap-2"
         >
-          <input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Bank transfer reference (UTR)" aria-label="Transfer reference" maxLength={60} className={inputCls} />
-          <Button type="submit" size="lg" disabled={!ready} className="h-10">
-            <Busy pending={pending} /> Mark paid
-          </Button>
+          {!demo && (
+            <>
+              <input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Bank transfer reference (UTR)" aria-label="Transfer reference" maxLength={60} className={inputCls} />
+              <Button type="submit" size="lg" disabled={!ready} className="h-10">
+                <Busy pending={pending} /> Mark paid
+              </Button>
+            </>
+          )}
           <Button type="button" size="lg" variant="outline" disabled={!ready} onClick={() => setRejecting(true)} className="h-10">
             Reject
           </Button>

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { isAdminEmail } from "@/lib/admin-emails";
+import { isDemoEmail } from "@/lib/demo/constants";
 import { slugSchema } from "@/lib/slug";
 import { readImage, uploadPublicImage } from "@/lib/storage";
 
@@ -18,6 +19,8 @@ const profileSchema = z.object({
 export async function createCreatorProfile(_prev, formData) {
   const user = await requireUser("/onboarding");
   if (isAdminEmail(user.email)) redirect("/admin");
+  // The demo accounts never become creators of their own (while a reset runs, the demo creator is briefly gone).
+  if (isDemoEmail(user.email)) redirect("/demo");
   if (await db.creator.findUnique({ where: { userId: user.id } })) redirect("/dashboard");
   if ((await db.enrollment.count({ where: { userId: user.id } })) > 0) redirect("/learn");
   if ((await db.affiliate.count({ where: { userId: user.id } })) > 0) redirect("/learn/affiliate");

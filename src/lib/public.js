@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 export async function getPublicCreator(slug) {
   return db.creator.findUnique({
     where: { slug },
-    select: { id: true, userId: true, slug: true, displayName: true, bio: true, avatarUrl: true, tagline: true, coverUrl: true, socialLinks: true },
+    select: { id: true, userId: true, isDemo: true, slug: true, displayName: true, bio: true, avatarUrl: true, tagline: true, coverUrl: true, socialLinks: true },
   });
 }
 
