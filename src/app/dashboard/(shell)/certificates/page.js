@@ -1,10 +1,10 @@
-import Link from "next/link";
-import { Award, Plus } from "lucide-react";
+import { Award } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireCreator } from "@/lib/auth";
 import { formatDate } from "@/lib/dates";
 import { EmptyState } from "@/components/empty-state";
 import { CertificateActions } from "@/components/certificates/certificate-actions";
+import { CreateCertificateButton } from "@/components/certificates/create-certificate-button";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -27,12 +27,13 @@ export default async function CertificatesPage() {
   });
   const sentByCourse = new Map(sent.map((s) => [s.courseId, s._count._all]));
 
-  const create = (
-    // The same look and size as "Create offer" on the Offers page.
-    <Link href="/dashboard/certificates/new" className={cn(buttonVariants({ size: "lg" }), "h-11 px-5 text-base font-semibold")}>
-      <Plus aria-hidden /> Create certificate
-    </Link>
-  );
+  // A certificate belongs to a course that has none yet. When there is no such course, the button says why.
+  const [total, free] = await Promise.all([
+    db.course.count({ where: { creatorId: creator.id, status: { not: "ARCHIVED" } } }),
+    db.course.count({ where: { creatorId: creator.id, status: { not: "ARCHIVED" }, certificateTemplate: null } }),
+  ]);
+  const blocked = free > 0 ? null : total === 0 ? "Create a course first. A certificate belongs to a course." : "All your courses already have a certificate. Open one below to edit it.";
+  const create = <CreateCertificateButton blocked={blocked} />;
 
   return (
     <div className="mx-auto max-w-6xl space-y-5">

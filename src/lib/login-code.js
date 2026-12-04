@@ -11,8 +11,8 @@ import { isAdminEmail } from "@/lib/admin-emails";
 
 export const CODE_MINUTES = 10;
 export const RESEND_SECONDS = 60;
-const MAX_CODES_PER_EMAIL_PER_HOUR = 5;
-const MAX_CODES_PER_IP_PER_HOUR = 20;
+const MAX_CODES_PER_EMAIL_PER_HOUR = 20;
+const MAX_CODES_PER_IP_PER_HOUR = 60;
 export const MAX_WRONG_CODES = 8; // per issued code; after that the person must ask for a new one
 
 const ago = (ms) => new Date(Date.now() - ms);

@@ -58,7 +58,7 @@ Counts are kept in the `RateLimitHit` table, so they work the same on every serv
 |---|---|
 | Starting a checkout | 20 per 10 minutes per internet address, and 10 per hour per email |
 | Confirming a payment | 40 per 10 minutes per internet address |
-| Login and sign-up codes | 5 per hour per email, 20 per hour per address, 1 per minute per email |
+| Login and sign-up codes | 20 per hour per email, 60 per hour per address, 1 per minute per email |
 | Requesting a payout | 10 per hour per creator |
 | Starting a video upload | 40 per hour per creator |
 | File and image uploads | 120 per hour per creator |
