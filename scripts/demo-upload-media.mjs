@@ -1,9 +1,12 @@
 // Uploads the demo school's sample media once, so every demo reset can reuse it:
 //   node --env-file=.env.local scripts/demo-upload-media.mjs <folder>
 // Videos (.mp4 .mov .webm) go to Bunny Stream. Every other file goes to R2 under demo-samples/<file name>:
-// images to the public bucket, everything else to the private one. A file's name without its extension is
-// the name the demo uses for it. The result is merged into src/lib/demo/sample-media.json. Run it again with new
-// files and it skips the names that are already there. Commit sample-media.json afterwards.
+// images to BOTH buckets (the public one for school, course and offer pictures, the private one so they also work
+// as lesson images; recorded as bucket "both"), everything else to the private one. A file's name without its
+// extension is the name the demo uses for it. The result is merged into src/lib/demo/sample-media.json. Run it again
+// with new files and it skips the names that are already there, so to re-upload an image that was recorded as
+// "public" (by an older version of this script) as "both", remove its entry from sample-media.json first.
+// Commit sample-media.json afterwards.
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -117,16 +120,19 @@ for (const { name: fileName } of entries.sort((a, b) => a.name.localeCompare(b.n
       media.videos[name] = { id: created.guid, durationSec: durationSec ?? 0 };
     } else {
       const mime = MIME[ext.toLowerCase()] ?? "application/octet-stream";
-      const bucket = isImage(fileName) ? "public" : "private";
-      await s3().send(
-        new PutObjectCommand({
-          Bucket: bucket === "public" ? env("R2_PUBLIC_BUCKET") : env("R2_PRIVATE_BUCKET"),
-          Key: `${DEMO_MEDIA_PREFIX}${fileName}`,
-          Body: bytes,
-          ContentType: mime,
-          ...(bucket === "public" ? { CacheControl: "public, max-age=31536000, immutable" } : {}),
-        })
-      );
+      const bucket = isImage(fileName) ? "both" : "private";
+      const targets = bucket === "both" ? ["public", "private"] : ["private"];
+      for (const target of targets) {
+        await s3().send(
+          new PutObjectCommand({
+            Bucket: target === "public" ? env("R2_PUBLIC_BUCKET") : env("R2_PRIVATE_BUCKET"),
+            Key: `${DEMO_MEDIA_PREFIX}${fileName}`,
+            Body: bytes,
+            ContentType: mime,
+            ...(target === "public" ? { CacheControl: "public, max-age=31536000, immutable" } : {}),
+          })
+        );
+      }
       media.files[name] = { key: `${DEMO_MEDIA_PREFIX}${fileName}`, name: fileName, size: bytes.length, mime, bucket };
     }
     await save(); // after each one, so a failure later does not lose what already went up

@@ -176,6 +176,62 @@ describe("seedDemoSchool", () => {
     }
   });
 
+  it("uses an image uploaded as \"both\" for a lesson and for the school pictures", async () => {
+    const picture = (name, bucket) => ({ key: `demo-samples/${name}.jpg`, name: `${name}.jpg`, size: 2000, mime: "image/jpeg", bucket });
+    media.files["shutter-speed-examples"] = picture("shutter-speed-examples", "both");
+    media.files["school-avatar"] = picture("school-avatar", "both");
+    media.files["school-cover"] = picture("school-cover", "both");
+    // A picture that is only in the public store cannot be a lesson; one only in the private store cannot be a picture.
+    media.files["golden-hour"] = picture("golden-hour", "public");
+    media.files["phone-before-after"] = picture("phone-before-after", "private");
+
+    const accounts = await demoAccounts();
+    await seed(accounts);
+
+    const lesson = (title) => db.lesson.findFirst({ where: { title, module: { course: { creatorId: accounts.creator.id } } } });
+    const both = await lesson("Shutter speed in practice");
+    expect(both.type).toBe("IMAGE");
+    expect(both.filePath).toBe("demo-samples/shutter-speed-examples.jpg");
+    expect(both.fileMime).toBe("image/jpeg");
+    const publicOnly = await lesson("Golden hour, side by side");
+    expect(publicOnly.type).toBe("TEXT");
+    expect(publicOnly.filePath).toBeNull();
+    expect((await lesson("Before and after")).type).toBe("IMAGE");
+
+    const creator = await db.creator.findUnique({ where: { id: accounts.creator.id } });
+    expect(creator.avatarUrl).toMatch(/\/demo-samples\/school-avatar\.jpg$/);
+    expect(creator.coverUrl).toMatch(/\/demo-samples\/school-cover\.jpg$/);
+  });
+
+  it("does not use a private-only image as a picture", async () => {
+    media.files["school-avatar"] = { key: "demo-samples/school-avatar.jpg", name: "school-avatar.jpg", size: 2000, mime: "image/jpeg", bucket: "private" };
+    const accounts = await demoAccounts();
+    await seed(accounts);
+    expect((await db.creator.findUnique({ where: { id: accounts.creator.id } })).avatarUrl).toBeNull();
+  });
+
+  it("refuses a content file that uses a lesson title twice, before writing anything", async () => {
+    const content = structuredClone(demoContent);
+    const lessons = content.courses.flatMap((c) => c.sections.flatMap((s) => s.lessons));
+    lessons[lessons.length - 1].title = lessons[0].title;
+    const accounts = await demoAccounts();
+    await expect(seedDemoSchool({ creatorId: accounts.creator.id, studentUserId: accounts.student.id, now: NOW, content })).rejects.toThrow(
+      `content.js: lesson title "${lessons[0].title}" is used twice`
+    );
+    expect(await db.course.count({ where: { creatorId: accounts.creator.id } })).toBe(0);
+  });
+
+  it("refuses a content file that uses a student name twice, before writing anything", async () => {
+    const content = structuredClone(demoContent);
+    content.students[5] = content.students[0];
+    const accounts = await demoAccounts();
+    await expect(seedDemoSchool({ creatorId: accounts.creator.id, studentUserId: accounts.student.id, now: NOW, content })).rejects.toThrow(
+      `content.js: student name "${content.students[0]}" is used twice`
+    );
+    expect(await db.course.count({ where: { creatorId: accounts.creator.id } })).toBe(0);
+    expect(await db.user.count({ where: { email: { startsWith: "student-" } } })).toBe(0);
+  });
+
   it("never touches anyone else's rows", async () => {
     const { creator: real } = await makeCreator();
     const { offer } = await makeOffer(real);
