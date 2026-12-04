@@ -107,6 +107,9 @@ The database holds orders, the ledger and payout records, so it has to be backed
 - [ ] R2: the live site address added to the private bucket's CORS rule; a custom domain for the public bucket (instead of r2.dev)
 - [ ] Supabase Auth: Site URL and redirect URLs set to the live domain; email code length 6
 - [ ] `ADMIN_EMAILS` set to the real admin address
+- [ ] Demo (section 7): no creator or offer on the links `demo` or `academy-demo` before deploying; the Razorpay
+      test keys and test-mode webhook set, with a secret different from the live one; **Reset demo** pressed once
+      after deploying; the demo smoke test passed
 
 ## 6. Tests
 
@@ -141,6 +144,31 @@ It never sends email: the demo accounts live on `demo.invalid`, an address that 
 | `RAZORPAY_TEST_KEY_ID`, `RAZORPAY_TEST_KEY_SECRET` | Razorpay **test mode** keys (`rzp_test_...`). Only orders for the demo school use them, so no real money moves. |
 | `RAZORPAY_TEST_WEBHOOK_SECRET` | The secret of a second webhook created in Razorpay's **test mode**. |
 | `CRON_SECRET` | Also protects the nightly reset (`/api/cron/demo-reset`, see "Nightly demo reset" above), like the other scheduled checks. |
+
+**Setting it up (first deploy).**
+
+1. Before deploying, check that no creator or offer already uses the links `demo` or `academy-demo` (they are
+   now reserved). In the Supabase SQL editor:
+   `SELECT slug FROM "Creator" WHERE slug IN ('demo', 'academy-demo');` and
+   `SELECT "creatorId", slug FROM "Offer" WHERE slug IN ('demo', 'academy-demo');`
+   A creator or offer already there keeps its link and can still be saved, but a reset refuses to run while a
+   real creator holds `academy-demo`: ask them to change it first.
+2. Set the settings above. Without `CRON_SECRET` the nightly reset never runs.
+3. Deploy, run `prisma migrate deploy`, then press **Reset demo** in `/admin` once. Until then `/demo` says the demo
+   is being set up.
+4. Smoke test, on the live site:
+   1. Supabase accepts the demo addresses: **Reset demo** finishes and **Enter demo** signs you in (it uses
+      `createUser` and `generateLink` for `@demo.invalid`). If Supabase refuses that domain, change
+      `DEMO_EMAIL_DOMAIN` in `src/lib/demo/constants.js` to `demo.example.com`, deploy and reset again.
+   2. Two **Enter demo** clicks from two different browsers within a minute both get in.
+   3. A purchase in the demo school with Razorpay's test card completes, through the test-mode webhook (the order
+      shows "Test" in `/admin/orders`).
+   4. The test and live webhook secrets are different (see below).
+   5. The host overwrites `X-Forwarded-For` with the visitor's real address, so the rate limits on
+      `/demo` and checkout cannot be dodged by sending a made-up one.
+
+If a reset stops with a message that starts with `content.js:`, fix that line of `src/lib/demo/content.js` and deploy:
+the check runs before anything is deleted, so the demo school stays as it was until then.
 
 **Razorpay test-mode webhook.** In the Razorpay dashboard switch to Test Mode, then Account & Settings >
 Webhooks and add a webhook with the same URL as the live one (`https://YOUR-DOMAIN/api/webhooks/razorpay`),
