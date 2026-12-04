@@ -26,8 +26,8 @@
 //   For example "welcome" stands for welcome.mp4 in that folder. Until a file with that name has been
 //   uploaded, the demo still works: a lesson without its file shows a short "sample coming soon" note,
 //   and a missing picture is simply left out.
-//   Lesson pictures, audio and PDFs must be private files (the upload script puts every non-picture file
-//   in the private store). Pictures for the school, courses, offers and posts are public files.
+//   The upload script puts every picture in both the public and the private store, so a picture works as a
+//   lesson image and as a school, course, offer or post picture. Audio and PDFs are private files.
 //
 // Every name, address and text below is made up.
 // =====================================================================================================

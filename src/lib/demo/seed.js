@@ -7,7 +7,7 @@ import { seedCommunity, seedQuestions } from "./seed-community.js";
 import { seedLearning } from "./seed-learning.js";
 import { seedGamification } from "./seed-points.js";
 import { seedSales, seedStudents } from "./seed-sales.js";
-import { peopleFinder, seededRandom } from "./seed-tools.js";
+import { checkUniqueNames, peopleFinder, seededRandom } from "./seed-tools.js";
 
 export { schoolProfile } from "./seed-catalog.js";
 
@@ -21,6 +21,7 @@ export { schoolProfile } from "./seed-catalog.js";
 export async function seedDemoSchool({ creatorId, studentUserId, now = new Date(), content = demoContent }) {
   const creator = await db.creator.findUnique({ where: { id: creatorId }, select: { id: true, userId: true, isDemo: true } });
   if (!creator?.isDemo) throw new Error("seedDemoSchool only fills in the demo creator");
+  checkUniqueNames(content);
   const random = seededRandom();
 
   const catalog = await seedCatalog({ creatorId, content, now });

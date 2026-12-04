@@ -54,19 +54,39 @@ export function recentMoments({ count, overDays, now, random }) {
   return Array.from({ length: count }, (_, i) => ago(now, HOUR + span * (1 - Math.sqrt((i + random()) / count)))).sort((a, b) => a - b);
 }
 
-// A public picture from the uploaded samples (for the school, courses, offers and posts), or null.
+// A public picture from the uploaded samples (for the school, courses, offers and posts), or null. Images are
+// uploaded to both stores ("both"), so they also work as lesson images.
 export function publicPicture(name) {
   const file = name ? sampleFile(name) : null;
-  return file?.bucket === "public" ? publicUrl(file.key) : null;
+  return file && ["public", "both"].includes(file.bucket) ? publicUrl(file.key) : null;
 }
 
 // A private sample file usable for a lesson of this kind (AUDIO, IMAGE, PDF), or for an attachment when no kind is
-// given. Lessons and attachments are served from the private store, so a public file does not count.
+// given. Lessons and attachments are served from the private store, so a file only in the public store does not count.
 export function privateFile(name, kind) {
   const file = name ? sampleFile(name) : null;
-  if (file?.bucket !== "private") return null;
+  if (!file || !["private", "both"].includes(file.bucket)) return null;
   if (kind && !FILE_KINDS[kind]?.mimes.includes(file.mime)) return null;
   return file;
+}
+
+// Stops a content file that uses a lesson title or a student name twice: questions would attach to the wrong lesson and
+// two students would be merged into one. Called before anything is written.
+export function checkUniqueNames(content) {
+  const seen = new Set();
+  for (const course of content.courses ?? []) {
+    for (const section of course.sections ?? []) {
+      for (const lesson of section.lessons ?? []) {
+        if (seen.has(lesson.title)) throw new Error(`content.js: lesson title "${lesson.title}" is used twice`);
+        seen.add(lesson.title);
+      }
+    }
+  }
+  const names = new Set();
+  for (const name of content.students ?? []) {
+    if (names.has(name)) throw new Error(`content.js: student name "${name}" is used twice`);
+    names.add(name);
+  }
 }
 
 // Finds people by the names used in content.js. "creator" and "demo student" are the two accounts; anyone else must be

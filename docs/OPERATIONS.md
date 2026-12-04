@@ -151,7 +151,10 @@ node --env-file=.env.local scripts/demo-upload-media.mjs path/to/folder
 ```
 
 * Videos (`.mp4 .mov .webm`) go to Bunny Stream. The script waits for Bunny to process each one to read its length.
-* Images go to the public R2 bucket and every other file to the private bucket, under `demo-samples/<file name>`.
+* Images go to both R2 buckets (the public one for school, course and offer pictures, the private one so they also
+  work as lesson images) and every other file to the private bucket, under `demo-samples/<file name>`. An image
+  uploaded by an older version of the script is listed as `"bucket": "public"` and only works as a picture; to make
+  it work as a lesson image too, remove its entry from `sample-media.json` and run the script again.
 * The result is merged into `src/lib/demo/sample-media.json`. Commit that file and deploy. Running the script again
   skips names that are already listed; to replace one, delete its entry (and the file on Bunny / R2) first.
 * It needs the Bunny and R2 settings from `.env.local` (`BUNNY_STREAM_LIBRARY_ID`, `BUNNY_STREAM_API_KEY`,
