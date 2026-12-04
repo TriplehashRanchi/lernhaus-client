@@ -30,7 +30,7 @@ export async function generateMetadata({ params }) {
   return {
     title,
     description,
-    robots: { index: offer.status === "PUBLISHED" },
+    robots: { index: offer.status === "PUBLISHED" && !creator.isDemo },
     openGraph: { title, description, type: "website", images: offer.coverUrl ? [offer.coverUrl] : undefined },
     twitter: { card: offer.coverUrl ? "summary_large_image" : "summary", title, description },
   };
