@@ -35,3 +35,18 @@ export function CompleteButton() {
     </div>
   );
 }
+
+// The same button in the creator's "View as student" preview: it looks like a student's, but nothing is saved.
+export function PreviewCompleteButton() {
+  return (
+    <button
+      type="button"
+      disabled
+      title="Not saved in preview"
+      className="inline-flex h-10 items-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white disabled:opacity-60"
+    >
+      <CheckCircle2 className="h-4 w-4" aria-hidden />
+      Mark as complete
+    </button>
+  );
+}

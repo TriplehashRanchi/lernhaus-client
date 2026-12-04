@@ -32,7 +32,8 @@ function hoursAndMinutes(sec) {
 // The "Course Content" card beside a lesson: the course name with its size, an overall progress
 // bar, then the sections. The section holding the lesson being played is open; the others are one
 // line each and open with a click.
-export function CourseContentPanel({ courseId, courseTitle, sections, currentId, doneCount, total }) {
+// `hrefBase` is where lesson links point: the student area by default, the creator's preview otherwise.
+export function CourseContentPanel({ courseId, courseTitle, sections, currentId, doneCount, total, hrefBase = `/learn/${courseId}` }) {
   const pct = total ? Math.round((doneCount / total) * 100) : 0;
   const totalSec = sections.reduce((n, x) => n + x.lessons.reduce((m, l) => m + (l.durationSec ?? 0), 0), 0);
   const length = hoursAndMinutes(totalSec);
@@ -64,7 +65,7 @@ export function CourseContentPanel({ courseId, courseTitle, sections, currentId,
       </div>
 
       <div className="mt-5 border-t border-slate-200 pt-5">
-        <SectionList courseId={courseId} sections={sections} currentId={currentId} />
+        <SectionList hrefBase={hrefBase} sections={sections} currentId={currentId} />
       </div>
     </section>
   );
@@ -72,7 +73,7 @@ export function CourseContentPanel({ courseId, courseTitle, sections, currentId,
 
 // The sections of a course, each a card with its lessons. Used beside a lesson (only the section being
 // played is open) and on the course page (`openAll`: every section is open).
-function SectionList({ courseId, sections, currentId, openAll = false }) {
+function SectionList({ hrefBase, sections, currentId, openAll = false }) {
   return (
     <div className="space-y-3">
           {sections.map((s, i) => {
@@ -138,7 +139,7 @@ function SectionList({ courseId, sections, currentId, openAll = false }) {
                         {l.locked ? (
                           <div className={base}>{row}</div>
                         ) : (
-                          <Link href={`/learn/${courseId}/${l.id}`} aria-current={current ? "page" : undefined} className={cn(base, "transition-colors", current ? "bg-brand-50" : "hover:bg-slate-50")}>
+                          <Link href={`${hrefBase}/${l.id}`} aria-current={current ? "page" : undefined} className={cn(base, "transition-colors", current ? "bg-brand-50" : "hover:bg-slate-50")}>
                             {row}
                           </Link>
                         )}
@@ -175,6 +176,6 @@ function LessonStatus({ lesson }) {
 }
 
 // The whole curriculum, every section open (used on the course page).
-export function Curriculum({ courseId, sections, currentId }) {
-  return <SectionList courseId={courseId} sections={sections} currentId={currentId} openAll />;
+export function Curriculum({ courseId, sections, currentId, hrefBase = `/learn/${courseId}` }) {
+  return <SectionList hrefBase={hrefBase} sections={sections} currentId={currentId} openAll />;
 }
