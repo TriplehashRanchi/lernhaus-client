@@ -4,14 +4,14 @@ import { useRef, useState, useSyncExternalStore, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "@/components/toast";
-import { ArrowLeft, Clock, FileText, ListPlus, MessageCircleQuestion } from "lucide-react";
+import { ArrowLeft, Clock, Eye, FileText, ListPlus, MessageCircleQuestion } from "lucide-react";
 import { setCourseStatus } from "@/app/dashboard/courses/actions";
 import { Curriculum } from "@/components/courses/curriculum";
 import { CourseInfo } from "@/components/courses/course-info";
 import { Drip } from "@/components/courses/drip";
 import { CourseQuestions } from "@/components/qna/course-questions";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const TABS = [
@@ -71,6 +71,9 @@ export function CourseEditor({ course, modules, offers, unanswered = 0 }) {
           <ArrowLeft className="h-5 w-5" aria-hidden />
         </Link>
         <h1 className="min-w-0 flex-1 truncate text-lg font-semibold">{course.title}</h1>
+        <Link href={`/dashboard/courses/${course.id}/preview`} className={buttonVariants({ variant: "outline", size: "lg" })}>
+          <Eye aria-hidden /> View as student
+        </Link>
         <Badge variant={statusVariant[status]}>{statusLabel[status]}</Badge>
         {status === "PUBLISHED" && (
           <Button variant="outline" size="lg" disabled={busy} onClick={() => changeStatus("DRAFT")}>

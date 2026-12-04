@@ -1,9 +1,10 @@
 "use client";
 
 import { useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "@/components/toast";
-import { Archive, MoreHorizontal, RotateCcw, Trash2 } from "lucide-react";
+import { Archive, Eye, MoreHorizontal, RotateCcw, Trash2 } from "lucide-react";
 import { deleteCourse, setCourseStatus } from "@/app/dashboard/courses/actions";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -45,6 +46,9 @@ export function CourseMenu({ id, title, status, canDelete }) {
         <MoreHorizontal aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-44">
+        <DropdownMenuItem render={<Link href={`/dashboard/courses/${id}/preview`} />}>
+          <Eye aria-hidden /> View as student
+        </DropdownMenuItem>
         {status === "ARCHIVED" ? (
           <DropdownMenuItem onClick={() => run(() => setCourseStatus(id, "DRAFT"), "Course restored to drafts")}>
             <RotateCcw aria-hidden /> Restore
