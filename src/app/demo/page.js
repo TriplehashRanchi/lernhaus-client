@@ -4,7 +4,7 @@ import { demoCreator } from "@/lib/demo/accounts";
 import { DemoButtons } from "./demo-buttons";
 import { FullPageSpinner } from "@/components/ui/spinner";
 
-export const metadata = { title: "AcademyPilot demo", robots: { index: false } };
+export const metadata = { title: { absolute: "AcademyPilot demo" }, robots: { index: false } };
 
 async function DemoContent() {
   await connection();

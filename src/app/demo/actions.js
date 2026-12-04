@@ -24,7 +24,8 @@ export async function enterDemo(as) {
     if (!gate.ok) return { error: `Too many tries. Please wait ${waitText(gate.retryAfter)} and try again.` };
 
     // Never mint a login for an account that is not there (generateLink would create it).
-    if (!(await db.user.findUnique({ where: { email }, select: { id: true } }))) return FAILED;
+    const row = await db.user.findUnique({ where: { email }, select: { id: true } });
+    if (!row) return FAILED;
 
     const supabase = await createClient();
     // Leave any current session (this browser only: others may be in the demo too).
@@ -34,6 +35,11 @@ export async function enterDemo(as) {
     const tokenHash = data?.properties?.hashed_token;
     if (error || !tokenHash) {
       console.error("demo generateLink failed", error?.message ?? "no token returned");
+      return FAILED;
+    }
+    // If the database and Supabase have drifted apart, generateLink makes a brand-new auth user: refuse that.
+    if (data.user?.id !== row.id || data.user?.email !== email) {
+      console.error("demo generateLink returned a different account than the demo user's");
       return FAILED;
     }
     const result = await supabase.auth.verifyOtp({ type: "magiclink", token_hash: tokenHash });
