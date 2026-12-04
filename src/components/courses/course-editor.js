@@ -71,8 +71,16 @@ export function CourseEditor({ course, modules, offers, unanswered = 0 }) {
           <ArrowLeft className="h-5 w-5" aria-hidden />
         </Link>
         <h1 className="min-w-0 flex-1 truncate text-lg font-semibold">{course.title}</h1>
-        <Link href={`/dashboard/courses/${course.id}/preview`} className={buttonVariants({ variant: "outline", size: "lg" })}>
-          <Eye aria-hidden /> View as student
+        {/* A new tab, so unsaved edits and running uploads in this editor are kept. Icon only on a phone. */}
+        <Link
+          href={`/dashboard/courses/${course.id}/preview`}
+          target="_blank"
+          rel="noopener"
+          aria-label="View as student (opens in a new tab)"
+          title="View as student"
+          className={buttonVariants({ variant: "outline", size: "lg" })}
+        >
+          <Eye aria-hidden /> <span className="hidden sm:inline">View as student</span>
         </Link>
         <Badge variant={statusVariant[status]}>{statusLabel[status]}</Badge>
         {status === "PUBLISHED" && (
