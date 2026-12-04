@@ -1,4 +1,139 @@
 {
-  "videos": {},
-  "files": {}
+  "videos": {
+    "welcome": {
+      "id": "32c40325-cc51-4867-a9b6-8eb56063f320",
+      "durationSec": 163
+    },
+    "exposure-triangle": {
+      "id": "9fd74c44-7a68-4a09-8e4f-6e69df2385e8",
+      "durationSec": 1903
+    },
+    "hard-soft-light": {
+      "id": "32c40325-cc51-4867-a9b6-8eb56063f320",
+      "durationSec": 163
+    },
+    "rule-of-thirds": {
+      "id": "9fd74c44-7a68-4a09-8e4f-6e69df2385e8",
+      "durationSec": 1903
+    },
+    "phone-basics": {
+      "id": "32c40325-cc51-4867-a9b6-8eb56063f320",
+      "durationSec": 163
+    },
+    "phone-editing": {
+      "id": "9fd74c44-7a68-4a09-8e4f-6e69df2385e8",
+      "durationSec": 1903
+    },
+    "editing-import": {
+      "id": "32c40325-cc51-4867-a9b6-8eb56063f320",
+      "durationSec": 163
+    }
+  },
+  "files": {
+    "course-foundations": {
+      "key": "demo-samples/course-foundations.jpeg",
+      "name": "course-foundations.jpeg",
+      "size": 95520,
+      "mime": "image/jpeg",
+      "bucket": "both"
+    },
+    "course-light": {
+      "key": "demo-samples/course-light.jpeg",
+      "name": "course-light.jpeg",
+      "size": 91200,
+      "mime": "image/jpeg",
+      "bucket": "both"
+    },
+    "course-smartphone": {
+      "key": "demo-samples/course-smartphone.jpeg",
+      "name": "course-smartphone.jpeg",
+      "size": 34961,
+      "mime": "image/jpeg",
+      "bucket": "both"
+    },
+    "golden-hour": {
+      "key": "demo-samples/golden-hour.jpeg",
+      "name": "golden-hour.jpeg",
+      "size": 322373,
+      "mime": "image/jpeg",
+      "bucket": "both"
+    },
+    "offer-bundle": {
+      "key": "demo-samples/offer-bundle.jpeg",
+      "name": "offer-bundle.jpeg",
+      "size": 105975,
+      "mime": "image/jpeg",
+      "bucket": "both"
+    },
+    "phone-before-after": {
+      "key": "demo-samples/phone-before-after.jpeg",
+      "name": "phone-before-after.jpeg",
+      "size": 306393,
+      "mime": "image/jpeg",
+      "bucket": "both"
+    },
+    "post-tip": {
+      "key": "demo-samples/post-tip.jpeg",
+      "name": "post-tip.jpeg",
+      "size": 51392,
+      "mime": "image/jpeg",
+      "bucket": "both"
+    },
+    "school-avatar": {
+      "key": "demo-samples/school-avatar.jpeg",
+      "name": "school-avatar.jpeg",
+      "size": 18322,
+      "mime": "image/jpeg",
+      "bucket": "both"
+    },
+    "school-cover": {
+      "key": "demo-samples/school-cover.jpeg",
+      "name": "school-cover.jpeg",
+      "size": 302467,
+      "mime": "image/jpeg",
+      "bucket": "both"
+    },
+    "shutter-speed-examples": {
+      "key": "demo-samples/shutter-speed-examples.jpeg",
+      "name": "shutter-speed-examples.jpeg",
+      "size": 326491,
+      "mime": "image/jpeg",
+      "bucket": "both"
+    },
+    "camera-checklist": {
+      "key": "demo-samples/camera-checklist.pdf",
+      "name": "camera-checklist.pdf",
+      "size": 4879,
+      "mime": "application/pdf",
+      "bucket": "private"
+    },
+    "composition-workbook": {
+      "key": "demo-samples/composition-workbook.pdf",
+      "name": "composition-workbook.pdf",
+      "size": 8568,
+      "mime": "application/pdf",
+      "bucket": "private"
+    },
+    "exposure-cheatsheet": {
+      "key": "demo-samples/exposure-cheatsheet.pdf",
+      "name": "exposure-cheatsheet.pdf",
+      "size": 5220,
+      "mime": "application/pdf",
+      "bucket": "private"
+    },
+    "phone-settings": {
+      "key": "demo-samples/phone-settings.pdf",
+      "name": "phone-settings.pdf",
+      "size": 5276,
+      "mime": "application/pdf",
+      "bucket": "private"
+    },
+    "preset-guide": {
+      "key": "demo-samples/preset-guide.pdf",
+      "name": "preset-guide.pdf",
+      "size": 5331,
+      "mime": "application/pdf",
+      "bucket": "private"
+    }
+  }
 }
