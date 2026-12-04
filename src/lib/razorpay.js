@@ -15,7 +15,11 @@ function keys(mode = "live") {
   const test = mode === "test";
   const keyId = process.env[test ? "RAZORPAY_TEST_KEY_ID" : "RAZORPAY_KEY_ID"];
   const keySecret = process.env[test ? "RAZORPAY_TEST_KEY_SECRET" : "RAZORPAY_KEY_SECRET"];
-  return keyId && keySecret ? { keyId, keySecret } : null;
+  if (!keyId || !keySecret) return null;
+  // The demo school must never be able to take real money, even by a pasted-in mistake: only a
+  // key Razorpay itself marks as a test key counts as a test key.
+  if (test && !keyId.startsWith("rzp_test_")) return null;
+  return { keyId, keySecret };
 }
 
 function webhookSecretFor(mode) {

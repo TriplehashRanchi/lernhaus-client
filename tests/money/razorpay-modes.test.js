@@ -93,6 +93,14 @@ describe("keys per mode", () => {
     expect(publicKeyId()).toBe("rzp_live_AAA");
   });
 
+  it("a live key pasted in as the test key is not a test key", () => {
+    process.env.RAZORPAY_TEST_KEY_ID = "rzp_live_CCC";
+    process.env.RAZORPAY_TEST_KEY_SECRET = "oops-live-secret";
+    expect(paymentsConfigured("test")).toBe(false);
+    expect(publicKeyId("test")).toBe(null);
+    expect(verifyPaymentSignature({ orderId: "o", paymentId: "p", signature: hmac("oops-live-secret", "o|p"), mode: "test" })).toBe(false);
+  });
+
   it("live payments are not configured by the test keys alone", () => {
     setTestKeys();
     expect(paymentsConfigured()).toBe(false);
@@ -184,6 +192,19 @@ describe("checkout", () => {
 
   it("does not fall back to the live keys when the demo school has no test keys", async () => {
     setLiveKeys();
+    const offer = await offerFor({ demo: true });
+
+    const res = await startCheckout(offer.id, buyer);
+
+    expect(res.error).toBe("Payments are not available right now. Please try again later.");
+    expect(sdk.clients).toHaveLength(0);
+    expect(await db.order.count()).toBe(0);
+  });
+
+  it("refuses the demo school's checkout when the test key id is really a live key", async () => {
+    setLiveKeys();
+    process.env.RAZORPAY_TEST_KEY_ID = "rzp_live_CCC";
+    process.env.RAZORPAY_TEST_KEY_SECRET = "oops-live-secret";
     const offer = await offerFor({ demo: true });
 
     const res = await startCheckout(offer.id, buyer);
