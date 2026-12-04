@@ -47,7 +47,7 @@ export default async function AdminOrders({ searchParams }) {
       orderBy: { createdAt: "desc" },
       skip: (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
-      include: { offer: { select: { title: true, creator: { select: { displayName: true } } } } },
+      include: { offer: { select: { title: true, creator: { select: { displayName: true, isDemo: true } } } } },
     }),
   ]);
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -104,7 +104,12 @@ export default async function AdminOrders({ searchParams }) {
                       </td>
                       <td className="max-w-xs px-4 py-3.5">
                         <p className="break-words font-medium">{o.offer.title}</p>
-                        <p className="text-muted-foreground">{o.offer.creator.displayName}</p>
+                        <p className="text-muted-foreground">
+                          {o.offer.creator.displayName}
+                          {o.offer.creator.isDemo && (
+                            <span className="ml-2 inline-block rounded-full bg-slate-200 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-slate-700">Demo</span>
+                          )}
+                        </p>
                       </td>
                       <td className="whitespace-nowrap px-4 py-3.5">
                         <p className="text-base font-semibold">{formatInr(o.amountInr)}</p>

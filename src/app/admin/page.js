@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { BadgeCheck, IndianRupee, Landmark, Percent, Send, TriangleAlert, Undo2, Wallet } from "lucide-react";
-import { db } from "@/lib/db";
+import { adminTotals } from "@/lib/admin-stats";
 import { requireAdmin } from "@/lib/admin";
 import { formatInr } from "@/lib/money";
 import { commissionPercent, holdDays, minPayoutPaise } from "@/lib/payments";
@@ -41,16 +41,7 @@ function Stat({ label, value, hint, icon: Icon, href }) {
 export default async function AdminOverview() {
   const admin = await requireAdmin("/admin");
 
-  const [sales, commission, owed, paidOut, waitingPayouts, waitingDetails, refunded] = await Promise.all([
-    db.order.aggregate({ where: { status: "PAID", amountInr: { gt: 0 } }, _sum: { amountInr: true }, _count: true }),
-    db.order.aggregate({ where: { status: "PAID" }, _sum: { commissionInr: true } }),
-    // The ledger holds what we owe creators: sales minus refunds minus payouts.
-    db.ledgerEntry.aggregate({ _sum: { amountInr: true } }),
-    db.payout.aggregate({ where: { status: "PAID" }, _sum: { amountInr: true } }),
-    db.payout.aggregate({ where: { status: "REQUESTED" }, _sum: { amountInr: true }, _count: true }),
-    db.payoutAccount.count({ where: { status: "PENDING" } }),
-    db.order.aggregate({ where: { status: "REFUNDED" }, _sum: { amountInr: true }, _count: true }),
-  ]);
+  const { sales, commission, owed, paidOut, waitingPayouts, waitingDetails, refunded } = await adminTotals();
 
   const work = [
     waitingPayouts._count > 0 && {
