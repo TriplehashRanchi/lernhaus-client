@@ -13,6 +13,7 @@ import { emailSchema, nameSchema, phoneSchema } from "@/lib/validation";
 import { isAdminEmail } from "@/lib/admin-emails";
 import { clientIp, rateLimit, waitText } from "@/lib/rate-limit";
 import { applyCoupon, couponLabel } from "@/lib/coupons";
+import { isDemoEmail } from "@/lib/demo/constants";
 
 const MAX_CHECKOUTS_PER_EMAIL_PER_HOUR = 10;
 
@@ -67,7 +68,7 @@ export async function startCheckout(offerId, details) {
   // One account has one role. An email that belongs to a creator or an admin account cannot be used
   // to buy: whoever it is uses a different email for learning.
   const owner = await db.user.findUnique({ where: { email: email.data }, select: { creator: { select: { id: true } } } });
-  if (owner?.creator || isAdminEmail(email.data)) {
+  if (owner?.creator || isAdminEmail(email.data) || isDemoEmail(email.data)) {
     const message = "This email is used for a creator or admin account. Please use a different email address to buy.";
     return { error: message, fieldErrors: { email: message } };
   }

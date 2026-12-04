@@ -109,6 +109,7 @@ model Creator {
   tagline     String?
   coverUrl    String?
   socialLinks Json? // { website, instagram, youtube, x } as full https:// addresses
+  isDemo      Boolean  @default(false) // the shared demo school: fake students, no real money or email
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -278,6 +279,7 @@ model Order {
   discountInr       Int         @default(0)
   // The affiliate whose link brought this buyer, noted at checkout.
   affiliateId       String?
+  testMode          Boolean     @default(false) // a demo order: no real payment, never counted as money
   createdAt         DateTime    @default(now())
   paidAt            DateTime?
 

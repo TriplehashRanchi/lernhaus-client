@@ -5,7 +5,7 @@ export const RESERVED_SLUGS = new Set([
   "admin", "api", "login", "signup", "logout", "auth", "dashboard", "learn",
   "onboarding", "settings", "c", "course", "courses", "terms", "privacy",
   "refund", "about", "help", "support", "contact", "pricing", "blog", "static",
-  "assets", "public", "www", "app", "root", "null", "undefined", "new",
+  "assets", "public", "www", "app", "root", "null", "undefined", "new", "demo",
 ]);
 
 export function slugify(text) {

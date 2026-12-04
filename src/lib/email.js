@@ -1,5 +1,6 @@
 import nodemailer from "nodemailer";
 import { site } from "@/lib/site";
+import { isDemoEmail } from "@/lib/demo/constants";
 
 // Sends email through any SMTP server, configured with environment variables:
 //   SMTP_HOST, SMTP_PORT (465 = SSL, 587 = STARTTLS), SMTP_USER, SMTP_PASS, SMTP_FROM
@@ -46,9 +47,12 @@ export function emailConfigured() {
 const addressIn = (from) => /<([^>]+)>/.exec(from)?.[1] ?? from;
 
 // Returns { ok: true } or { ok: false, error }. The error is for logs and tests, never for buyers.
+// Demo addresses are never mailed: that counts as done ({ ok: true, skipped }), not as a failure,
+// so the fake students of the demo school are not retried or counted against real creators.
 //   fromName: shown as the sender's name (the address stays the platform's)
 //   replyTo:  where replies go        headers: extra headers such as List-Unsubscribe
 export async function sendEmail({ to, subject, text, html, fromName, replyTo, headers }) {
+  if (isDemoEmail(to)) return { ok: true, skipped: "demo address" };
   const s = settings();
   if (!s) {
     console.error("sendEmail skipped: SMTP is not configured");

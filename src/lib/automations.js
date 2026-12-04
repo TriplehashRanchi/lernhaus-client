@@ -317,10 +317,11 @@ async function paidAtRazorpay(order) {
 }
 
 // Sends everything that is due, at most `limit` emails. Safe to run as often as you like.
+// The demo school never sends: its students are fake.
 // Returns { sent, failed, skipped }.
 export async function runAutomations({ now = new Date(), limit = 100, send = sendEmail, checkPaid = paidAtRazorpay } = {}) {
   const templates = await db.emailTemplate.findMany({
-    where: { enabled: true, kind: { not: "PURCHASE_CONFIRMATION" } },
+    where: { enabled: true, kind: { not: "PURCHASE_CONFIRMATION" }, creator: { isDemo: false } },
     include: { creator: { select: { id: true, displayName: true, slug: true, emailSettings: true } } },
     orderBy: [{ creatorId: "asc" }, { kind: "asc" }],
   });
