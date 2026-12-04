@@ -54,7 +54,7 @@ function Group({ item, pathname }) {
   const Icon = item.icon;
   return (
     <div className="flex shrink-0 gap-1 md:flex-col">
-      <button type="button" onClick={() => setChosen(!open)} aria-expanded={open} className={cn(row, "w-full text-left", inside && !open ? current : idle, inside && "font-semibold text-slate-900")}>
+      <button type="button" onClick={() => setChosen(!open)} aria-expanded={open} data-tour={item.label.toLowerCase()} className={cn(row, "w-full text-left", inside && !open ? current : idle, inside && "font-semibold text-slate-900")}>
         <Icon weight="fill" className={cn("h-6 w-6 shrink-0", inside ? "text-brand-600" : "text-[#656565]")} aria-hidden />
         <span className="flex-1">{item.label}</span>
         <ChevronDown className={cn("h-4 w-4 shrink-0 transition", open && "rotate-180")} aria-hidden />
@@ -95,6 +95,7 @@ export function DashboardNav() {
             key={href}
             href={href}
             aria-current={active ? "page" : undefined}
+            data-tour={href.split("/").pop() === "dashboard" ? "home" : href.split("/").pop()}
             className={cn(
               "flex shrink-0 items-center gap-4 rounded-xl px-2.5 py-2.5 text-base font-medium transition",
               active
