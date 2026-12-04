@@ -119,6 +119,8 @@ export async function resetDemoAction() {
     return { ok: true, ...counts };
   } catch (e) {
     console.error("demo reset failed", e);
+    // A second press while a reset is running (or the nightly one): say so, instead of "try again".
+    if (e?.message === "A demo reset is already running") return { error: e.message };
     return { error: "The demo school could not be reset. Please try again." };
   }
 }

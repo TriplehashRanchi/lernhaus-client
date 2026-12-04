@@ -55,6 +55,12 @@ describe("Reset demo button action", () => {
     expect(resetDemo).not.toHaveBeenCalled();
   });
 
+  it("says so when a reset is already running", async () => {
+    resetDemo.mockRejectedValue(new Error("A demo reset is already running"));
+    expect(await resetDemoAction()).toEqual({ error: "A demo reset is already running" });
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
   it("returns a plain error when the reset fails", async () => {
     resetDemo.mockRejectedValue(new Error("db exploded"));
     const res = await resetDemoAction();

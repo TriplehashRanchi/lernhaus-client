@@ -4,8 +4,8 @@ What keeps the platform safe once real people and real money are involved.
 
 ## Hosting (Vercel)
 
-`vercel.json` puts the server in Mumbai (`bom1`, next to the database) and schedules the two checks below:
-unfinished orders every 10 minutes and automatic emails every 15. Vercel sends the `CRON_SECRET` header
+`vercel.json` puts the server in Mumbai (`bom1`, next to the database) and schedules the checks below:
+unfinished orders every 10 minutes, automatic emails every 15 and the demo school reset once a night. Vercel sends the `CRON_SECRET` header
 itself once that variable is set in the project. Schedules this frequent need the Pro plan (the free plan
 refuses the deployment, and is for non-commercial use only). On another host, delete `vercel.json` and use
 any scheduler as described below.
@@ -50,6 +50,13 @@ Before real use, switch SMTP to a sending service (Gmail limits how many emails 
 and DMARC for the sending domain. `NEXT_PUBLIC_SITE_URL` must be the live address: it is used for the links in emails.
 Changing `ENCRYPTION_KEY` breaks the "Stop these emails" links already sent.
 
+## Nightly demo reset (scheduled check)
+
+`/api/cron/demo-reset` empties the shared demo school and builds it again (see section 7). `vercel.json` runs it at
+`30 21 * * *`, which is 03:00 IST (Vercel schedules in UTC). It needs `CRON_SECRET` like the other scheduled checks: the
+scheduler must send `Authorization: Bearer <CRON_SECRET>`, and a wrong or missing secret gives 401. On another host,
+call it once a night. Running it twice is harmless, but a call that arrives while a reset is already running fails.
+
 ## 2. Rate limits
 
 Counts are kept in the `RateLimitHit` table, so they work the same on every server.
@@ -89,7 +96,7 @@ The database holds orders, the ledger and payout records, so it has to be backed
 
 ## 5. Before going live (checklist)
 
-- [ ] `CRON_SECRET` set and both scheduled checks running (Vercel > Settings > Cron Jobs)
+- [ ] `CRON_SECRET` set and the scheduled checks running (Vercel > Settings > Cron Jobs)
 - [ ] `NEXT_PUBLIC_SITE_URL` set to the live address and `PAYOUT_HOLD_DAYS` back to 7
 - [ ] Supabase Advisors > Security shows no errors
 - [ ] Sentry DSNs set and a test error received
@@ -133,7 +140,7 @@ It never sends email: the demo accounts live on `demo.invalid`, an address that 
 |---|---|
 | `RAZORPAY_TEST_KEY_ID`, `RAZORPAY_TEST_KEY_SECRET` | Razorpay **test mode** keys (`rzp_test_...`). Only orders for the demo school use them, so no real money moves. |
 | `RAZORPAY_TEST_WEBHOOK_SECRET` | The secret of a second webhook created in Razorpay's **test mode**. |
-| `CRON_SECRET` | Also protects the nightly reset, like the other scheduled checks. |
+| `CRON_SECRET` | Also protects the nightly reset (`/api/cron/demo-reset`, see "Nightly demo reset" above), like the other scheduled checks. |
 
 **Razorpay test-mode webhook.** In the Razorpay dashboard switch to Test Mode, then Account & Settings >
 Webhooks and add a webhook with the same URL as the live one (`https://YOUR-DOMAIN/api/webhooks/razorpay`),
