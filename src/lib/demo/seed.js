@@ -7,9 +7,11 @@ import { seedCommunity, seedQuestions } from "./seed-community.js";
 import { seedLearning } from "./seed-learning.js";
 import { seedGamification } from "./seed-points.js";
 import { seedSales, seedStudents } from "./seed-sales.js";
-import { checkUniqueNames, peopleFinder, seededRandom } from "./seed-tools.js";
+import { checkContent } from "./seed-check.js";
+import { peopleFinder, seededRandom } from "./seed-tools.js";
 
 export { schoolProfile } from "./seed-catalog.js";
+export { checkContent } from "./seed-check.js";
 
 // Builds the sample school of the shared demo from content.js, for a demo creator that has just been made (or emptied
 // by a reset). Every row written belongs to `creatorId` or to a user on the demo domain (the sample students and the
@@ -21,7 +23,7 @@ export { schoolProfile } from "./seed-catalog.js";
 export async function seedDemoSchool({ creatorId, studentUserId, now = new Date(), content = demoContent }) {
   const creator = await db.creator.findUnique({ where: { id: creatorId }, select: { id: true, userId: true, isDemo: true } });
   if (!creator?.isDemo) throw new Error("seedDemoSchool only fills in the demo creator");
-  checkUniqueNames(content);
+  checkContent(content);
   const random = seededRandom();
 
   const catalog = await seedCatalog({ creatorId, content, now });

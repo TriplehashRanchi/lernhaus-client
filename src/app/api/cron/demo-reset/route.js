@@ -11,6 +11,8 @@ export async function GET(request) {
     return cronJson({ ok: true, ...(await resetDemo()) });
   } catch (error) {
     console.error("demo reset failed", error);
-    return cronJson({ error: "failed" }, 500);
+    // A mistake in content.js is passed on as it is, so the owner can fix the file; anything else stays generic.
+    const message = String(error?.message);
+    return cronJson({ error: message.startsWith("content.js:") ? message : "failed" }, 500);
   }
 }

@@ -5,10 +5,12 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vites
 // shared with the mock and changed in place.
 const media = vi.hoisted(() => ({ videos: {}, files: {} }));
 vi.mock("@/lib/demo/sample-media.json", () => ({ default: media }));
+// The owner replaces content.js with the real school, so these tests read a fixed copy of the first content.
+vi.mock("@/lib/demo/content", () => import("../fixtures/demo-content.js"));
 
 import { db } from "@/lib/db";
 import { demoContent } from "@/lib/demo/content";
-import { seedDemoSchool } from "@/lib/demo/seed";
+import { checkContent, seedDemoSchool } from "@/lib/demo/seed";
 import { DEMO_CREATOR_EMAIL, DEMO_STUDENT_EMAIL, isDemoEmail } from "@/lib/demo/constants";
 import { days, makeCreator, makeOffer, makeUser, resetDb } from "../helpers/factory.js";
 
@@ -35,8 +37,47 @@ async function demoAccounts() {
 const seed = ({ creator, student }) => seedDemoSchool({ creatorId: creator.id, studentUserId: student.id, now: NOW });
 const published = demoContent.courses.filter((c) => c.status === "PUBLISHED");
 
-describe("the sample school content", () => {
-  it("has the shape the seed expects", () => {
+describe("content.js", () => {
+  it("passes the content checks", async () => {
+    const { demoContent: real } = await vi.importActual("@/lib/demo/content");
+    expect(() => checkContent(real)).not.toThrow();
+  });
+});
+
+describe("the content checks", () => {
+  const broken = (change) => {
+    const content = structuredClone(demoContent);
+    change(content);
+    return () => checkContent(content);
+  };
+  const lessons = (content) => content.courses.flatMap((c) => c.sections.flatMap((s) => s.lessons));
+
+  it("pass the test copy", () => {
+    expect(() => checkContent(demoContent)).not.toThrow();
+  });
+
+  it("find the typos the seed would stop at, each with a content.js message", () => {
+    expect(broken((c) => (lessons(c)[1].title = lessons(c)[0].title))).toThrow(/^content\.js: lesson title ".+" is used twice$/);
+    expect(broken((c) => (lessons(c)[0].type = "MOVIE"))).toThrow(/^content\.js: lesson ".+" has an unknown type "MOVIE"$/);
+    expect(broken((c) => (c.courses[0].dripType = "WEEKLY"))).toThrow(/^content\.js: course ".+" has an unknown dripType "WEEKLY"$/);
+    expect(broken((c) => (c.courses[0].status = "LIVE"))).toThrow(/^content\.js: course ".+" must be PUBLISHED or DRAFT$/);
+    expect(broken((c) => (c.courses[1].slug = c.courses[0].slug))).toThrow(/^content\.js: the course slug ".+" is used twice$/);
+    expect(broken((c) => (c.offers[0].slug = "Not A Slug"))).toThrow(/^content\.js: offer slug "Not A Slug" is not valid/);
+    expect(broken((c) => (c.offers[0].courses = ["no-such-course"]))).toThrow('content.js: there is no course "no-such-course"');
+    expect(broken((c) => (c.offers[0].price = 0.5))).toThrow(/^content\.js: offer ".+" needs a price of at least 1 rupee$/);
+    expect(broken((c) => (c.coupons[0].code = "no spaces!"))).toThrow('content.js: coupon code "no spaces!" is not valid');
+    expect(broken((c) => (c.school.socialLinks = { instagram: "not a link" }))).toThrow(/^content\.js: the school's instagram link is not valid$/);
+    expect(broken((c) => (c.certificates[0].design = "neon"))).toThrow(/^content\.js: the certificate for ".+" has an unknown design "neon"$/);
+    expect(broken((c) => (c.affiliates[0].code = "x"))).toThrow(/^content\.js: affiliate code "x"/);
+    expect(broken((c) => (c.automations.enabled = ["SOMETIMES"]))).toThrow('content.js: unknown automatic email "SOMETIMES"');
+    expect(broken((c) => (c.community.feed[0].comments[0].from = "Nobody Known"))).toThrow(/^content\.js: .*"Nobody Known" is not in the students list/);
+    expect(broken((c) => (c.questions[0].lesson = "No such lesson"))).toThrow('content.js: there is no lesson titled "No such lesson"');
+    expect(broken((c) => (c.storefront.sections[0].offers = ["no-such-offer"]))).toThrow('content.js: there is no offer "no-such-offer"');
+  });
+});
+
+describe("the test copy of the content", () => {
+  it("has the shape these tests rely on", () => {
     expect(demoContent.school.slug).toBe("academy-demo");
     expect(demoContent.courses).toHaveLength(4);
     expect(published).toHaveLength(3);

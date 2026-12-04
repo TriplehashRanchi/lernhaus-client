@@ -30,7 +30,7 @@ async function seedAffiliates({ creatorId, content, person, since }) {
   const rows = content.affiliates.map((a) => {
     const code = cleanCode(a.code);
     if (!code) throw new Error(`content.js: affiliate code "${a.code}" must be 4 to 20 capital letters or digits`);
-    return { id: makeId(), creatorId, userId: person(a.student, "content.js affiliates"), code, status: "ACTIVE", invitedAt: since };
+    return { id: makeId(), creatorId, userId: person(a.student, "content.js: affiliates"), code, status: "ACTIVE", invitedAt: since };
   });
   if (rows.length) await db.affiliate.createMany({ data: rows });
   return rows.map((row, i) => ({ ...row, plan: content.affiliates[i] }));

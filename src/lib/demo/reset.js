@@ -8,7 +8,7 @@ import { demoCreator } from "@/lib/demo/accounts";
 import { DEMO_CREATOR_EMAIL, DEMO_EMAIL_DOMAIN, DEMO_STUDENT_EMAIL, isSampleStudentEmail } from "@/lib/demo/constants";
 import { demoContent } from "@/lib/demo/content";
 import { isProtectedKey, isProtectedVideo, withoutProtectedKeys } from "@/lib/demo/media";
-import { seedDemoSchool } from "@/lib/demo/seed";
+import { checkContent, seedDemoSchool } from "@/lib/demo/seed";
 
 // Empties the shared demo school and builds it again from content.js (the owner's admin button and the nightly cron).
 // It runs against the live database, so every delete is limited to demo rows: what the demo creator owns, the orders
@@ -16,29 +16,33 @@ import { seedDemoSchool } from "@/lib/demo/seed";
 // and loses only the demo rows.
 //
 // No single transaction: each step can be repeated, so a reset that stopped half way is finished by running it again.
-// Only one reset runs at a time; a second one started meanwhile throws.
+// Only one reset runs at a time; a second one started meanwhile throws. A mistake in content.js throws a "content.js: ..."
+// error before anything is deleted, so the demo school stays as it was.
 // Returns { creatorId, courses, students, orders }.
-export async function resetDemo({ now = new Date(), deleteMedia = defaultDeleteMedia } = {}) {
+export async function resetDemo({ now = new Date(), deleteMedia = defaultDeleteMedia, content = demoContent } = {}) {
+  checkContent(content);
   const lease = await takeLease();
   if (!lease) throw new Error("A demo reset is already running");
   try {
-    return await rebuild({ now, deleteMedia, startedAt: new Date() });
+    return await rebuild({ now, deleteMedia, content, startedAt: new Date() });
   } finally {
     await db.rateLimitHit.deleteMany({ where: { id: lease.id } }).catch((error) => console.error("Demo reset: could not release the lease", error?.message));
   }
 }
 
-async function rebuild({ now, deleteMedia, startedAt }) {
+async function rebuild({ now, deleteMedia, content, startedAt }) {
   // 1. The two accounts that /demo signs in to. They keep their sign-in accounts across resets.
   const creatorUser = (await resolveBuyerAccount({ name: "Demo Creator", email: DEMO_CREATOR_EMAIL, phone: null })).user;
   const student = (await resolveBuyerAccount({ name: "Demo Student", email: DEMO_STUDENT_EMAIL, phone: null })).user;
   // Never downgrade an ADMIN (as onboarding does).
   await db.user.updateMany({ where: { id: creatorUser.id, role: "STUDENT" }, data: { role: "CREATOR" } });
+  // The phone number is the one thing a visitor can type into these accounts themselves (Settings).
+  await db.user.updateMany({ where: { id: { in: [creatorUser.id, student.id] } }, data: { phone: null } });
 
   // Checked before anything is deleted, so a reset that cannot finish leaves the demo school as it was.
   const old = await demoCreator();
   if (old && !old.isDemo) throw new Error("The creator on the demo address is not marked as the demo school; not deleting it");
-  const slug = demoContent.school.slug;
+  const slug = content.school.slug;
   const holder = await db.creator.findUnique({ where: { slug }, select: { id: true } });
   if (holder && holder.id !== old?.id) throw new Error(`The demo slug ${slug} belongs to another creator`);
 
@@ -57,8 +61,8 @@ async function rebuild({ now, deleteMedia, startedAt }) {
   if (old) await db.creator.deleteMany({ where: { id: old.id, isDemo: true } });
 
   // 5. The new school.
-  const creator = await db.creator.create({ data: { userId: creatorUser.id, slug, displayName: demoContent.school.displayName, isDemo: true } });
-  const counts = await seedDemoSchool({ creatorId: creator.id, studentUserId: student.id, now, content: demoContent });
+  const creator = await db.creator.create({ data: { userId: creatorUser.id, slug, displayName: content.school.displayName, isDemo: true } });
+  const counts = await seedDemoSchool({ creatorId: creator.id, studentUserId: student.id, now, content });
 
   // 6. The old uploads, last and best effort: the school works whatever happens here. Besides what the old rows
   // pointed at, the demo accounts' own folders are swept of anything the new school does not use (pictures in rich

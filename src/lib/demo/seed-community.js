@@ -19,7 +19,7 @@ function buildPost(p, { creatorId, channelId, index, students, person, now, out 
 
   const viewers = new Set();
   (p.comments ?? []).forEach((c, i) => {
-    const userId = person(c.from, "content.js community");
+    const userId = person(c.from, "content.js: community");
     const comment = { id: makeId(), postId: post.id, userId, body: c.text, createdAt: notAfter(later(at, (i + 1) * 3 * HOUR), now) };
     out.comments.push(comment);
     if (c.from !== "creator") {
@@ -72,7 +72,7 @@ export async function seedCommunity({ creatorId, content, students, person, now 
       channels.push(channel);
       for (const p of posts) buildPost(p, { creatorId, channelId: channel.id, index: index++, students, person, now, out });
       const firstAt = ago(now, chat.length * 3 * HOUR + 30 * MINUTE);
-      const room = buildMessages(chat, { firstAt, gap: 3 * HOUR, where: { channelId: channel.id }, person: (n) => person(n, `content.js channel "${c.name}"`), now });
+      const room = buildMessages(chat, { firstAt, gap: 3 * HOUR, where: { channelId: channel.id }, person: (n) => person(n, `content.js: channel "${c.name}"`), now });
       messages.push(...room.messages);
       channelReads.push(...room.reads);
     });
@@ -87,7 +87,7 @@ export async function seedCommunity({ creatorId, content, students, person, now 
   const conversations = [];
   const conversationReads = [];
   for (const c of community.conversations ?? []) {
-    const studentId = person(c.with, "content.js conversations");
+    const studentId = person(c.with, "content.js: conversations");
     const conversation = { id: makeId(), creatorId, studentId, createdAt: ago(now, c.daysAgo * DAY) };
     const who = (from) => (from === "creator" ? person("creator") : studentId);
     const room = buildMessages(c.messages, { firstAt: conversation.createdAt, gap: 20 * MINUTE, where: { conversationId: conversation.id }, person: who, now });
@@ -122,7 +122,7 @@ export async function seedQuestions({ content, catalog, enrollments, person, now
   const replies = [];
   for (const q of content.questions ?? []) {
     const lesson = mustFind(lessons, q.lesson, "lesson titled");
-    let asker = person(q.from, "content.js questions");
+    let asker = person(q.from, "content.js: questions");
     if (!enrolled.has(`${asker}:${lesson.courseId}`)) {
       asker = enrollments.find((e) => e.courseId === lesson.courseId)?.userId;
       if (!asker) continue; // nobody has this course, so nobody could have asked

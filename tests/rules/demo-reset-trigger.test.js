@@ -40,6 +40,13 @@ describe("nightly demo reset", () => {
     expect(res.status).toBe(500);
     expect(await res.json()).toEqual({ error: "failed" });
   });
+
+  it("passes on a content.js mistake, so the owner can fix it", async () => {
+    resetDemo.mockRejectedValue(new Error('content.js: lesson title "Intro" is used twice'));
+    const res = await call("Bearer test-secret");
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ error: 'content.js: lesson title "Intro" is used twice' });
+  });
 });
 
 describe("Reset demo button action", () => {
@@ -66,6 +73,12 @@ describe("Reset demo button action", () => {
     const res = await resetDemoAction();
     expect(res.error).toMatch(/could not be reset/);
     expect(res.error).not.toMatch(/exploded/);
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("shows a content.js mistake as it is, so the owner can fix it", async () => {
+    resetDemo.mockRejectedValue(new Error('content.js: there is no course "photo-basics"'));
+    expect(await resetDemoAction()).toEqual({ error: 'content.js: there is no course "photo-basics"' });
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 });

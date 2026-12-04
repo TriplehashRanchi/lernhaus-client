@@ -11,7 +11,7 @@ import { DAY, ago, later, makeId, mustFind, privateFile, publicPicture } from ".
 // The demo school's shop window: its profile, courses with their lessons, offers, coupons, certificate designs and
 // storefront rows, all from content.js.
 
-const LESSON_TYPES = ["VIDEO", "TEXT", "LINK", "AUDIO", "IMAGE", "PDF"];
+export const LESSON_TYPES = ["VIDEO", "TEXT", "LINK", "AUDIO", "IMAGE", "PDF"];
 const PLACEHOLDER = {
   VIDEO: "video",
   AUDIO: "audio recording",

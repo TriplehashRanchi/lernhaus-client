@@ -31,7 +31,7 @@ function lessonEarnings(finished, catalog) {
 export async function seedGamification({ creatorId, content, catalog, finished, activity, enrollments, person, now }) {
   const g = content.gamification;
   const saved = await saveSettings(creatorId, { ...DEFAULT_SETTINGS, ...g.settings });
-  if (saved.error) throw new Error(`content.js gamification settings: ${Object.values(saved.fieldErrors ?? {}).join(", ") || saved.error}`);
+  if (saved.error) throw new Error(`content.js: gamification settings: ${Object.values(saved.fieldErrors ?? {}).join(", ") || saved.error}`);
   await setLeaderboardVisible(creatorId, g.settings?.showLeaderboard ?? true);
   // Switched on before anything in the demo happened, so all of it counts.
   const enabledAt = ago(now, (content.sales.overDays + 7) * DAY);
@@ -61,12 +61,12 @@ export async function seedGamification({ creatorId, content, catalog, finished, 
     add(e.userId, "DAILY", istDay(e.at), settings.dailyPoints, e.at);
   }
   // Points the creator added by hand.
-  for (const m of g.manualPoints ?? []) add(person(m.student, "content.js manualPoints"), "MANUAL", randomUUID(), m.points, ago(now, DAY));
+  for (const m of g.manualPoints ?? []) add(person(m.student, "content.js: manualPoints"), "MANUAL", randomUUID(), m.points, ago(now, DAY));
   if (rows.size) await db.pointEvent.createMany({ data: [...rows.values()] });
 
   // Saving a badge also gives it to everyone who already has enough points.
   for (const badge of g.badges ?? []) {
     const result = await saveBadge(creatorId, badge);
-    if (result.error) throw new Error(`content.js badge "${badge.name}": ${Object.values(result.fieldErrors ?? {}).join(", ") || result.error}`);
+    if (result.error) throw new Error(`content.js: badge "${badge.name}": ${Object.values(result.fieldErrors ?? {}).join(", ") || result.error}`);
   }
 }

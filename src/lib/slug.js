@@ -21,7 +21,7 @@ export function slugify(text) {
 }
 
 // Lowercase letters, numbers and hyphens; 3-30 characters.
-const slugFormat = z
+export const slugFormat = z
   .string()
   .trim()
   .toLowerCase()

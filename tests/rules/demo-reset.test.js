@@ -6,6 +6,8 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 const PROTECTED_VIDEO = "sample-video-id";
 vi.mock("@/lib/demo/sample-media.json", () => ({ default: { videos: { "unused-sample": { id: "sample-video-id", durationSec: 60 } }, files: {} } }));
 vi.mock("@/lib/supabase/admin", async () => (await import("../helpers/fake-supabase.js")).fakeSupabaseAdmin());
+// The owner replaces content.js with the real school, so these tests read a fixed copy of the first content.
+vi.mock("@/lib/demo/content", () => import("../fixtures/demo-content.js"));
 
 // R2 in memory: bucket name -> Map(key -> last modified). Lists come back two keys a page, so paging is exercised.
 const r2 = vi.hoisted(() => ({ buckets: { "private-bucket": new Map(), "public-bucket": new Map() }, deleteSizes: [] }));
@@ -121,7 +123,7 @@ describe("resetDemo", () => {
       expect(await db.creator.count({ where: { isDemo: true } })).toBe(1);
       expect(await db.user.findUnique({ where: { id: stray.id } })).toBeNull();
       expect(await db.user.findUnique({ where: { id: visitor.id } })).not.toBeNull();
-      expect(await demoUsers()).toBe(40 + 2 + 1);
+      expect(await demoUsers()).toBe(demoContent.students.length + 2 + 1);
       expect(await db.user.findMany({ where: { email: { in: [DEMO_CREATOR_EMAIL, DEMO_STUDENT_EMAIL] } }, orderBy: { email: "asc" } })).toEqual(
         accounts.map((a) => expect.objectContaining({ id: a.id, email: a.email }))
       );
@@ -257,7 +259,7 @@ describe("resetDemo", () => {
 
       const result = await reset();
       expect(result.courses).toBe(demoContent.courses.length);
-      expect(await demoUsers()).toBe(40 + 2);
+      expect(await demoUsers()).toBe(demoContent.students.length + 2);
 
       // Stopped right after the new creator was made, before the seed ran.
       await db.ledgerEntry.deleteMany({ where: { creatorId: result.creatorId } });
@@ -269,6 +271,44 @@ describe("resetDemo", () => {
       const again = await reset();
       expect({ ...again, creatorId: null }).toEqual({ ...result, creatorId: null });
       expect(await db.creator.count({ where: { isDemo: true } })).toBe(1);
+    },
+    SLOW
+  );
+
+  it(
+    "checks content.js before deleting anything: a typo leaves yesterday's school as it was",
+    async () => {
+      const first = await reset();
+      const school = async () => ({
+        creator: (await demoCreator())?.id,
+        courses: await db.course.count({ where: { creatorId: first.creatorId } }),
+        orders: await db.order.count({ where: { offer: { creatorId: first.creatorId } } }),
+        users: await demoUsers(),
+      });
+      const before = await school();
+
+      const content = structuredClone(demoContent);
+      const lessons = content.courses.flatMap((c) => c.sections.flatMap((s) => s.lessons));
+      lessons[lessons.length - 1].title = lessons[0].title;
+      const deleteMedia = vi.fn();
+      await expect(resetDemo({ now: NOW, deleteMedia, content })).rejects.toThrow(`content.js: lesson title "${lessons[0].title}" is used twice`);
+
+      expect(await school()).toEqual(before);
+      expect(deleteMedia).not.toHaveBeenCalled();
+      // The failed run let go of its lease.
+      expect((await reset()).courses).toBe(demoContent.courses.length);
+    },
+    SLOW
+  );
+
+  it(
+    "clears the phone numbers visitors typed into the two demo accounts",
+    async () => {
+      await reset();
+      await db.user.updateMany({ where: { email: { in: [DEMO_CREATOR_EMAIL, DEMO_STUDENT_EMAIL] } }, data: { phone: "+919876543210" } });
+      await reset();
+      const accounts = await db.user.findMany({ where: { email: { in: [DEMO_CREATOR_EMAIL, DEMO_STUDENT_EMAIL] } }, select: { phone: true } });
+      expect(accounts).toEqual([{ phone: null }, { phone: null }]);
     },
     SLOW
   );
@@ -314,7 +354,7 @@ describe("resetDemo", () => {
       expect(rejected[0].reason.message).toBe("A demo reset is already running");
 
       expect(await db.creator.count({ where: { isDemo: true } })).toBe(1);
-      expect(await demoUsers()).toBe(40 + 2);
+      expect(await demoUsers()).toBe(demoContent.students.length + 2);
       const demo = await demoCreator();
       expect(await db.course.count({ where: { creatorId: demo.id } })).toBe(demoContent.courses.length);
       // Released at the end, so the next one runs.

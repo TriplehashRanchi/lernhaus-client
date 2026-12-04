@@ -128,6 +128,8 @@ export async function resetDemoAction() {
     console.error("demo reset failed", e);
     // A second press while a reset is running (or the nightly one): say so, instead of "try again".
     if (e?.message === "A demo reset is already running") return { error: e.message };
+    // A mistake in content.js: show it, so the owner can fix the file (the old school is left as it was).
+    if (String(e?.message).startsWith("content.js:")) return { error: e.message };
     return { error: "The demo school could not be reset. Please try again." };
   }
 }
