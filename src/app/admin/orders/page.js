@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/admin";
 import { formatInr } from "@/lib/money";
 import { formatDateTime } from "@/lib/dates";
 import { RefundButton } from "@/components/admin/admin-actions";
+import { DemoBadge } from "@/components/admin/demo-badge";
 import { Pager } from "@/components/dashboard/pager";
 import { cn } from "@/lib/utils";
 
@@ -106,9 +107,7 @@ export default async function AdminOrders({ searchParams }) {
                         <p className="break-words font-medium">{o.offer.title}</p>
                         <p className="text-muted-foreground">
                           {o.offer.creator.displayName}
-                          {o.offer.creator.isDemo && (
-                            <span className="ml-2 inline-block rounded-full bg-slate-200 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-slate-700">Demo</span>
-                          )}
+                          {o.offer.creator.isDemo && <DemoBadge />}
                         </p>
                       </td>
                       <td className="whitespace-nowrap px-4 py-3.5">

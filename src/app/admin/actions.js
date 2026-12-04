@@ -19,10 +19,15 @@ function refresh() {
 
 // ------------------------------------------------------------- payout details
 
+// The demo school's details are never verified, so its sample earnings can never be paid out.
+const DEMO_NOT_PAID = "The demo school is never paid out.";
+
 export async function verifyPayoutAccount(creatorId) {
   await requireAdmin();
+  const id = String(creatorId ?? "");
+  if (await db.creator.count({ where: { id, isDemo: true } })) return { error: DEMO_NOT_PAID };
   const done = await db.payoutAccount.updateMany({
-    where: { creatorId: String(creatorId ?? ""), status: { not: "VERIFIED" } },
+    where: { creatorId: id, status: { not: "VERIFIED" }, creator: { isDemo: false } },
     data: { status: "VERIFIED", statusNote: null, verifiedAt: new Date() },
   });
   if (done.count === 0) return { error: "Nothing to verify. It may already be verified or changed." };
@@ -50,9 +55,11 @@ export async function markPayoutPaid(payoutId, reference) {
   await requireAdmin();
   const ref = String(reference ?? "").trim();
   if (ref.length < 4 || ref.length > 60) return { error: "Enter the bank transfer reference (4 to 60 characters)." };
+  const id = String(payoutId ?? "");
+  if (await db.payout.count({ where: { id, creator: { isDemo: true } } })) return { error: DEMO_NOT_PAID };
   const now = new Date();
   const done = await db.payout.updateMany({
-    where: { id: String(payoutId ?? ""), status: "REQUESTED" },
+    where: { id, status: "REQUESTED", creator: { isDemo: false } },
     data: { status: "PAID", reference: ref, paidAt: now, decidedAt: now },
   });
   if (done.count === 0) return { error: "This payout was already handled." };

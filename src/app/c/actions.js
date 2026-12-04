@@ -68,7 +68,12 @@ export async function startCheckout(offerId, details) {
   // One account has one role. An email that belongs to a creator or an admin account cannot be used
   // to buy: whoever it is uses a different email for learning.
   const owner = await db.user.findUnique({ where: { email: email.data }, select: { creator: { select: { id: true } } } });
-  if (owner?.creator || isAdminEmail(email.data) || isDemoEmail(email.data)) {
+  // The shared demo accounts (and the sample students' addresses) cannot buy either.
+  if (isDemoEmail(email.data)) {
+    const message = "The demo accounts can't be used to buy. Please use a different email address.";
+    return { error: message, fieldErrors: { email: message } };
+  }
+  if (owner?.creator || isAdminEmail(email.data)) {
     const message = "This email is used for a creator or admin account. Please use a different email address to buy.";
     return { error: message, fieldErrors: { email: message } };
   }

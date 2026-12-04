@@ -5,6 +5,7 @@ import { formatInr } from "@/lib/money";
 import { formatDateTime } from "@/lib/dates";
 import { revealPayoutAccount } from "@/lib/payout-reveal";
 import { PayoutDecision } from "@/components/admin/admin-actions";
+import { DemoBadge } from "@/components/admin/demo-badge";
 import { cn } from "@/lib/utils";
 
 export const metadata = { title: "Payouts · Admin" };
@@ -27,13 +28,13 @@ export default async function AdminPayouts() {
     db.payout.findMany({
       where: { status: "REQUESTED" },
       orderBy: { requestedAt: "asc" },
-      include: { creator: { select: { displayName: true, user: { select: { email: true } }, payoutAccount: true } } },
+      include: { creator: { select: { displayName: true, isDemo: true, user: { select: { email: true } }, payoutAccount: true } } },
     }),
     db.payout.findMany({
       where: { status: { not: "REQUESTED" } },
       orderBy: { decidedAt: "desc" },
       take: 30,
-      include: { creator: { select: { displayName: true } } },
+      include: { creator: { select: { displayName: true, isDemo: true } } },
     }),
   ]);
 
@@ -68,7 +69,10 @@ export default async function AdminPayouts() {
                   return (
                     <tr key={p.id} aria-label={`Payout for ${p.creator.displayName}`} className="border-b border-border align-top last:border-0">
                       <td className="max-w-xs px-6 py-5">
-                        <p className="break-words text-base font-semibold">{p.creator.displayName}</p>
+                        <p className="break-words text-base font-semibold">
+                          {p.creator.displayName}
+                          {p.creator.isDemo && <DemoBadge />}
+                        </p>
                         <p className="break-all text-muted-foreground">{p.creator.user.email}</p>
                         <p className="mt-1 text-xs text-muted-foreground">Requested {formatDateTime(p.requestedAt)}</p>
                       </td>
@@ -84,7 +88,7 @@ export default async function AdminPayouts() {
                         </dl>
                       </td>
                       <td className="min-w-[15rem] px-4 py-5">
-                        <PayoutDecision payoutId={p.id} />
+                        <PayoutDecision payoutId={p.id} demo={p.creator.isDemo} />
                       </td>
                     </tr>
                   );
@@ -115,7 +119,10 @@ export default async function AdminPayouts() {
                 {done.map((p) => (
                   <tr key={p.id} className="border-b border-border last:border-0">
                     <td className="whitespace-nowrap px-6 py-4">{formatDateTime(p.decidedAt ?? p.requestedAt)}</td>
-                    <td className="px-4 py-4">{p.creator.displayName}</td>
+                    <td className="px-4 py-4">
+                      {p.creator.displayName}
+                      {p.creator.isDemo && <DemoBadge />}
+                    </td>
                     <td className="whitespace-nowrap px-4 py-4 font-semibold">{formatInr(p.amountInr)}</td>
                     <td className="px-4 py-4">
                       <span className={cn("inline-block rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wide", p.status === "PAID" ? "bg-green-600 text-white" : "bg-red-100 text-red-700")}>

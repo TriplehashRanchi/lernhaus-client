@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db";
 import { sendEmail } from "@/lib/email";
 import { RESERVED_SLUGS } from "@/lib/slug";
-import { DEMO_EMAIL_DOMAIN, DEMO_MEDIA_PREFIX, isDemoEmail, sampleStudentEmail } from "@/lib/demo/constants";
+import { DEMO_EMAIL_DOMAIN, DEMO_MEDIA_PREFIX, DEMO_STUDENT_EMAIL, isDemoEmail, sampleStudentEmail } from "@/lib/demo/constants";
 import { runAutomations, setEnabled } from "@/lib/automations";
 import { startCheckout } from "@/app/c/actions";
 import { resetDb, makeCreator, makeOffer, makeUser } from "../helpers/factory.js";
@@ -59,13 +59,23 @@ describe("demo addresses", () => {
     expect(RESERVED_SLUGS.has("academy-demo")).toBe(true);
   });
 
-  it("cannot be used to buy", async () => {
+  it("cannot be used to buy, and says so in demo words", async () => {
     const { creator } = await makeCreator();
     const { offer } = await makeOffer(creator);
-    const res = await startCheckout(offer.id, { name: "A B", email: "x@demo.invalid", phone: "+919876543210" });
-    expect(res.error).toBeTruthy();
-    expect(res.fieldErrors.email).toBeTruthy();
+    // A made-up demo address, and the demo student's own (filled in when they are signed in).
+    for (const email of ["x@demo.invalid", DEMO_STUDENT_EMAIL]) {
+      const res = await startCheckout(offer.id, { name: "A B", email, phone: "+919876543210" });
+      expect(res.error, email).toBe("The demo accounts can't be used to buy. Please use a different email address.");
+      expect(res.fieldErrors.email, email).toBe(res.error);
+    }
     expect(await db.order.count()).toBe(0);
+  });
+
+  it("still tells a creator's email it is for a creator account", async () => {
+    const { creator, user } = await makeCreator();
+    const { offer } = await makeOffer(creator);
+    const res = await startCheckout(offer.id, { name: "A B", email: user.email, phone: "+919876543210" });
+    expect(res.fieldErrors.email).toMatch(/creator or admin account/);
   });
 });
 

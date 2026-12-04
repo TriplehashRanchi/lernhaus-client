@@ -56,7 +56,9 @@ export async function saveOffer(id, formData) {
   const titleRaw = String(formData.get("title") ?? "");
   const slugRaw = slugAuto && !id ? await uniqueSlug(creator.id, titleRaw) : String(formData.get("slug") ?? "");
 
-  const result = offerSchema.safeParse({
+  // The offer being edited: its current link may be kept even if it is now a reserved name.
+  const existing = id ? await db.offer.findFirst({ where: { id, creatorId: creator.id }, select: { id: true, slug: true } }) : null;
+  const result = offerSchema(existing?.slug).safeParse({
     title: titleRaw,
     description: sanitizeRichText(formData.get("description")),
     type,
@@ -117,10 +119,6 @@ export async function saveOffer(id, formData) {
       return { ok: true, id: created.id };
     }
 
-    const existing = await db.offer.findFirst({
-      where: { id, creatorId: creator.id },
-      select: { id: true },
-    });
     if (!existing) return { error: "This offer no longer exists." };
 
     // Every course must stay linked to at least one offer (docs/MVP.md section 4.4).
