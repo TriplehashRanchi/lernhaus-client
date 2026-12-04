@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { connection } from "next/server";
 import { db } from "@/lib/db";
+import { isProtectedVideo } from "@/lib/demo/media.js";
 
 // Bunny Stream: videos are uploaded from the creator's browser straight to Bunny (TUS), and
 // students watch them in Bunny's player through a link that expires. Three settings are needed
@@ -80,9 +81,10 @@ export async function syncVideoStatus(lessonId, videoId) {
   }
 }
 
-// Best effort: a failure here must never block deleting a lesson.
+// Best effort: a failure here must never block deleting a lesson. The demo school's shared sample
+// videos are never deleted.
 export async function deleteVideo(videoId) {
-  if (!videoId || !bunnyConfigured()) return;
+  if (!videoId || !bunnyConfigured() || isProtectedVideo(videoId)) return;
   try {
     await call(`/videos/${encodeURIComponent(videoId)}`, { method: "DELETE" });
   } catch (error) {

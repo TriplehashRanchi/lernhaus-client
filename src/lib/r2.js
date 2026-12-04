@@ -6,6 +6,7 @@ import {
   S3Client,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { withoutProtectedKeys } from "@/lib/demo/media.js";
 
 // File storage on Cloudflare R2 (S3-compatible). Two buckets:
 //   private (R2_PRIVATE_BUCKET): lesson audio, images and PDFs. Only reachable through links
@@ -81,9 +82,10 @@ export async function putPrivate(key, body, contentType) {
   await s3().send(new PutObjectCommand({ Bucket: privateBucket(), Key: key, Body: body, ContentType: contentType }));
 }
 
-// Best effort: a cleanup failure is logged and never blocks what the person was doing.
+// Best effort: a cleanup failure is logged and never blocks what the person was doing. The demo
+// school's shared sample files are never deleted.
 export async function deletePrivate(keys) {
-  const list = keys.filter(Boolean);
+  const list = withoutProtectedKeys(keys);
   if (!list.length) return;
   try {
     await s3().send(new DeleteObjectsCommand({ Bucket: privateBucket(), Delete: { Objects: list.map((Key) => ({ Key })) } }));
@@ -96,7 +98,7 @@ export async function deletePrivate(keys) {
 // not belong to this bucket are ignored. Best effort, like deletePrivate.
 export async function deletePublicUrls(urls) {
   const base = `${publicBase()}/`;
-  const keys = urls.filter((u) => typeof u === "string" && u.startsWith(base)).map((u) => u.slice(base.length));
+  const keys = withoutProtectedKeys(urls.filter((u) => typeof u === "string" && u.startsWith(base)).map((u) => u.slice(base.length)));
   if (!keys.length) return;
   try {
     await s3().send(new DeleteObjectsCommand({ Bucket: publicBucket(), Delete: { Objects: keys.map((Key) => ({ Key })) } }));
