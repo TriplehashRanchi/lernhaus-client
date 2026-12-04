@@ -8,7 +8,7 @@ import { formatDate } from "@/lib/dates";
 import { CertificateView } from "@/components/certificates/certificate-view";
 import { AutoPrint } from "@/components/certificates/auto-print";
 import { PrintButton } from "@/components/certificates/print-button";
-import { CenteredCardSkeleton } from "@/components/ui/page-skeletons";
+import Loading from "./loading";
 
 async function load(rawCode) {
   await connection();
@@ -67,7 +67,7 @@ async function Certificate({ params, searchParams }) {
 
 export default function CertificatePage({ params, searchParams }) {
   return (
-    <Suspense fallback={<CenteredCardSkeleton wide />}>
+    <Suspense fallback={<Loading />}>
       <Certificate params={params} searchParams={searchParams} />
     </Suspense>
   );

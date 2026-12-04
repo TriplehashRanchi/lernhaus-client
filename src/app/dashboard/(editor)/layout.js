@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { requireCreator } from "@/lib/auth";
-import { EditorSkeleton } from "@/components/ui/page-skeletons";
+import { EditorRouteSkeleton } from "@/components/skeletons/route/editor-route";
 
 // Full-page editors (offers, later courses) have no dashboard top bar or sidebar,
 // but they still require a signed-in creator.
@@ -12,7 +12,7 @@ async function Gate({ children }) {
 }
 
 function Fallback() {
-  return <EditorSkeleton />;
+  return <EditorRouteSkeleton />;
 }
 
 export default function EditorLayout({ children }) {

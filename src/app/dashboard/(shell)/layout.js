@@ -7,6 +7,7 @@ import { DashboardTopbar } from "@/components/dashboard/topbar";
 import { DemoTour } from "@/components/demo/tour";
 import { AuthProvider } from "@/components/auth-provider";
 import { DashboardFrameSkeleton } from "@/components/ui/page-skeletons";
+import { DashboardRouteSkeleton } from "@/components/skeletons/route/dashboard-route";
 
 async function Shell({ children }) {
   // Session checks use the current time, so render at request time, never prerender.
@@ -54,7 +55,11 @@ async function Shell({ children }) {
 }
 
 function ShellFallback() {
-  return <DashboardFrameSkeleton />;
+  return (
+    <DashboardFrameSkeleton>
+      <DashboardRouteSkeleton />
+    </DashboardFrameSkeleton>
+  );
 }
 
 export default function DashboardLayout({ children }) {

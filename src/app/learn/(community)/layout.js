@@ -6,6 +6,7 @@ import { loadChatSummary } from "@/lib/chat";
 import { ChannelMenu } from "@/components/community/channel-menu";
 import { CommunityProvider } from "@/components/community/community-data";
 import { CommunityFrameSkeleton } from "@/components/ui/page-skeletons";
+import { CommunityRouteSkeleton } from "@/components/skeletons/route/community-route";
 
 // A student's community: the sidebar is the community menu (the feed, and the channels they are in) instead of the
 // usual student menu. The top bar comes from the layout above.
@@ -31,7 +32,11 @@ async function Frame({ children }) {
 
 export default function CommunityLayout({ children }) {
   return (
-    <Suspense fallback={<CommunityFrameSkeleton />}>
+    <Suspense fallback={
+        <CommunityFrameSkeleton>
+          <CommunityRouteSkeleton />
+        </CommunityFrameSkeleton>
+      }>
       <Frame>{children}</Frame>
     </Suspense>
   );

@@ -1,5 +1,5 @@
-import { CourseOutlineSkeleton } from "@/components/ui/page-skeletons";
+import { PreviewOverviewSkeleton } from "@/components/skeletons/editors-public";
 
 export default function Loading() {
-  return <CourseOutlineSkeleton fullScreen />;
+  return <PreviewOverviewSkeleton />;
 }

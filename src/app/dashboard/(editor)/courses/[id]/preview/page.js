@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { requireCreator } from "@/lib/auth";
 import { loadPreview } from "@/lib/learn";
 import { CourseOverview } from "@/components/learn/course-overview";
-import { CourseOutlineSkeleton } from "@/components/ui/page-skeletons";
+import Loading from "./loading";
 
 // The title and the page both need this; cache() makes them share one load per request.
 const load = cache(async (id) => {
@@ -33,7 +33,7 @@ async function Outline({ params }) {
 
 export default function PreviewCoursePage({ params }) {
   return (
-    <Suspense fallback={<CourseOutlineSkeleton fullScreen />}>
+    <Suspense fallback={<Loading />}>
       <Outline params={params} />
     </Suspense>
   );

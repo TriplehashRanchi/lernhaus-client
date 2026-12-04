@@ -1,5 +1,5 @@
-import { OfferPageSkeleton } from "@/components/ui/page-skeletons";
+import { SalesPageSkeleton } from "@/components/skeletons/editors-public";
 
 export default function Loading() {
-  return <OfferPageSkeleton />;
+  return <SalesPageSkeleton />;
 }
