@@ -2,8 +2,12 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { safeNext, syncUser } from "@/lib/auth";
 
+// Behind a reverse proxy (nginx on a VPS) the app can see its own inner address (localhost:3000) as the request's
+// address, so redirects name the page only ("/"), and the browser keeps the address the visitor used.
+const redirectTo = (path) => new NextResponse(null, { status: 307, headers: { Location: path } });
+
 export async function GET(request) {
-  const { searchParams, origin } = new URL(request.url);
+  const { searchParams } = new URL(request.url);
   const code = searchParams.get("code");
   const next = safeNext(searchParams.get("next"));
 
@@ -16,9 +20,9 @@ export async function GET(request) {
       } = await supabase.auth.getUser();
       if (user) {
         await syncUser(user);
-        return NextResponse.redirect(`${origin}${next}`);
+        return redirectTo(next);
       }
     }
   }
-  return NextResponse.redirect(`${origin}/login?error=auth`);
+  return redirectTo("/login?error=auth");
 }
