@@ -64,7 +64,7 @@ export default async function AdminOverview() {
       label: "Verify details",
     },
   ].filter(Boolean);
-  const razorpayOk = paymentsConfigured() && Boolean(process.env.RAZORPAY_WEBHOOK_SECRET);
+  const razorpayOk = paymentsConfigured("live") && Boolean(process.env.RAZORPAY_WEBHOOK_SECRET);
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -123,7 +123,7 @@ export default async function AdminOverview() {
         <CardContent>
           <dl className="divide-y divide-border text-sm">
             {[
-              ["Razorpay", paymentsConfigured() ? `Connected (${keyMode()} mode)` : "Not connected: set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET"],
+              ["Razorpay", paymentsConfigured("live") ? `Connected (${keyMode()} mode)` : "Not connected: set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET"],
               ["Webhook secret", process.env.RAZORPAY_WEBHOOK_SECRET ? "Set" : "Missing: set RAZORPAY_WEBHOOK_SECRET"],
               ["Commission", `${commissionPercent()}% (PLATFORM_COMMISSION_PERCENT)`],
               ["Hold before withdrawal", `${holdDays()} days (PAYOUT_HOLD_DAYS)`],

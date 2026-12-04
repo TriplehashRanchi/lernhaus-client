@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { completePaidOrder } from "@/lib/fulfil";
-import { fetchOrderPayments, paymentsConfigured } from "@/lib/razorpay";
+import { fetchOrderPayments, orderMode, paymentsConfigured } from "@/lib/razorpay";
 
 // A safety net for the one thing that must never go wrong: a student pays, but neither their
 // browser nor Razorpay's webhook reaches us (a closed tab, an outage, a wrong webhook setup).
@@ -14,25 +14,29 @@ const GIVE_UP_AFTER_DAYS = 7;
 const WAIT_MINUTES = 5;
 
 export async function reconcileOrders({ limit = 100 } = {}) {
-  if (!paymentsConfigured()) return { checked: 0, completed: 0, skipped: "Razorpay is not configured" };
+  // Live orders need the live keys and test orders (the demo school's) need the test keys. Orders
+  // of a mode with no keys are left alone rather than asked about with the other mode's keys.
+  const modes = ["live", "test"].filter((m) => paymentsConfigured(m));
+  if (modes.length === 0) return { checked: 0, completed: 0, skipped: "Razorpay is not configured" };
 
   const now = Date.now();
   const orders = await db.order.findMany({
     where: {
       status: "CREATED",
+      ...(modes.length === 1 ? { testMode: modes[0] === "test" } : {}),
       razorpayOrderId: { not: null },
       createdAt: { lt: new Date(now - WAIT_MINUTES * 60 * 1000), gte: new Date(now - GIVE_UP_AFTER_DAYS * 24 * 60 * 60 * 1000) },
     },
     orderBy: { createdAt: "asc" },
     take: limit,
-    select: { id: true, razorpayOrderId: true, amountInr: true },
+    select: { id: true, razorpayOrderId: true, amountInr: true, testMode: true },
   });
 
   let completed = 0;
   const failures = [];
   for (const order of orders) {
     try {
-      const payments = await fetchOrderPayments(order.razorpayOrderId);
+      const payments = await fetchOrderPayments(order.razorpayOrderId, orderMode(order));
       // Only a captured payment for exactly the amount we asked for counts.
       const paid = payments.find((p) => p.status === "captured" && Number(p.amount) === order.amountInr);
       if (!paid) continue;

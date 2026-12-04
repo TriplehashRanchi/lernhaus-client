@@ -147,6 +147,7 @@ async function OfferContent({ params }) {
               type={offer.type}
               priceInr={offer.priceInr}
               compareAtPriceInr={offer.compareAtPriceInr}
+              demo={creator.isDemo}
               viewer={viewer.user ? { name: viewer.user.name, email: viewer.user.email, phone: viewer.user.phone } : null}
               disabledReason={published ? "" : "This is a preview. Publish the offer to let people buy it."}
             />

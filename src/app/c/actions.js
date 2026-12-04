@@ -7,7 +7,7 @@ import { affiliateForCheckout } from "@/lib/affiliate-sales";
 import { recordClick } from "@/lib/affiliates";
 import { createClient } from "@/lib/supabase/server";
 import { completePaidOrder, grantOffer, resolveBuyerAccount } from "@/lib/fulfil";
-import { createRazorpayOrder, paymentsConfigured, publicKeyId, verifyPaymentSignature } from "@/lib/razorpay";
+import { createRazorpayOrder, orderMode, paymentsConfigured, publicKeyId, verifyPaymentSignature } from "@/lib/razorpay";
 import { receiptPath } from "@/lib/receipt";
 import { emailSchema, nameSchema, phoneSchema } from "@/lib/validation";
 import { isAdminEmail } from "@/lib/admin-emails";
@@ -125,7 +125,10 @@ export async function startCheckout(offerId, details) {
 
     // ---- paid
     const creator = offer.creator;
-    if (!paymentsConfigured()) {
+    // The demo school is paid for with Razorpay's test keys, everyone else with the live ones. The
+    // choice is made here, once, and the order remembers it. It never falls back to the other keys.
+    const mode = creator.isDemo ? "test" : "live";
+    if (!paymentsConfigured(mode)) {
       return { error: "Payments are not available right now. Please try again later." };
     }
 
@@ -153,6 +156,7 @@ export async function startCheckout(offerId, details) {
         buyerPhone: buyer.phone,
         amountInr, // always worked out from our database (price minus any coupon)
         status: "CREATED",
+        testMode: mode === "test",
         ...couponFields,
       },
     });
@@ -162,6 +166,7 @@ export async function startCheckout(offerId, details) {
         amountInr,
         receipt: row.id,
         notes: { orderId: row.id, offerId: offer.id },
+        mode,
       });
       await db.order.update({ where: { id: row.id }, data: { razorpayOrderId: rzp.id } });
     } catch (e) {
@@ -173,7 +178,7 @@ export async function startCheckout(offerId, details) {
     return {
       ok: true,
       payment: {
-        keyId: publicKeyId(),
+        keyId: publicKeyId(mode),
         orderId: rzp.id,
         amount: amountInr,
         currency: "INR",
@@ -208,7 +213,7 @@ export async function confirmPayment(response) {
 
   let valid = false;
   try {
-    valid = verifyPaymentSignature({ orderId, paymentId, signature });
+    valid = verifyPaymentSignature({ orderId, paymentId, signature, mode: orderMode(order) });
   } catch {
     valid = false;
   }

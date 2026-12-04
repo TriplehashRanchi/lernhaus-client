@@ -7,7 +7,7 @@ import { courseNames, renderAutomation } from "@/lib/automation-render";
 import { sectionAccess } from "@/lib/drip";
 import { sendEmail } from "@/lib/email";
 import { formatInr } from "@/lib/money";
-import { fetchOrderPayments, paymentsConfigured } from "@/lib/razorpay";
+import { fetchOrderPayments, orderMode, paymentsConfigured } from "@/lib/razorpay";
 import { isRichEmpty, sanitizeRichText } from "@/lib/rich-text";
 import { siteUrl } from "@/lib/site-url";
 
@@ -311,8 +311,9 @@ async function dueFor(template, now, { checkPaid, courses }) {
 }
 
 async function paidAtRazorpay(order) {
-  if (!order.razorpayOrderId || !paymentsConfigured()) return false;
-  const payments = await fetchOrderPayments(order.razorpayOrderId);
+  const mode = orderMode(order);
+  if (!order.razorpayOrderId || !paymentsConfigured(mode)) return false;
+  const payments = await fetchOrderPayments(order.razorpayOrderId, mode);
   return payments.some((p) => p.status === "captured" || p.status === "authorized");
 }
 

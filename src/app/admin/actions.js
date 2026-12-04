@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin";
 import { refundOrder } from "@/lib/fulfil";
-import { refundRazorpayPayment } from "@/lib/razorpay";
+import { orderMode, refundRazorpayPayment } from "@/lib/razorpay";
 
 // Every action here starts with requireAdmin(): the page being hidden is not the protection, this
 // check on the server is.
@@ -92,7 +92,7 @@ export async function refundPaidOrder(orderId) {
   if (!order) return { error: "Order not found." };
   if (order.status !== "PAID" || order.amountInr <= 0 || !order.razorpayPaymentId) return { error: "Only a paid order can be refunded." };
   try {
-    await refundRazorpayPayment(order.razorpayPaymentId, { notes: { orderId: order.id, reason: "Refund by platform admin" } });
+    await refundRazorpayPayment(order.razorpayPaymentId, { notes: { orderId: order.id, reason: "Refund by platform admin" }, mode: orderMode(order) });
   } catch (e) {
     const code = e?.error?.description ?? e?.message ?? "";
     console.error("refund failed", code);

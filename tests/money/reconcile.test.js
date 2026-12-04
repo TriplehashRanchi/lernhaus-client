@@ -5,7 +5,7 @@ import { fetchOrderPayments } from "@/lib/razorpay";
 import { resetDb, makeCreator, makeOffer, makePendingOrder } from "../helpers/factory.js";
 
 // Razorpay is replaced: each test says which payments it "has" for an order.
-vi.mock("@/lib/razorpay", () => ({ paymentsConfigured: () => true, fetchOrderPayments: vi.fn() }));
+vi.mock("@/lib/razorpay", () => ({ paymentsConfigured: () => true, orderMode: (o) => (o.testMode ? "test" : "live"), fetchOrderPayments: vi.fn() }));
 vi.mock("@/lib/purchase-email", () => ({ sendAccessEmail: vi.fn(async () => {}) }));
 vi.mock("@/lib/supabase/admin", async () => (await import("../helpers/fake-supabase.js")).fakeSupabaseAdmin());
 
