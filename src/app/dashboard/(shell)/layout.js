@@ -6,7 +6,7 @@ import { DashboardNav } from "@/components/dashboard/nav";
 import { DashboardTopbar } from "@/components/dashboard/topbar";
 import { DemoTour } from "@/components/demo/tour";
 import { AuthProvider } from "@/components/auth-provider";
-import { FullPageSpinner } from "@/components/ui/spinner";
+import { DashboardFrameSkeleton } from "@/components/ui/page-skeletons";
 
 async function Shell({ children }) {
   // Session checks use the current time, so render at request time, never prerender.
@@ -54,7 +54,7 @@ async function Shell({ children }) {
 }
 
 function ShellFallback() {
-  return <FullPageSpinner />;
+  return <DashboardFrameSkeleton />;
 }
 
 export default function DashboardLayout({ children }) {

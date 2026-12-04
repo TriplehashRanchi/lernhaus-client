@@ -8,7 +8,7 @@ import { formatDate } from "@/lib/dates";
 import { CertificateView } from "@/components/certificates/certificate-view";
 import { CopyLinkButton } from "@/components/certificates/copy-link-button";
 import { EmptyState } from "@/components/empty-state";
-import { FullPageSpinner } from "@/components/ui/spinner";
+import { CourseGridSkeleton } from "@/components/ui/page-skeletons";
 
 export const metadata = { title: "My certificates" };
 
@@ -76,7 +76,7 @@ async function Certificates() {
 
 export default function CertificatesPage() {
   return (
-    <Suspense fallback={<FullPageSpinner />}>
+    <Suspense fallback={<CourseGridSkeleton />}>
       <Certificates />
     </Suspense>
   );

@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { verifyReceipt } from "@/lib/receipt";
 import { formatInr } from "@/lib/money";
 import { CopyButton } from "@/components/public/copy-button";
-import { FullPageSpinner } from "@/components/ui/spinner";
+import { CenteredCardSkeleton } from "@/components/ui/page-skeletons";
 
 export const metadata = { title: "Confirmation", robots: { index: false, follow: false } };
 
@@ -144,7 +144,7 @@ async function Receipt({ params, searchParams }) {
 
 export default function SuccessPage({ params, searchParams }) {
   return (
-    <Suspense fallback={<FullPageSpinner />}>
+    <Suspense fallback={<CenteredCardSkeleton />}>
       <Receipt params={params} searchParams={searchParams} />
     </Suspense>
   );

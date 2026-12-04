@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 import { listChannelChats, listInboxForStudent, loadMessages } from "@/lib/chat";
 import { ChatRoom } from "@/components/chat/chat-room";
 import { Inbox, PaneHeader } from "@/components/chat/inbox";
-import { FullPageSpinner } from "@/components/ui/spinner";
+import { FeedSkeleton } from "@/components/ui/page-skeletons";
 
 export const metadata = { title: "Messages", robots: { index: false } };
 
@@ -32,7 +32,7 @@ async function Conversation({ params }) {
 
 export default function ConversationPage({ params }) {
   return (
-    <Suspense fallback={<FullPageSpinner />}>
+    <Suspense fallback={<FeedSkeleton />}>
       <Conversation params={params} />
     </Suspense>
   );

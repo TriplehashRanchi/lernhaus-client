@@ -6,7 +6,7 @@ import { requireAdmin } from "@/lib/admin";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { AdminTopbar } from "@/components/admin/topbar";
 import { AuthProvider } from "@/components/auth-provider";
-import { FullPageSpinner } from "@/components/ui/spinner";
+import { DashboardFrameSkeleton } from "@/components/ui/page-skeletons";
 
 export const metadata = { title: "Admin", robots: { index: false } };
 
@@ -49,7 +49,7 @@ async function Frame({ children }) {
 
 export default function AdminLayout({ children }) {
   return (
-    <Suspense fallback={<FullPageSpinner />}>
+    <Suspense fallback={<DashboardFrameSkeleton />}>
       <Frame>{children}</Frame>
     </Suspense>
   );

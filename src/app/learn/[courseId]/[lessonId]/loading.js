@@ -1,4 +1,3 @@
-import { Spinner } from "@/components/ui/spinner";
 import { Skeleton } from "@/components/ui/skeleton";
 
 // Shown while the next lesson loads. It has the same shape as the lesson page (video area, title
@@ -8,8 +7,8 @@ export default function Loading() {
   return (
     <div className="flex flex-1 flex-col bg-surface lg:fixed lg:inset-x-0 lg:bottom-0 lg:top-[73px] lg:flex-none lg:flex-row lg:overflow-hidden">
       <main className="flex min-w-0 flex-1 flex-col lg:min-h-0">
-        <div className="flex aspect-video w-full items-center justify-center bg-slate-950 lg:aspect-auto lg:min-h-0 lg:flex-1">
-          <Spinner size={28} label="Loading the lesson" className="text-white/70" />
+        <div role="status" aria-busy="true" className="aspect-video w-full animate-pulse bg-slate-800 lg:aspect-auto lg:min-h-0 lg:flex-1">
+          <span className="sr-only">Loading the lesson</span>
         </div>
         <div className="flex shrink-0 items-center justify-between gap-3 border-t border-slate-200 bg-background px-4 py-3">
           <Skeleton className="h-7 w-2/3 max-w-md" />

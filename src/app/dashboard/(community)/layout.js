@@ -8,7 +8,7 @@ import { AuthProvider } from "@/components/auth-provider";
 import { ChannelMenu } from "@/components/community/channel-menu";
 import { CommunityProvider } from "@/components/community/community-data";
 import { DashboardTopbar } from "@/components/dashboard/topbar";
-import { FullPageSpinner } from "@/components/ui/spinner";
+import { CommunityFrameSkeleton } from "@/components/ui/page-skeletons";
 
 // The community has its own frame: the usual top bar, with the community menu (feed, channel groups, channels) as
 // the sidebar instead of the dashboard menu.
@@ -64,7 +64,7 @@ async function Shell({ children }) {
 
 export default function CommunityLayout({ children }) {
   return (
-    <Suspense fallback={<FullPageSpinner />}>
+    <Suspense fallback={<CommunityFrameSkeleton topbar />}>
       <Shell>{children}</Shell>
     </Suspense>
   );

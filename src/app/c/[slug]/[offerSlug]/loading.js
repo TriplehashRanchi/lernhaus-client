@@ -1,5 +1,5 @@
-import { FullPageSpinner } from "@/components/ui/spinner";
+import { OfferPageSkeleton } from "@/components/ui/page-skeletons";
 
 export default function Loading() {
-  return <FullPageSpinner />;
+  return <OfferPageSkeleton />;
 }

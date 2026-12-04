@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { requireLearner } from "@/lib/auth";
 import { loadLearning } from "@/lib/learn";
 import { LessonPlayer } from "@/components/learn/lesson-player";
-import { FullPageSpinner } from "@/components/ui/spinner";
+import LessonLoading from "./loading";
 
 // The title and the page both need this; cache() makes them share one load per request.
 const load = cache(async (courseId, lessonId) => {
@@ -32,7 +32,7 @@ async function Player({ params }) {
 
 export default function LessonPage({ params }) {
   return (
-    <Suspense fallback={<FullPageSpinner />}>
+    <Suspense fallback={<LessonLoading />}>
       <Player params={params} />
     </Suspense>
   );

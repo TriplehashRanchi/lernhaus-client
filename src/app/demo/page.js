@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { demoCreator } from "@/lib/demo/accounts";
 import { site } from "@/lib/site";
 import { Logo } from "@/components/logo";
-import { FullPageSpinner } from "@/components/ui/spinner";
+import { CenteredCardSkeleton } from "@/components/ui/page-skeletons";
 import { DemoButtons } from "./demo-buttons";
 
 export const metadata = { title: { absolute: "AcademyPilot demo" }, robots: { index: false } };
@@ -45,7 +45,7 @@ async function DemoContent() {
 
 export default function DemoPage() {
   return (
-    <Suspense fallback={<FullPageSpinner />}>
+    <Suspense fallback={<CenteredCardSkeleton />}>
       <DemoContent />
     </Suspense>
   );

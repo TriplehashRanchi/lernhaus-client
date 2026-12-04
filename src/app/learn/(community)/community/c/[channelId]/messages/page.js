@@ -6,7 +6,7 @@ import { loadChannel } from "@/lib/channels";
 import { loadMessages } from "@/lib/chat";
 import { ChannelHeader } from "@/components/community/channel-header";
 import { ChatRoom } from "@/components/chat/chat-room";
-import { FullPageSpinner } from "@/components/ui/spinner";
+import { FeedSkeleton } from "@/components/ui/page-skeletons";
 
 export const metadata = { title: "Channel chat", robots: { index: false } };
 
@@ -29,7 +29,7 @@ async function Chat({ params }) {
 
 export default function ChannelChatPage({ params }) {
   return (
-    <Suspense fallback={<FullPageSpinner />}>
+    <Suspense fallback={<FeedSkeleton />}>
       <Chat params={params} />
     </Suspense>
   );
