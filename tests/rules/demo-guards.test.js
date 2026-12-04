@@ -56,6 +56,7 @@ describe("demo addresses", () => {
 
   it("keeps the word demo for the demo school", () => {
     expect(RESERVED_SLUGS.has("demo")).toBe(true);
+    expect(RESERVED_SLUGS.has("academy-demo")).toBe(true);
   });
 
   it("cannot be used to buy", async () => {

@@ -2,6 +2,7 @@ import {
   DeleteObjectsCommand,
   GetObjectCommand,
   HeadObjectCommand,
+  ListObjectsV2Command,
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
@@ -86,9 +87,8 @@ export async function putPrivate(key, body, contentType) {
 // school's shared sample files are never deleted.
 export async function deletePrivate(keys) {
   const list = withoutProtectedKeys(keys);
-  if (!list.length) return;
   try {
-    await s3().send(new DeleteObjectsCommand({ Bucket: privateBucket(), Delete: { Objects: list.map((Key) => ({ Key })) } }));
+    await deleteInChunks(privateBucket(), list);
   } catch (error) {
     console.error("Could not delete files on R2", error.message);
   }
@@ -99,10 +99,31 @@ export async function deletePrivate(keys) {
 export async function deletePublicUrls(urls) {
   const base = `${publicBase()}/`;
   const keys = withoutProtectedKeys(urls.filter((u) => typeof u === "string" && u.startsWith(base)).map((u) => u.slice(base.length)));
-  if (!keys.length) return;
   try {
-    await s3().send(new DeleteObjectsCommand({ Bucket: publicBucket(), Delete: { Objects: keys.map((Key) => ({ Key })) } }));
+    await deleteInChunks(publicBucket(), keys);
   } catch (error) {
     console.error("Could not delete public files on R2", error.message);
   }
+}
+
+// One DeleteObjects request removes at most 1000 objects.
+async function deleteInChunks(bucket, keys) {
+  for (let i = 0; i < keys.length; i += 1000) {
+    const chunk = keys.slice(i, i + 1000);
+    await s3().send(new DeleteObjectsCommand({ Bucket: bucket, Delete: { Objects: chunk.map((Key) => ({ Key })) } }));
+  }
+}
+
+// Every object under `prefix` in the "private" or "public" bucket: [{ key, modified }]. Throws if R2 cannot be reached.
+export async function listObjects(bucket, prefix) {
+  if (typeof prefix !== "string" || !prefix.endsWith("/") || prefix === "/") throw new Error("listObjects needs a folder, such as \"<id>/\"");
+  const Bucket = bucket === "public" ? publicBucket() : privateBucket();
+  const found = [];
+  let ContinuationToken;
+  do {
+    const page = await s3().send(new ListObjectsV2Command({ Bucket, Prefix: prefix, ContinuationToken }));
+    for (const o of page.Contents ?? []) found.push({ key: o.Key, modified: o.LastModified ? new Date(o.LastModified) : null });
+    ContinuationToken = page.IsTruncated ? page.NextContinuationToken : undefined;
+  } while (ContinuationToken);
+  return found;
 }

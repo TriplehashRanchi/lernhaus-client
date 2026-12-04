@@ -7,18 +7,51 @@ const PROTECTED_VIDEO = "sample-video-id";
 vi.mock("@/lib/demo/sample-media.json", () => ({ default: { videos: { "unused-sample": { id: "sample-video-id", durationSec: 60 } }, files: {} } }));
 vi.mock("@/lib/supabase/admin", async () => (await import("../helpers/fake-supabase.js")).fakeSupabaseAdmin());
 
+// R2 in memory: bucket name -> Map(key -> last modified). Lists come back two keys a page, so paging is exercised.
+const r2 = vi.hoisted(() => ({ buckets: { "private-bucket": new Map(), "public-bucket": new Map() }, deleteSizes: [] }));
+vi.mock("@aws-sdk/client-s3", async (importOriginal) => {
+  const real = await importOriginal();
+  class S3Client {
+    async send(command) {
+      const bucket = r2.buckets[command.input.Bucket];
+      if (command instanceof real.ListObjectsV2Command) {
+        const keys = [...bucket.keys()].filter((k) => k.startsWith(command.input.Prefix)).sort();
+        const start = Number(command.input.ContinuationToken ?? 0);
+        const more = start + 2 < keys.length;
+        return { Contents: keys.slice(start, start + 2).map((Key) => ({ Key, LastModified: bucket.get(Key) })), IsTruncated: more, NextContinuationToken: more ? String(start + 2) : undefined };
+      }
+      if (command instanceof real.DeleteObjectsCommand) {
+        const objects = command.input.Delete.Objects;
+        r2.deleteSizes.push(objects.length);
+        if (objects.length > 1000) throw new Error("MalformedXML: more than 1000 objects");
+        for (const o of objects) bucket.delete(o.Key);
+        return {};
+      }
+      throw new Error(`unexpected ${command.constructor.name}`);
+    }
+  }
+  return { ...real, S3Client };
+});
+process.env.R2_PRIVATE_BUCKET = "private-bucket";
+process.env.R2_PUBLIC_BUCKET = "public-bucket";
+
 import { db } from "@/lib/db";
 import { demoContent } from "@/lib/demo/content";
 import { demoCreator } from "@/lib/demo/accounts";
 import { resetDemo } from "@/lib/demo/reset";
 import { seedDemoSchool } from "@/lib/demo/seed";
+import { deletePrivate, publicUrl } from "@/lib/r2";
 import { DEMO_CREATOR_EMAIL, DEMO_EMAIL_DOMAIN, DEMO_STUDENT_EMAIL } from "@/lib/demo/constants";
 import { makeCreator, makeOffer, makeUser, resetDb } from "../helpers/factory.js";
 
 const NOW = new Date("2026-12-04T06:30:00Z");
 const SLOW = 90_000;
 
-beforeEach(resetDb);
+beforeEach(async () => {
+  await resetDb();
+  for (const bucket of Object.values(r2.buckets)) bucket.clear();
+  r2.deleteSizes.length = 0;
+});
 afterAll(() => db.$disconnect());
 
 const reset = (deleteMedia = vi.fn()) => resetDemo({ now: NOW, deleteMedia });
@@ -74,8 +107,9 @@ describe("resetDemo", () => {
     "can run again: same counts, a new creator, nothing doubled, the two accounts kept",
     async () => {
       const first = await reset();
-      // Someone left on the demo domain with no tie to a real school (a half-made sample student, say) goes.
-      const stray = await makeUser(`Stray@DEMO.invalid`);
+      // A sample student left over from an older seed goes; another demo-domain address is not the seed's and stays.
+      const stray = await makeUser(`Student-999@DEMO.invalid`);
+      const visitor = await makeUser(`visitor@${DEMO_EMAIL_DOMAIN}`);
       const accounts = await db.user.findMany({ where: { email: { in: [DEMO_CREATOR_EMAIL, DEMO_STUDENT_EMAIL] } }, orderBy: { email: "asc" } });
       const rowsBefore = await demoStudentRows();
       const totals = async () => ({ orders: await db.order.count(), ledger: await db.ledgerEntry.count(), courses: await db.course.count(), posts: await db.post.count() });
@@ -86,7 +120,8 @@ describe("resetDemo", () => {
       expect({ ...second, creatorId: null }).toEqual({ ...first, creatorId: null });
       expect(await db.creator.count({ where: { isDemo: true } })).toBe(1);
       expect(await db.user.findUnique({ where: { id: stray.id } })).toBeNull();
-      expect(await demoUsers()).toBe(40 + 2);
+      expect(await db.user.findUnique({ where: { id: visitor.id } })).not.toBeNull();
+      expect(await demoUsers()).toBe(40 + 2 + 1);
       expect(await db.user.findMany({ where: { email: { in: [DEMO_CREATOR_EMAIL, DEMO_STUDENT_EMAIL] } }, orderBy: { email: "asc" } })).toEqual(
         accounts.map((a) => expect.objectContaining({ id: a.id, email: a.email }))
       );
@@ -108,14 +143,19 @@ describe("resetDemo", () => {
       });
       await db.enrollment.create({ data: { userId: buyer.id, courseId: courses[0].id, orderId: order.id } });
       await db.ledgerEntry.create({ data: { creatorId: creator.id, type: "SALE", amountInr: 142_405, orderId: order.id, availableAt: NOW } });
-      // A real creator can invite any address as an affiliate, a demo one included.
-      const invited = await makeUser(`someone@${DEMO_EMAIL_DOMAIN}`);
+      // A real creator can invite any address as an affiliate, even one shaped like a sample student's.
+      const invited = await makeUser(`student-77@${DEMO_EMAIL_DOMAIN}`);
       const affiliate = await db.affiliate.create({ data: { creatorId: creator.id, userId: invited.id, code: "REALAFF" } });
+      // Someone else on the demo domain with points in the real school.
+      const fan = await makeUser(`someone@${DEMO_EMAIL_DOMAIN}`);
+      const points = await db.pointEvent.create({ data: { creatorId: creator.id, userId: fan.id, action: "MANUAL", dedupeKey: "real", points: 10 } });
 
       await reset();
       await reset();
       expect(await db.affiliate.findUnique({ where: { id: affiliate.id } })).not.toBeNull();
       expect(await db.user.findUnique({ where: { id: invited.id } })).not.toBeNull();
+      expect(await db.user.findUnique({ where: { id: fan.id } })).not.toBeNull();
+      expect(await db.pointEvent.findUnique({ where: { id: points.id } })).not.toBeNull();
 
       expect(await db.creator.findUnique({ where: { id: creator.id } })).not.toBeNull();
       expect(await db.course.count({ where: { creatorId: creator.id } })).toBe(1);
@@ -238,5 +278,86 @@ describe("resetDemo", () => {
     const creator = await db.creator.create({ data: { userId: user.id, slug: "someone", displayName: "Someone" } });
     await expect(reset()).rejects.toThrow(/demo/i);
     expect(await db.creator.findUnique({ where: { id: creator.id } })).not.toBeNull();
+  });
+
+  it(
+    "deletes nothing when a real creator holds the demo slug, and runs again once it is free",
+    async () => {
+      await reset();
+      // The demo school is still on an older slug when content.js moves to one a real creator already has.
+      const demo = await demoCreator();
+      await db.creator.update({ where: { id: demo.id }, data: { slug: "old-demo-slug" } });
+      const { creator: real } = await makeCreator();
+      await db.creator.update({ where: { id: real.id }, data: { slug: demoContent.school.slug } });
+      const before = { courses: await db.course.count({ where: { creatorId: demo.id } }), orders: await db.order.count({ where: { offer: { creatorId: demo.id } } }), users: await demoUsers() };
+
+      await expect(reset()).rejects.toThrow(`The demo slug ${demoContent.school.slug} belongs to another creator`);
+      expect(await demoCreator()).toMatchObject({ id: demo.id, isDemo: true });
+      expect({ courses: await db.course.count({ where: { creatorId: demo.id } }), orders: await db.order.count({ where: { offer: { creatorId: demo.id } } }), users: await demoUsers() }).toEqual(before);
+      expect(await db.creator.findUnique({ where: { id: real.id } })).toMatchObject({ slug: demoContent.school.slug });
+
+      // The failed run let go of its lease.
+      await db.creator.update({ where: { id: real.id }, data: { slug: "real-school" } });
+      expect((await reset()).courses).toBe(demoContent.courses.length);
+    },
+    SLOW
+  );
+
+  it(
+    "runs one reset at a time",
+    async () => {
+      await reset();
+      const results = await Promise.allSettled([reset(), reset()]);
+      expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+      const rejected = results.filter((r) => r.status === "rejected");
+      expect(rejected).toHaveLength(1);
+      expect(rejected[0].reason.message).toBe("A demo reset is already running");
+
+      expect(await db.creator.count({ where: { isDemo: true } })).toBe(1);
+      expect(await demoUsers()).toBe(40 + 2);
+      const demo = await demoCreator();
+      expect(await db.course.count({ where: { creatorId: demo.id } })).toBe(demoContent.courses.length);
+      // Released at the end, so the next one runs.
+      await reset();
+    },
+    SLOW
+  );
+
+  it(
+    "sweeps the demo accounts' upload folders, keeping the samples, new files and everyone else's",
+    async () => {
+      await reset();
+      const demo = await demoCreator();
+      const student = await db.user.findUnique({ where: { email: DEMO_STUDENT_EMAIL } });
+      const { user: realUser } = await makeCreator();
+      const channel = await db.channel.findFirst({ where: { creatorId: demo.id } });
+      const old = new Date(Date.now() - 60 * 60 * 1000);
+      const priv = r2.buckets["private-bucket"];
+      const pub = r2.buckets["public-bucket"];
+      for (const key of [`${demo.userId}/course/lesson/a.pdf`, `${demo.userId}/course/lesson/b.pdf`, `${demo.userId}/course/lesson/att-c.pdf`, `chat/channel/${channel.id}/x.png`]) priv.set(key, old);
+      for (const key of [`${demo.userId}/badge-1.png`, `${demo.userId}/lesson-image-2.png`, `${student.id}/question-3.png`]) pub.set(key, old);
+      // Kept: the shared samples, a real creator's files, a file uploaded while the reset runs, the student's own avatar.
+      priv.set("demo-samples/guide.pdf", old);
+      priv.set(`${realUser.id}/course/lesson/real.pdf`, old);
+      priv.set(`${demo.userId}/course/lesson/just-uploaded.pdf`, new Date(Date.now() + 60 * 60 * 1000));
+      pub.set("demo-samples/cover.png", old);
+      pub.set(`${realUser.id}/avatar-1.png`, old);
+      pub.set(`${student.id}/avatar-4.png`, old);
+      await db.user.update({ where: { id: student.id }, data: { avatarUrl: publicUrl(`${student.id}/avatar-4.png`) } });
+
+      await resetDemo({ now: NOW });
+
+      expect([...priv.keys()].sort()).toEqual([`${demo.userId}/course/lesson/just-uploaded.pdf`, `${realUser.id}/course/lesson/real.pdf`, "demo-samples/guide.pdf"].sort());
+      expect([...pub.keys()].sort()).toEqual([`${realUser.id}/avatar-1.png`, `${student.id}/avatar-4.png`, "demo-samples/cover.png"].sort());
+    },
+    SLOW
+  );
+
+  it("deletes more than 1000 files in batches R2 accepts", async () => {
+    const keys = Array.from({ length: 2500 }, (_, i) => `someone/file-${i}`);
+    for (const key of keys) r2.buckets["private-bucket"].set(key, new Date());
+    await deletePrivate(keys);
+    expect(r2.deleteSizes).toEqual([1000, 1000, 500]);
+    expect(r2.buckets["private-bucket"].size).toBe(0);
   });
 });

@@ -16,3 +16,9 @@ export function isDemoEmail(email) {
 export function sampleStudentEmail(n) {
   return `student-${n}@${DEMO_EMAIL_DOMAIN}`;
 }
+
+// True for an address sampleStudentEmail makes, whatever its case.
+const SAMPLE_STUDENT = new RegExp(`^student-\\d+@${DEMO_EMAIL_DOMAIN.replaceAll(".", "\\.")}$`, "i");
+export function isSampleStudentEmail(email) {
+  return typeof email === "string" && SAMPLE_STUDENT.test(email.trim());
+}

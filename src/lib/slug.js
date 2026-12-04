@@ -6,6 +6,7 @@ export const RESERVED_SLUGS = new Set([
   "onboarding", "settings", "c", "course", "courses", "terms", "privacy",
   "refund", "about", "help", "support", "contact", "pricing", "blog", "static",
   "assets", "public", "www", "app", "root", "null", "undefined", "new", "demo",
+  "academy-demo", // the shared demo school (src/lib/demo/content.js)
 ]);
 
 export function slugify(text) {
