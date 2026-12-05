@@ -1,7 +1,7 @@
 import { Suspense, cache } from "react";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { requireCreator } from "@/lib/auth";
+import { requireModule } from "@/lib/auth";
 import { loadPreview } from "@/lib/learn";
 import { LessonPlayer } from "@/components/learn/lesson-player";
 import Loading from "./loading";
@@ -9,7 +9,7 @@ import Loading from "./loading";
 // The title and the page both need this; cache() makes them share one load per request.
 const load = cache(async (id, lessonId) => {
   await connection();
-  const { creator } = await requireCreator(`/dashboard/courses/${id}/preview/${lessonId}`);
+  const { creator } = await requireModule("courses", `/dashboard/courses/${id}/preview/${lessonId}`);
   const data = await loadPreview(creator.id, id);
   const entry = data?.flat.find((l) => l.id === lessonId);
   if (!data || !entry) return null;

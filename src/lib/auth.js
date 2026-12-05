@@ -80,24 +80,6 @@ export async function requireOwner(path) {
   return who;
 }
 
-export const NO_ACCESS = "You don't have access to this.";
-
-// For server actions: the same checks, answering { error } instead of redirecting.
-export async function creatorForAction(key) {
-  const user = await sessionUser();
-  if (!user || isAdminEmail(user.email)) return { error: "Please sign in again." };
-  const school = await mySchool(user.id, user.email);
-  if (!school) return { error: "Please sign in again." };
-  if (key && !hasModule(school.member, key)) return { error: NO_ACCESS };
-  return { user, creator: school.creator, member: school.member };
-}
-
-export async function ownerForAction() {
-  const who = await creatorForAction();
-  if (who.error) return who;
-  return who.member ? { error: "Only the school's owner can do this." } : who;
-}
-
 // One lookup per request for "which school does this person run".
 export const mySchool = cache((userId, email) => schoolFor(userId, email));
 

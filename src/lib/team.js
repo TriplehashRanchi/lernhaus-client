@@ -32,6 +32,21 @@ export function hasModule(member, key) {
 
 export const isAdminMember = (member) => Boolean(member?.modules.includes(ALL));
 
+// What the dashboard's top bar knows about who is signed in. The owner shows as the school; a team member shows
+// as themselves, with the modules they may use (null = all of them).
+export function dashboardUser({ user, creator, member }) {
+  return {
+    id: user.id,
+    email: user.email,
+    name: member ? user.name || user.email : creator.displayName || user.name || user.email,
+    avatarUrl: member ? user.avatarUrl : creator.avatarUrl,
+    slug: creator.slug,
+    role: user.role,
+    allowed: member && !isAdminMember(member) ? member.modules : null,
+    isOwner: !member,
+  };
+}
+
 export function normalEmail(email) {
   return String(email ?? "").trim().toLowerCase();
 }

@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireCreator } from "@/lib/auth";
+import { requireModule } from "@/lib/auth";
 import { db } from "@/lib/db";
 import {
   cleanChannelFields,
@@ -33,21 +33,21 @@ const done = (res) => {
 // rules in lib/channels.js check that everything it touches is theirs.
 
 export async function addGroup(name) {
-  const { creator } = await requireCreator(PATH);
+  const { creator } = await requireModule("community", PATH);
   const clean = cleanName(name, "name");
   if (clean.error) return { error: clean.error, fieldErrors: { name: clean.error } };
   return done(await createGroup({ creatorId: creator.id, name: clean.value }));
 }
 
 export async function editGroup(groupId, name) {
-  const { creator } = await requireCreator(PATH);
+  const { creator } = await requireModule("community", PATH);
   const clean = cleanName(name, "name");
   if (clean.error) return { error: clean.error, fieldErrors: { name: clean.error } };
   return done(await renameGroup({ creatorId: creator.id, groupId: String(groupId ?? ""), name: clean.value }));
 }
 
 export async function removeGroup(groupId) {
-  const { creator } = await requireCreator(PATH);
+  const { creator } = await requireModule("community", PATH);
   return done(await deleteGroup({ creatorId: creator.id, groupId: String(groupId ?? "") }));
 }
 
@@ -55,7 +55,7 @@ export async function removeGroup(groupId) {
 //   formData: id, name, emoji, groupId, visibility, audience ("all" or "courses") with courseIds (JSON array) when it is
 //   "courses", image (a new picture), removeImage ("1" to take the picture away)
 export async function saveChannel(formData) {
-  const { user, creator } = await requireCreator(PATH);
+  const { user, creator } = await requireModule("community", PATH);
   const text = (key) => String(formData.get(key) ?? "");
 
   const fields = cleanChannelFields({ name: text("name"), emoji: text("emoji"), visibility: text("visibility"), feedOn: text("feedOn") !== "0", messagesOn: text("messagesOn") === "1", studentsCanWrite: text("studentsCanWrite") !== "0" });
@@ -104,12 +104,12 @@ export async function saveChannel(formData) {
 }
 
 export async function changeChannelVisibility(channelId, visibility) {
-  const { creator } = await requireCreator(PATH);
+  const { creator } = await requireModule("community", PATH);
   return done(await setChannelVisibility({ creatorId: creator.id, channelId: String(channelId ?? ""), visibility }));
 }
 
 export async function removeChannel(channelId) {
-  const { creator } = await requireCreator(PATH);
+  const { creator } = await requireModule("community", PATH);
   const res = await deleteChannel({ creatorId: creator.id, channelId: String(channelId ?? "") });
   if (res.ok) {
     await deletePublicUrls(res.removedUrls);
@@ -119,23 +119,23 @@ export async function removeChannel(channelId) {
 }
 
 export async function addLink({ title, url } = {}) {
-  const { creator } = await requireCreator(PATH);
+  const { creator } = await requireModule("community", PATH);
   const clean = cleanLink({ title, url });
   if (clean.error) return { error: clean.error, fieldErrors: { link: clean.error } };
   return done(await createLink({ creatorId: creator.id, ...clean.value }));
 }
 
 export async function removeLink(linkId) {
-  const { creator } = await requireCreator(PATH);
+  const { creator } = await requireModule("community", PATH);
   return done(await deleteLink({ creatorId: creator.id, linkId: String(linkId ?? "") }));
 }
 
 export async function saveGroupOrder(ids) {
-  const { creator } = await requireCreator(PATH);
+  const { creator } = await requireModule("community", PATH);
   return done(await reorderGroups({ creatorId: creator.id, ids: Array.isArray(ids) ? ids.map(String) : null }));
 }
 
 export async function saveChannelOrder(groupId, ids) {
-  const { creator } = await requireCreator(PATH);
+  const { creator } = await requireModule("community", PATH);
   return done(await reorderChannels({ creatorId: creator.id, groupId: String(groupId ?? ""), ids: Array.isArray(ids) ? ids.map(String) : null }));
 }

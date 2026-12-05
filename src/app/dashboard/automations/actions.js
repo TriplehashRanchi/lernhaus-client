@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireCreator } from "@/lib/auth";
+import { requireModule } from "@/lib/auth";
 import { AUTOMATIONS } from "@/lib/automation-meta";
 import { saveSettings, saveTemplate, sendTestEmail, setEnabled } from "@/lib/automations";
 import { rateLimit, waitText } from "@/lib/rate-limit";
@@ -10,21 +10,21 @@ import { readImage, uploadPublicImage } from "@/lib/storage";
 const PATH = "/dashboard/automations";
 
 export async function saveEmailSettings(input) {
-  const { creator } = await requireCreator(PATH);
+  const { creator } = await requireModule("automations", PATH);
   const res = await saveSettings(creator.id, input);
   if (res.ok) revalidatePath(PATH);
   return res;
 }
 
 export async function toggleAutomation(kind, enabled) {
-  const { creator } = await requireCreator(PATH);
+  const { creator } = await requireModule("automations", PATH);
   const res = await setEnabled(creator.id, String(kind ?? ""), Boolean(enabled));
   if (res.ok) revalidatePath(PATH);
   return res;
 }
 
 export async function saveAutomation(kind, input) {
-  const { creator } = await requireCreator(PATH);
+  const { creator } = await requireModule("automations", PATH);
   const key = String(kind ?? "");
   if (!Object.hasOwn(AUTOMATIONS, key)) return { error: "Unknown email." };
   const res = await saveTemplate(creator.id, key, input);
@@ -33,7 +33,7 @@ export async function saveAutomation(kind, input) {
 }
 
 export async function testAutomation(kind, input, to) {
-  const { creator } = await requireCreator(PATH);
+  const { creator } = await requireModule("automations", PATH);
   const key = String(kind ?? "");
   if (!Object.hasOwn(AUTOMATIONS, key)) return { error: "Unknown email." };
   // Test emails go to any address, so only a few are allowed.
@@ -44,7 +44,7 @@ export async function testAutomation(kind, input, to) {
 
 // A picture inside an email, stored in the public image bucket.
 export async function uploadEmailImage(formData) {
-  const { user, creator } = await requireCreator(PATH);
+  const { user, creator } = await requireModule("automations", PATH);
   const image = await readImage(formData.get("image"));
   if (image.error) return { error: image.error };
   if (image.empty) return { error: "Choose an image." };

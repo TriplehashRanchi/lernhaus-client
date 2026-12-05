@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Archive, ChevronsUpDown, Filter, Plus, Search } from "lucide-react";
 import { db } from "@/lib/db";
-import { requireCreator } from "@/lib/auth";
+import { requireModule } from "@/lib/auth";
 import { formatInr } from "@/lib/money";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/empty-state";
@@ -32,7 +32,7 @@ const one = (v) => (typeof v === "string" ? v : "");
 const rupees = (v) => (/^\d{1,7}$/.test(one(v)) ? parseInt(v, 10) : null);
 
 export default async function OffersPage({ searchParams }) {
-  const { creator } = await requireCreator("/dashboard/offers");
+  const { creator } = await requireModule("offers", "/dashboard/offers");
   const sp = await searchParams;
 
   const q = one(sp.q).trim().slice(0, 100);

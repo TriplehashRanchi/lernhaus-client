@@ -1,11 +1,11 @@
-import { requireCreator } from "@/lib/auth";
+import { requireModule } from "@/lib/auth";
 import { getSettings, listCourses } from "@/lib/gamification";
 import { GamificationSettings } from "@/components/gamification/settings";
 
 export const metadata = { title: "Gamification settings" };
 
 export default async function GamificationSettingsPage() {
-  const { creator } = await requireCreator("/dashboard/gamification/settings");
+  const { creator } = await requireModule("gamification", "/dashboard/gamification/settings");
   const [courses, settings] = await Promise.all([listCourses(creator.id), getSettings(creator.id)]);
   return (
     <div className="mx-auto max-w-7xl space-y-5">

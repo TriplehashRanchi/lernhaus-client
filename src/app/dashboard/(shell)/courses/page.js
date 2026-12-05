@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Archive, BookOpen, ImageIcon, Plus, Search } from "lucide-react";
 import { db } from "@/lib/db";
-import { requireCreator } from "@/lib/auth";
+import { requireModule } from "@/lib/auth";
 import { formatDuration } from "@/lib/courses";
 import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -15,7 +15,7 @@ export const metadata = { title: "Courses" };
 const statusLabel = { DRAFT: "Draft", PUBLISHED: "Published", ARCHIVED: "Archived" };
 const statusVariant = { DRAFT: "secondary", PUBLISHED: "default", ARCHIVED: "outline" };
 export default async function CoursesPage({ searchParams }) {
-  const { creator } = await requireCreator("/dashboard/courses");
+  const { creator } = await requireModule("courses", "/dashboard/courses");
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 100) : "";
   const openDialog = sp.new === "1";

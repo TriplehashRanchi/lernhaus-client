@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { requireCreator } from "@/lib/auth";
+import { requireOwner } from "@/lib/auth";
 import { creatorBalance, minPayoutPaise } from "@/lib/payments";
 import { destinationLabel } from "@/lib/payout-details";
 import { formatInr } from "@/lib/money";
@@ -14,7 +14,8 @@ const PATH = "/dashboard/earnings";
 // PAYOUT row in the ledger), so it cannot be requested twice. An admin sends the money and marks
 // the payout paid, or rejects it, which returns the amount.
 export async function requestPayout() {
-  const { creator } = await requireCreator(PATH);
+  // Only the owner withdraws; a team member can see Earnings but not take money out.
+  const { creator } = await requireOwner(PATH);
   const gate = await rateLimit({ key: `payout:${creator.id}`, max: 10, windowSeconds: 60 * 60 });
   if (!gate.ok) return { error: `Too many requests. Please try again in ${waitText(gate.retryAfter)}.` };
 

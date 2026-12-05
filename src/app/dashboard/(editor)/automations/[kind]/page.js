@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { requireCreator } from "@/lib/auth";
+import { requireModule } from "@/lib/auth";
 import { kindFromSlug } from "@/lib/automation-meta";
 import { getTemplate } from "@/lib/automations";
 import { TemplateEditor } from "@/components/automations/template-editor";
@@ -9,7 +9,7 @@ export const metadata = { title: "Edit email" };
 
 export default async function EditEmailPage({ params }) {
   const { kind: slug } = await params;
-  const { user, creator } = await requireCreator(`/dashboard/automations/${slug}`);
+  const { user, creator } = await requireModule("automations", `/dashboard/automations/${slug}`);
   const kind = kindFromSlug(slug);
   if (!kind) notFound();
 

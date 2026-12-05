@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { requireCreator } from "@/lib/auth";
+import { requireModule } from "@/lib/auth";
+import { dashboardUser } from "@/lib/team";
 import { db } from "@/lib/db";
 import { loadMenuForCreator } from "@/lib/channels";
 import { loadChatSummary } from "@/lib/chat";
@@ -15,15 +16,8 @@ import { CommunityRouteSkeleton } from "@/components/skeletons/route/community-r
 // the sidebar instead of the dashboard menu.
 async function Shell({ children }) {
   await connection(); // the session is per request
-  const { user, creator } = await requireCreator("/dashboard/community");
-  const authUser = {
-    id: user.id,
-    email: user.email,
-    name: creator.displayName || user.name || user.email,
-    avatarUrl: creator.avatarUrl,
-    slug: creator.slug,
-    role: user.role,
-  };
+  const { user, creator, member } = await requireModule("community", "/dashboard/community");
+  const authUser = dashboardUser({ user, creator, member });
   const [menu, courses] = await Promise.all([
     loadMenuForCreator(creator.id),
     // The courses a post or a channel can be limited to (archived ones are left out).

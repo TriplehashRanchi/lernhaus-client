@@ -1,13 +1,13 @@
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { requireCreator } from "@/lib/auth";
+import { requireModule } from "@/lib/auth";
 import { CertificateEditor } from "@/components/certificates/certificate-editor";
 
 export const metadata = { title: "Edit certificate" };
 
 export default async function EditCertificatePage({ params }) {
   const { courseId } = await params;
-  const { creator } = await requireCreator(`/dashboard/certificates/${courseId}`);
+  const { creator } = await requireModule("certificates", `/dashboard/certificates/${courseId}`);
   const course = await db.course.findFirst({
     where: { id: courseId, creatorId: creator.id },
     select: { id: true, title: true, certificateTemplate: true },

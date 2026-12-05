@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { requireCreator } from "@/lib/auth";
+import { requireModule } from "@/lib/auth";
 import { syncVideoStatus } from "@/lib/bunny";
 import { countUnanswered } from "@/lib/qna";
 import { CourseEditor } from "@/components/courses/course-editor";
@@ -9,7 +9,7 @@ export const metadata = { title: "Edit course" };
 
 export default async function EditCoursePage({ params }) {
   const { id } = await params;
-  const { creator } = await requireCreator(`/dashboard/courses/${id}`);
+  const { creator } = await requireModule("courses", `/dashboard/courses/${id}`);
 
   const [course, offers] = await Promise.all([
     db.course.findFirst({

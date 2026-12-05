@@ -39,10 +39,10 @@ const tabs = [
       !p.startsWith("/dashboard/community") &&
       !p.startsWith("/dashboard/storefront"),
   },
-  { href: "/dashboard/community", label: "Community", icon: Users, match: (p) => p.startsWith("/dashboard/community") },
-  { href: "/dashboard/offers", label: "Offers", icon: Tag, match: (p) => p.startsWith("/dashboard/offers") },
-  { href: "/dashboard/courses", label: "Courses", icon: BookOpenFilled, match: (p) => p.startsWith("/dashboard/courses") },
-  { href: "/dashboard/storefront", label: "Storefront", icon: StoreIcon, match: (p) => p.startsWith("/dashboard/storefront") },
+  { href: "/dashboard/community", label: "Community", icon: Users, module: "community", match: (p) => p.startsWith("/dashboard/community") },
+  { href: "/dashboard/offers", label: "Offers", icon: Tag, module: "offers", match: (p) => p.startsWith("/dashboard/offers") },
+  { href: "/dashboard/courses", label: "Courses", icon: BookOpenFilled, module: "courses", match: (p) => p.startsWith("/dashboard/courses") },
+  { href: "/dashboard/storefront", label: "Storefront", icon: StoreIcon, module: "storefront", match: (p) => p.startsWith("/dashboard/storefront") },
 ];
 
 function initials(name) {
@@ -76,7 +76,9 @@ function RowIcon({ children, tone = "default" }) {
 export function DashboardTopbar() {
   const pathname = usePathname();
   const { user } = useAuth();
-  const { name, avatarUrl, slug } = user ?? {};
+  const { name, avatarUrl, slug, allowed = null } = user ?? {};
+  // A team member sees only the modules they were given (allowed = null means all of them).
+  const may = (module) => !allowed || allowed.includes(module);
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background">
@@ -87,7 +89,7 @@ export function DashboardTopbar() {
 
         {/* A grid with equal columns: every tab, and so its hover background, is as wide as the widest one. */}
         <nav aria-label="Sections" className="hidden items-stretch md:grid md:auto-cols-fr md:grid-flow-col">
-          {tabs.map(({ href, label, icon: Icon, match }) => {
+          {tabs.filter((t) => !t.module || may(t.module)).map(({ href, label, icon: Icon, match }) => {
             const active = match(pathname);
             return (
               <Link
@@ -115,18 +117,22 @@ export function DashboardTopbar() {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-72 p-2">
               <p className="px-3 py-2 text-xs uppercase tracking-wide text-muted-foreground">Quick actions</p>
-              <DropdownMenuItem render={<Link href="/dashboard/offers/new" />} className={rowClass}>
-                <RowIcon>
-                  <BadgePlus className="h-5 w-5" aria-hidden />
-                </RowIcon>
-                Create offer
-              </DropdownMenuItem>
-              <DropdownMenuItem render={<Link href="/dashboard/courses?new=1" />} className={rowClass}>
-                <RowIcon>
-                  <BookOpen className="h-5 w-5" aria-hidden />
-                </RowIcon>
-                Create course
-              </DropdownMenuItem>
+              {may("offers") && (
+                <DropdownMenuItem render={<Link href="/dashboard/offers/new" />} className={rowClass}>
+                  <RowIcon>
+                    <BadgePlus className="h-5 w-5" aria-hidden />
+                  </RowIcon>
+                  Create offer
+                </DropdownMenuItem>
+              )}
+              {may("courses") && (
+                <DropdownMenuItem render={<Link href="/dashboard/courses?new=1" />} className={rowClass}>
+                  <RowIcon>
+                    <BookOpen className="h-5 w-5" aria-hidden />
+                  </RowIcon>
+                  Create course
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem render={<Link href="/dashboard/settings" />} className={rowClass}>
                 <RowIcon>
                   <Settings className="h-5 w-5" aria-hidden />
