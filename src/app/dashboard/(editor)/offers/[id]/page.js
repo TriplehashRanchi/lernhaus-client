@@ -1,13 +1,13 @@
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { requireCreator } from "@/lib/auth";
+import { requireModule } from "@/lib/auth";
 import { OfferEditor } from "@/components/offers/offer-editor";
 
 export const metadata = { title: "Edit offer" };
 
 export default async function EditOfferPage({ params }) {
   const { id } = await params;
-  const { creator } = await requireCreator(`/dashboard/offers/${id}`);
+  const { creator } = await requireModule("offers", `/dashboard/offers/${id}`);
 
   const [offer, courses] = await Promise.all([
     db.offer.findFirst({

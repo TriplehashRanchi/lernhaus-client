@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { requireCreator } from "@/lib/auth";
+import { requireModule } from "@/lib/auth";
 import { couponCodeSchema } from "@/lib/coupons";
 import { fromIstInput } from "@/lib/drip";
 
@@ -20,7 +20,7 @@ function whole(value, { min, max }) {
 //             maxUses (blank = no limit), startsAt and expiresAt ("YYYY-MM-DDTHH:mm" IST; blank start =
 //             works straight away, blank end = never expires) }
 export async function createCoupon(values) {
-  const { creator } = await requireCreator(PATH);
+  const { creator } = await requireModule("coupons", PATH);
   const fieldErrors = {};
 
   const code = couponCodeSchema.safeParse(values?.code ?? "");
@@ -90,7 +90,7 @@ export async function createCoupon(values) {
 
 // Pauses or resumes a coupon. A paused coupon is refused at checkout.
 export async function setCouponActive(couponId, active) {
-  const { creator } = await requireCreator(PATH);
+  const { creator } = await requireModule("coupons", PATH);
   const done = await db.coupon.updateMany({ where: { id: String(couponId ?? ""), creatorId: creator.id }, data: { active: Boolean(active) } });
   if (done.count === 0) return { error: "This coupon no longer exists." };
   revalidatePath(PATH);
@@ -99,7 +99,7 @@ export async function setCouponActive(couponId, active) {
 
 // Deletes a coupon nobody has used. A used coupon stays (orders point at it), so it is paused instead.
 export async function deleteCoupon(couponId) {
-  const { creator } = await requireCreator(PATH);
+  const { creator } = await requireModule("coupons", PATH);
   const coupon = await db.coupon.findFirst({ where: { id: String(couponId ?? ""), creatorId: creator.id }, select: { id: true, usedCount: true } });
   if (!coupon) return { error: "This coupon no longer exists." };
   if (coupon.usedCount > 0) return { error: "This coupon has been used, so it cannot be deleted. Pause it instead." };

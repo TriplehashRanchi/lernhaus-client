@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { db } from "@/lib/db";
 import { nameSchema, phoneSchema } from "@/lib/validation";
 import { isAdminEmail } from "@/lib/admin-emails";
+import { hasModule, schoolFor } from "@/lib/team";
 
 // Only allow same-site relative paths to avoid open redirects.
 export function safeNext(next, fallback = "/dashboard") {
@@ -46,7 +47,8 @@ export async function syncUser(authUser) {
 // Someone who is two things uses two accounts. These guards send each role to its own home.
 export const HOME = { admin: "/admin", creator: "/dashboard", student: "/learn" };
 
-// For the creator dashboard: returns { user, creator }, or redirects to login / the right home.
+// For the creator dashboard: returns { user, creator, member }, or redirects to login / the right home.
+// member is null for the school's owner, and the TeamMember row for someone on the owner's team.
 export async function requireCreator(path = "/dashboard") {
   // The session check reads the current time, so this must run at request time and
   // never while Next prerenders a page shell. Pages render in parallel with their
@@ -54,22 +56,39 @@ export async function requireCreator(path = "/dashboard") {
   await connection();
   const user = await requireUser(path);
   if (isAdminEmail(user.email)) redirect(HOME.admin);
-  const creator = await db.creator.findUnique({ where: { userId: user.id } });
-  if (!creator) {
+  const school = await mySchool(user.id, user.email);
+  if (!school) {
     // A student who found the dashboard goes to their courses; someone new goes to creator setup.
     const courses = await db.enrollment.count({ where: { userId: user.id } });
     if (courses > 0) redirect("/learn");
     redirect((await db.affiliate.count({ where: { userId: user.id } })) > 0 ? "/learn/affiliate" : "/onboarding");
   }
-  return { user, creator };
+  return { user, creator: school.creator, member: school.member };
 }
+
+// A dashboard page that belongs to one module: a team member without it is shown the no-access page.
+export async function requireModule(key, path) {
+  const who = await requireCreator(path);
+  if (!hasModule(who.member, key)) redirect("/dashboard/no-access");
+  return who;
+}
+
+// Payout details, withdrawing and the team page: the owner only.
+export async function requireOwner(path) {
+  const who = await requireCreator(path);
+  if (who.member) redirect("/dashboard/no-access");
+  return who;
+}
+
+// One lookup per request for "which school does this person run".
+export const mySchool = cache((userId, email) => schoolFor(userId, email));
 
 // For the student area: returns the user, or sends an admin or a creator to their own home.
 export async function requireLearner(path = "/learn") {
   await connection();
   const user = await requireUser(path);
   if (isAdminEmail(user.email)) redirect(HOME.admin);
-  if (await hasCreatorProfile(user.id)) redirect(HOME.creator);
+  if (await hasCreatorProfile(user.id, user.email)) redirect(HOME.creator);
   return user;
 }
 
@@ -107,6 +126,7 @@ const sessionUser = cache(async () => {
   return user ? syncUser(user) : null;
 });
 
-const hasCreatorProfile = cache(async (userId) => {
-  return Boolean(await db.creator.findUnique({ where: { userId }, select: { id: true } }));
-});
+// The owner of a school or someone on its team: they belong in the dashboard, not the student pages.
+async function hasCreatorProfile(userId, email) {
+  return Boolean(await mySchool(userId, email));
+}

@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { requireCreator } from "@/lib/auth";
+import { requireModule } from "@/lib/auth";
 import { loadChannel, loadStudentsForPicker } from "@/lib/channels";
 import { listChannelChats, listInboxForCreator, loadMessages } from "@/lib/chat";
 import { ChatRoom } from "@/components/chat/chat-room";
@@ -11,7 +11,7 @@ export const metadata = { title: "Messages" };
 // A channel's chat, opened inside the Messages page.
 export default async function ChannelChatInInbox({ params }) {
   const { channelId } = await params;
-  const { user, creator } = await requireCreator(`/dashboard/community/messages/channel/${channelId}`);
+  const { user, creator } = await requireModule("community", `/dashboard/community/messages/channel/${channelId}`);
   const found = await loadChannel({ channelId, userId: user.id });
   if (!found || found.role !== "creator" || !found.channel.messagesOn) notFound();
   const [items, channelChats, students, initial] = await Promise.all([

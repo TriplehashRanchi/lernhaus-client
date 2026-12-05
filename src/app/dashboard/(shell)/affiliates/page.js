@@ -1,11 +1,11 @@
-import { requireCreator } from "@/lib/auth";
+import { requireModule } from "@/lib/auth";
 import { dayBound, salesReport } from "@/lib/affiliates";
 import { AffiliateSales } from "@/components/affiliates/sales";
 
 export const metadata = { title: "Affiliate sales" };
 
 export default async function AffiliateSalesPage({ searchParams }) {
-  const { creator } = await requireCreator("/dashboard/affiliates");
+  const { creator } = await requireModule("affiliates", "/dashboard/affiliates");
   const sp = await searchParams;
   const from = dayBound(sp?.from) ? sp.from : "";
   const to = dayBound(sp?.to) ? sp.to : "";

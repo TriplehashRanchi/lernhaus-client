@@ -69,3 +69,18 @@ export function accessEmail({ name, offerTitle, creatorName, amountLabel, paid, 
     }),
   };
 }
+
+// Tells someone a creator added them to their team, with a button to sign in to the dashboard.
+export function teamInviteEmail({ schoolName, loginUrl }) {
+  return {
+    subject: `${schoolName} added you to their team on ${site.name}`,
+    text: `${schoolName} added you to their team on ${site.name}, so you can help run their school.\n\nLog in with this email address to open their dashboard:\n${loginUrl}\n\nYou will get a ${CODE_LENGTH}-digit code by email each time you log in. If you weren't expecting this, you can ignore this email.`,
+    html: layout({
+      preheader: `${schoolName} added you to their team`,
+      body: `<p style="margin:0 0 16px;font-size:20px;font-weight:600">You're on the team</p>
+<p style="margin:0 0 20px"><strong>${esc(schoolName)}</strong> added you to their team on ${esc(site.name)}, so you can help run their school.</p>
+<p style="margin:0 0 20px">${button(loginUrl, "Open the dashboard")}</p>
+<p style="margin:0;color:#475569;font-size:13px">Log in with this email address. We send a ${CODE_LENGTH}-digit code by email each time, so there is no password to remember. If you weren't expecting this, you can ignore this email.</p>`,
+    }),
+  };
+}

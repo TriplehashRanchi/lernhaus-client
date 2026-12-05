@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { db } from "@/lib/db";
-import { requireUser } from "@/lib/auth";
+import { mySchool, requireUser } from "@/lib/auth";
 import { isAdminEmail } from "@/lib/admin-emails";
 import { isDemoEmail } from "@/lib/demo/constants";
 import { Logo } from "@/components/logo";
@@ -17,7 +17,8 @@ async function Content() {
   if (isAdminEmail(user.email)) redirect("/admin");
   // The demo accounts never set up a school of their own (see createCreatorProfile).
   if (isDemoEmail(user.email)) redirect("/demo");
-  if (await db.creator.findUnique({ where: { userId: user.id } })) redirect("/dashboard");
+  // The owner of a school, or someone on a school's team, already has a dashboard.
+  if (await mySchool(user.id, user.email)) redirect("/dashboard");
   // Someone who has bought a course is a student. To teach, they use a different account.
   if ((await db.enrollment.count({ where: { userId: user.id } })) > 0) redirect("/learn");
   // The same for an affiliate.

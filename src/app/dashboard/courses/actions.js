@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { requireCreator } from "@/lib/auth";
+import { requireModule } from "@/lib/auth";
 import { saveCourseOrder } from "@/lib/curriculum-order";
 import { cleanDescription } from "@/lib/lesson-description";
 import { questionImages } from "@/lib/qna";
@@ -106,7 +106,7 @@ function parseIds(value) {
 // ---------------------------------------------------------------- courses
 
 export async function createCourse(title, offerIds) {
-  const { creator } = await requireCreator(PATH);
+  const { creator } = await requireModule("courses", PATH);
   const t = courseTitleSchema.safeParse(title);
   if (!t.success) return { error: firstError(t), field: "title" };
   const ids = Array.isArray(offerIds) ? [...new Set(offerIds.filter((v) => typeof v === "string"))] : [];
@@ -151,7 +151,7 @@ export async function createCourse(title, offerIds) {
 
 // Information tab: title, description, duration, cover, linked offers.
 export async function saveCourseInfo(id, formData) {
-  const { user, creator } = await requireCreator(PATH);
+  const { user, creator } = await requireModule("courses", PATH);
   const course = await ownCourse(creator.id, id, {
     include: { offerItems: { select: { offerId: true } } },
   });
@@ -226,7 +226,7 @@ export async function saveCourseInfo(id, formData) {
 }
 
 export async function setCourseStatus(id, status) {
-  const { creator } = await requireCreator(PATH);
+  const { creator } = await requireModule("courses", PATH);
   if (!["DRAFT", "PUBLISHED", "ARCHIVED"].includes(status)) return { error: "Unknown status." };
   const course = await ownCourse(creator.id, id, {
     include: { modules: { select: { lessons: { select: { id: true } } } }, offerItems: { select: { offerId: true } } },
@@ -243,7 +243,7 @@ export async function setCourseStatus(id, status) {
 
 // Only drafts without students can be deleted; everything else is archived.
 export async function deleteCourse(id) {
-  const { creator } = await requireCreator(PATH);
+  const { creator } = await requireModule("courses", PATH);
   const course = await ownCourse(creator.id, id, {
     include: { _count: { select: { enrollments: true } } },
   });
@@ -269,7 +269,7 @@ export async function deleteCourse(id) {
 // ------------------------------------------------------------- curriculum
 
 export async function addSection(courseId, title) {
-  const { creator } = await requireCreator(PATH);
+  const { creator } = await requireModule("courses", PATH);
   const course = await ownCourse(creator.id, courseId, { select: { id: true } });
   if (!course) return { error: "This course no longer exists." };
   const t = sectionTitleSchema.safeParse(title);
@@ -283,7 +283,7 @@ export async function addSection(courseId, title) {
 }
 
 export async function renameSection(moduleId, title) {
-  const { creator } = await requireCreator(PATH);
+  const { creator } = await requireModule("courses", PATH);
   if (!(await ownModule(creator.id, moduleId))) return { error: "This section no longer exists." };
   const t = sectionTitleSchema.safeParse(title);
   if (!t.success) return { error: firstError(t) };
@@ -292,7 +292,7 @@ export async function renameSection(moduleId, title) {
 }
 
 export async function deleteSection(moduleId) {
-  const { creator } = await requireCreator(PATH);
+  const { creator } = await requireModule("courses", PATH);
   if (!(await ownModule(creator.id, moduleId))) return { error: "This section no longer exists." };
   const files = await db.lesson.findMany({
     where: { moduleId, filePath: { not: null } },
@@ -310,12 +310,12 @@ export async function deleteSection(moduleId) {
 
 // The new order after sections or chapters were dragged (see lib/curriculum-order.js).
 export async function saveCurriculumOrder(courseId, layout) {
-  const { creator } = await requireCreator(PATH);
+  const { creator } = await requireModule("courses", PATH);
   return saveCourseOrder({ creatorId: creator.id, courseId, layout });
 }
 
 export async function addLesson(moduleId, title, isFreePreview = false) {
-  const { creator } = await requireCreator(PATH);
+  const { creator } = await requireModule("courses", PATH);
   if (!(await ownModule(creator.id, moduleId))) return { error: "This section no longer exists." };
   const t = lessonTitleSchema.safeParse(title);
   if (!t.success) return { error: firstError(t) };
@@ -335,7 +335,7 @@ export async function addLesson(moduleId, title, isFreePreview = false) {
 
 // One lesson at a time: title, type, content for that type, free preview and notes.
 export async function saveLesson(lessonId, values) {
-  const { creator } = await requireCreator(PATH);
+  const { creator } = await requireModule("courses", PATH);
   const existing = await ownLesson(creator.id, lessonId);
   if (!existing) return { error: "This lesson no longer exists." };
 
@@ -393,7 +393,7 @@ export async function saveLesson(lessonId, values) {
 
 // The text under "Chapter description", saved on its own.
 export async function saveLessonDescription(lessonId, html) {
-  const { creator } = await requireCreator(PATH);
+  const { creator } = await requireModule("courses", PATH);
   const lesson = await ownLesson(creator.id, lessonId);
   if (!lesson) return { error: "This lesson no longer exists." };
   const cleaned = cleanDescription(html);
@@ -407,7 +407,7 @@ export async function saveLessonDescription(lessonId, html) {
 // Step 1: make an empty video on Bunny and hand the browser what it needs to upload the file.
 // The lesson now points at it (status UPLOADING); an older uploaded video is removed afterwards.
 export async function startVideoUpload(lessonId, file) {
-  const { creator } = await requireCreator(PATH);
+  const { creator } = await requireModule("courses", PATH);
   const lesson = await ownLesson(creator.id, lessonId);
   if (!lesson) return { error: "This lesson no longer exists." };
   if (!bunnyConfigured()) return { error: "Video upload is not set up yet." };
@@ -446,7 +446,7 @@ export async function startVideoUpload(lessonId, file) {
 
 // Step 2 (repeated): ask Bunny how far along the video is and save it.
 export async function checkLessonVideo(lessonId) {
-  const { creator } = await requireCreator(PATH);
+  const { creator } = await requireModule("courses", PATH);
   const lesson = await ownLesson(creator.id, lessonId);
   if (!lesson || lesson.videoProvider !== "BUNNY_STREAM" || !lesson.videoRef) return { error: "No uploaded video." };
   const status = await syncVideoStatus(lessonId, lesson.videoRef);
@@ -455,7 +455,7 @@ export async function checkLessonVideo(lessonId) {
 
 // The upload itself failed or was cancelled in the browser: forget the half-made video.
 export async function discardLessonVideo(lessonId) {
-  const { creator } = await requireCreator(PATH);
+  const { creator } = await requireModule("courses", PATH);
   const lesson = await ownLesson(creator.id, lessonId);
   if (!lesson) return { error: "This lesson no longer exists." };
   if (lesson.videoProvider === "BUNNY_STREAM") {
@@ -469,7 +469,7 @@ export async function discardLessonVideo(lessonId) {
 }
 
 export async function deleteLesson(lessonId) {
-  const { creator } = await requireCreator(PATH);
+  const { creator } = await requireModule("courses", PATH);
   const lesson = await ownLesson(creator.id, lessonId);
   if (!lesson) return { error: "This lesson no longer exists." };
   const attached = await attachmentPathsOf({ id: lessonId });
@@ -485,7 +485,7 @@ export async function deleteLesson(lessonId) {
 //   sections: [{ moduleId, days, at }]  (days: "" or 0-365; at: "YYYY-MM-DDTHH:mm" in IST)
 // Only the field that the chosen type uses is updated, so switching type does not lose the others.
 export async function saveDrip(courseId, { dripType, sections } = {}) {
-  const { creator } = await requireCreator(PATH);
+  const { creator } = await requireModule("courses", PATH);
   const course = await ownCourse(creator.id, courseId, {
     select: { id: true, modules: { select: { id: true } } },
   });
@@ -515,7 +515,7 @@ export async function saveDrip(courseId, { dripType, sections } = {}) {
 
 // Edits a chapter's title and free-preview flag without touching its content.
 export async function renameLesson(lessonId, title, isFreePreview) {
-  const { creator } = await requireCreator(PATH);
+  const { creator } = await requireModule("courses", PATH);
   if (!(await ownLesson(creator.id, lessonId))) return { error: "This lesson no longer exists." };
   const t = lessonTitleSchema.safeParse(title);
   if (!t.success) return { error: firstError(t) };
@@ -533,7 +533,7 @@ const fileFolder = (userId, courseId, lessonId) => `${userId}/${courseId}/${less
 // Step 1 of an upload: checks the file details and returns a one-time signed upload token.
 // The browser then uploads straight to Storage (files never pass through this server).
 export async function createLessonUpload(lessonId, { kind, name, size, mime } = {}) {
-  const { user, creator } = await requireCreator(PATH);
+  const { user, creator } = await requireModule("courses", PATH);
   const lesson = await ownLesson(creator.id, lessonId);
   if (!lesson) return { error: "This lesson no longer exists." };
   if (!isFileKind(kind)) return { error: "Unknown file type." };
@@ -557,7 +557,7 @@ export async function createLessonUpload(lessonId, { kind, name, size, mime } = 
 // Step 2: after the browser finished uploading, verify what actually landed in Storage
 // (size and type come from Storage, not from the client) and attach it to the lesson.
 export async function attachLessonFile(lessonId, { path, kind } = {}) {
-  const { user, creator } = await requireCreator(PATH);
+  const { user, creator } = await requireModule("courses", PATH);
   const lesson = await ownLesson(creator.id, lessonId);
   if (!lesson) return { error: "This lesson no longer exists." };
   if (!isFileKind(kind)) return { error: "Unknown file type." };
@@ -600,7 +600,7 @@ export async function attachLessonFile(lessonId, { path, kind } = {}) {
 }
 
 export async function removeLessonFile(lessonId) {
-  const { creator } = await requireCreator(PATH);
+  const { creator } = await requireModule("courses", PATH);
   const lesson = await ownLesson(creator.id, lessonId);
   if (!lesson) return { error: "This lesson no longer exists." };
   await db.lesson.update({
@@ -613,7 +613,7 @@ export async function removeLessonFile(lessonId) {
 
 // A short-lived link so the creator can preview the file they uploaded.
 export async function getLessonFileUrl(lessonId) {
-  const { creator } = await requireCreator(PATH);
+  const { creator } = await requireModule("courses", PATH);
   const lesson = await ownLesson(creator.id, lessonId);
   if (!lesson?.filePath) return { error: "No file attached." };
   try {
@@ -628,7 +628,7 @@ export async function getLessonFileUrl(lessonId) {
 // Step 1: checks the file and returns a one-file upload link. The browser must send the returned
 // contentType with the upload.
 export async function createAttachmentUpload(lessonId, { name, size } = {}) {
-  const { user, creator } = await requireCreator(PATH);
+  const { user, creator } = await requireModule("courses", PATH);
   const lesson = await ownLesson(creator.id, lessonId);
   if (!lesson) return { error: "This lesson no longer exists." };
   // Resources come after the lesson's main content.
@@ -654,7 +654,7 @@ export async function createAttachmentUpload(lessonId, { name, size } = {}) {
 
 // Step 2: after the browser finished, check what actually landed in R2 and attach it to the lesson.
 export async function addLessonAttachment(lessonId, { path, name } = {}) {
-  const { user, creator } = await requireCreator(PATH);
+  const { user, creator } = await requireModule("courses", PATH);
   const lesson = await ownLesson(creator.id, lessonId);
   if (!lesson) return { error: "This lesson no longer exists." };
 
@@ -686,7 +686,7 @@ export async function addLessonAttachment(lessonId, { path, name } = {}) {
 }
 
 export async function removeLessonAttachment(attachmentId) {
-  const { creator } = await requireCreator(PATH);
+  const { creator } = await requireModule("courses", PATH);
   const attachment = await db.lessonAttachment.findFirst({
     where: { id: String(attachmentId ?? ""), lesson: { module: { course: { creatorId: creator.id } } } },
     select: { id: true, filePath: true },
@@ -699,7 +699,7 @@ export async function removeLessonAttachment(attachmentId) {
 
 // Images pasted into lesson text go to the public image bucket (2 MB, JPG/PNG/WebP).
 export async function uploadLessonImage(formData) {
-  const { user } = await requireCreator(PATH);
+  const { user } = await requireModule("courses", PATH);
   const gate = await rateLimit({ key: `image-upload:${user.id}`, max: 120, windowSeconds: 60 * 60 });
   if (!gate.ok) return { error: `Too many uploads. Please try again in ${waitText(gate.retryAfter)}.` };
   const image = await readImage(formData.get("image"));

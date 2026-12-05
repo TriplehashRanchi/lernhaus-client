@@ -1,11 +1,11 @@
-import { requireCreator } from "@/lib/auth";
+import { requireModule } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { StorefrontForm } from "@/components/settings/storefront-form";
 
 export const metadata = { title: "Edit storefront" };
 
 export default async function EditStorefrontPage() {
-  const { creator } = await requireCreator("/dashboard/storefront/edit");
+  const { creator } = await requireModule("storefront", "/dashboard/storefront/edit");
   const offers = await db.offer.findMany({
     where: { creatorId: creator.id, status: { in: ["PUBLISHED", "DRAFT"] } },
     orderBy: [{ storefrontPosition: "asc" }, { createdAt: "desc" }],

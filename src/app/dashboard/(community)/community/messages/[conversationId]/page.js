@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { requireCreator } from "@/lib/auth";
+import { requireModule } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { loadStudentsForPicker } from "@/lib/channels";
 import { listChannelChats, listInboxForCreator, loadMessages } from "@/lib/chat";
@@ -12,7 +12,7 @@ export const metadata = { title: "Messages" };
 // One conversation with a student.
 export default async function ConversationPage({ params }) {
   const { conversationId } = await params;
-  const { user, creator } = await requireCreator(`/dashboard/community/messages/${conversationId}`);
+  const { user, creator } = await requireModule("community", `/dashboard/community/messages/${conversationId}`);
   const conversation = await db.conversation.findFirst({ where: { id: conversationId, creatorId: creator.id }, include: { student: { select: { id: true, name: true, email: true, avatarUrl: true } } } });
   if (!conversation) notFound();
   const [items, channelChats, students, initial] = await Promise.all([

@@ -84,7 +84,7 @@ function Panel({ title, description, action, headline, children, className }) {
 }
 
 export default async function DashboardOverview({ searchParams }) {
-  const { user, creator } = await requireCreator("/dashboard");
+  const { user, creator, member } = await requireCreator("/dashboard");
   const sp = await searchParams;
   const range = RANGES.find((r) => r.value === sp?.range) ?? RANGES[1];
 
@@ -97,14 +97,15 @@ export default async function DashboardOverview({ searchParams }) {
     db.payoutAccount.findUnique({ where: { creatorId: creator.id }, select: { status: true } }),
   ]);
 
-  const payoutReady = Boolean(payoutAccount);
+  // Payout details are the owner's job, so a team member is never asked for them.
+  const payoutReady = Boolean(payoutAccount) || Boolean(member);
   const steps = [
     { label: "Create your account", done: true },
     { label: "Set up your creator page", done: true, href: "/dashboard/settings/profile" },
     { label: "Create your first offer", done: offers > 0, href: "/dashboard/offers/new" },
     { label: "Create your first course", done: courses > 0, href: offers > 0 ? "/dashboard/courses?new=1" : "/dashboard/offers/new" },
     { label: "Publish your offer", done: publishedOffers > 0 && published > 0, href: "/dashboard/offers" },
-    { label: "Add your payout details to get paid", done: payoutReady, href: "/dashboard/settings/payout" },
+    ...(member ? [] : [{ label: "Add your payout details to get paid", done: payoutReady, href: "/dashboard/settings/payout" }]),
   ];
   const setupDone = steps.every((s) => s.done);
 
@@ -137,7 +138,7 @@ export default async function DashboardOverview({ searchParams }) {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm font-medium text-muted-foreground">{today}</p>
-          <h1 className="mt-0.5 text-2xl font-semibold tracking-tight sm:text-3xl">Hello, {creator.displayName || user.name}</h1>
+          <h1 className="mt-0.5 text-2xl font-semibold tracking-tight sm:text-3xl">Hello, {member ? user.name || user.email : creator.displayName || user.name}</h1>
           <p className="mt-1 text-muted-foreground">Here is how your teaching business is doing.</p>
         </div>
         <RangeTabs ranges={RANGES} current={range.value} />

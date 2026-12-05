@@ -1,3 +1,4 @@
+import { staffRole, teamMemberName, teamUserIds } from "@/lib/team";
 import { db } from "@/lib/db";
 import { studentDisplayName } from "@/lib/certificates";
 import { channelAccessFilter, loadChannel } from "@/lib/channels";
@@ -58,7 +59,8 @@ const audienceData = (a) => ({ audienceAll: a.all, courses: { create: a.courseId
 async function roleFor(userId, creatorId) {
   const creator = await db.creator.findUnique({ where: { id: creatorId }, select: { userId: true } });
   if (!creator) return null;
-  if (creator.userId === userId) return "creator";
+  // The owner and team members with Community run the feed alike.
+  if (creator.userId === userId || (await staffRole(userId, creatorId))) return "creator";
   return (await isStudentOf(userId, creatorId)) ? "student" : null;
 }
 
@@ -182,17 +184,23 @@ export async function loadComments({ postId, userId, skip = 0, take = COMMENTS_P
     include: { user: { select: { name: true, email: true, avatarUrl: true } } },
   });
   const page = rows.slice(0, take);
+  const teamIds = await teamUserIds(post.creatorId);
   return {
-    comments: page.map((c) => ({
-      id: c.id,
-      body: c.body,
-      createdAt: c.createdAt,
-      byCreator: c.userId === post.creator.userId,
-      // The creator shows under their creator name and picture, students under their own.
-      authorName: c.userId === post.creator.userId ? post.creator.displayName : studentDisplayName(c.user),
-      avatarUrl: c.userId === post.creator.userId ? post.creator.avatarUrl : c.user.avatarUrl,
-      canDelete: role === "creator" || c.userId === userId,
-    })),
+    comments: page.map((c) => {
+      const byOwner = c.userId === post.creator.userId;
+      const byTeam = !byOwner && teamIds.has(c.userId);
+      return {
+        id: c.id,
+        body: c.body,
+        createdAt: c.createdAt,
+        byCreator: byOwner || byTeam,
+        byTeam,
+        // The creator shows under their creator name and picture, team members and students under their own.
+        authorName: byOwner ? post.creator.displayName : byTeam ? teamMemberName(c.user) : studentDisplayName(c.user),
+        avatarUrl: byOwner ? post.creator.avatarUrl : c.user.avatarUrl,
+        canDelete: role === "creator" || c.userId === userId,
+      };
+    }),
     hasMore: rows.length > take,
   };
 }
@@ -322,9 +330,9 @@ export async function addComment({ postId, userId, body, now = new Date() }) {
 
 // A person deletes their own comment; the creator deletes any comment under their posts.
 export async function deleteComment({ commentId, userId }) {
-  const comment = await db.postComment.findUnique({ where: { id: commentId }, select: { id: true, userId: true, postId: true, post: { select: { creator: { select: { userId: true } } } } } });
+  const comment = await db.postComment.findUnique({ where: { id: commentId }, select: { id: true, userId: true, postId: true, post: { select: { creatorId: true } } } });
   if (!comment) return { error: "This comment no longer exists." };
-  if (comment.userId !== userId && comment.post.creator.userId !== userId) return { error: "You cannot delete this comment." };
+  if (comment.userId !== userId && !(await staffRole(userId, comment.post.creatorId))) return { error: "You cannot delete this comment." };
   await db.postComment.delete({ where: { id: commentId } });
   return { ok: true, comments: await db.postComment.count({ where: { postId: comment.postId } }) };
 }

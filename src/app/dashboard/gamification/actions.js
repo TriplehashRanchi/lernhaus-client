@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireCreator } from "@/lib/auth";
+import { requireModule } from "@/lib/auth";
 import { adjustPoints, deleteBadge, leaderboard, leaderboardCsv, saveBadge, saveSettings, setCourseEnabled, setLeaderboardVisible } from "@/lib/gamification";
 import { periodFrom } from "@/lib/gamification-meta";
 import { rateLimit, waitText } from "@/lib/rate-limit";
@@ -12,7 +12,7 @@ const text = (v) => String(v ?? "");
 
 // Runs a change for the signed-in creator and refreshes the gamification pages when it worked.
 async function change(fn) {
-  const { creator } = await requireCreator(PATH);
+  const { creator } = await requireModule("gamification", PATH);
   const res = await fn(creator.id);
   if (res.ok) revalidatePath(PATH, "layout");
   return res;
@@ -43,14 +43,14 @@ export async function adjustStudentPoints(userId, amount) {
 }
 
 export async function exportLeaderboard(period) {
-  const { creator } = await requireCreator(PATH);
+  const { creator } = await requireModule("gamification", PATH);
   const rows = await leaderboard({ creatorId: creator.id, period: periodFrom(period) });
   return { ok: true, csv: leaderboardCsv(rows) };
 }
 
 // A picture for the points or for a badge, stored in the public image bucket.
 export async function uploadGameIcon(formData) {
-  const { user, creator } = await requireCreator(PATH);
+  const { user, creator } = await requireModule("gamification", PATH);
   const image = await readImage(formData.get("image"));
   if (image.error) return { error: image.error };
   if (image.empty) return { error: "Choose an image." };

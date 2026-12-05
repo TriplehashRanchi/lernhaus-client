@@ -2,7 +2,11 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 // The signed-in creator, user and admin are set by each test; page refreshes are ignored and a redirect throws, as in Next.
-vi.mock("@/lib/auth", () => ({ requireCreator: vi.fn(), requireUser: vi.fn() }));
+// The module and owner guards ask the same "who is signed in" as requireCreator, so they follow its mock.
+vi.mock("@/lib/auth", () => {
+  const requireCreator = vi.fn();
+  return { requireCreator, requireModule: vi.fn((_key, path) => requireCreator(path)), requireOwner: vi.fn((path) => requireCreator(path)), requireUser: vi.fn() };
+});
 vi.mock("@/lib/admin", () => ({ requireAdmin: vi.fn(async () => ({ id: "admin" })) }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ChevronsUpDown, Filter, Search, Users } from "lucide-react";
 import { db } from "@/lib/db";
-import { requireCreator } from "@/lib/auth";
+import { requireModule } from "@/lib/auth";
 import { formatDate } from "@/lib/dates";
 import { EmptyState } from "@/components/empty-state";
 import { Pager } from "@/components/dashboard/pager";
@@ -18,7 +18,7 @@ const MAX_ROWS = 5000;
 const one = (v) => (typeof v === "string" ? v : "");
 
 export default async function StudentsPage({ searchParams }) {
-  const { creator } = await requireCreator("/dashboard/students");
+  const { creator } = await requireModule("students", "/dashboard/students");
   const sp = await searchParams;
 
   const q = one(sp.q).trim().slice(0, 100);

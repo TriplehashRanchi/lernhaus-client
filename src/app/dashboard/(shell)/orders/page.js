@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ChevronsUpDown, Filter, Receipt, Search } from "lucide-react";
 import { db } from "@/lib/db";
-import { requireCreator } from "@/lib/auth";
+import { requireModule } from "@/lib/auth";
 import { formatInr } from "@/lib/money";
 import { formatDateTime } from "@/lib/dates";
 import { EmptyState } from "@/components/empty-state";
@@ -58,7 +58,7 @@ function whereFor(filter) {
 const one = (v) => (typeof v === "string" ? v : "");
 
 export default async function OrdersPage({ searchParams }) {
-  const { creator } = await requireCreator("/dashboard/orders");
+  const { creator } = await requireModule("orders", "/dashboard/orders");
   const sp = await searchParams;
 
   const q = one(sp.q).trim().slice(0, 100);

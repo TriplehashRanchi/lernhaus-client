@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { requireCreator } from "@/lib/auth";
+import { requireCreator, requireModule, requireOwner } from "@/lib/auth";
 import { encrypt } from "@/lib/crypto";
 import { slugSchemaKeeping } from "@/lib/slug";
 import { readImage, uploadPublicImage } from "@/lib/storage";
@@ -25,7 +25,7 @@ const profileSchema = (currentSlug) =>
 // ---------------------------------------------------------------- profile
 
 export async function saveProfile(formData) {
-  const { user, creator } = await requireCreator(PATH);
+  const { user, creator } = await requireModule("storefront", PATH);
 
   const parsed = profileSchema(creator.slug).safeParse({
     displayName: String(formData.get("displayName") ?? ""),
@@ -81,7 +81,7 @@ const storefrontSchema = z.object({
 
 // The banner, the one-line tagline and the links shown on /c/[slug].
 export async function saveStorefront(formData) {
-  const { user, creator } = await requireCreator("/dashboard/storefront/edit");
+  const { user, creator } = await requireModule("storefront", "/dashboard/storefront/edit");
 
   const parsed = storefrontSchema.safeParse({ tagline: String(formData.get("tagline") ?? "") });
   const fieldErrors = {};
@@ -173,7 +173,8 @@ export async function saveStorefront(formData) {
 // the database and are never sent back to the browser. Any change puts the details back to
 // "waiting for verification", and an admin checks them before the first payout.
 export async function savePayoutAccount(formData) {
-  const { creator } = await requireCreator(PATH);
+  // Payout details are the owner's alone, whatever a team member can do.
+  const { creator } = await requireOwner(PATH);
 
   const open = await db.payout.count({ where: { creatorId: creator.id, status: "REQUESTED" } });
   if (open > 0) return { error: "A payout is being processed. You can change your payout details once it is paid." };

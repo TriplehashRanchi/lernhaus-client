@@ -1,7 +1,8 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
-import { requireUser } from "@/lib/auth";
+import { mySchool, requireUser } from "@/lib/auth";
+import { hasModule } from "@/lib/team";
 import { db } from "@/lib/db";
 import { attachmentFolder, checkChatFile, deleteMessage, editMessage, loadMessages, markRead, openRoom, pinMessage, sendMessage, startConversation } from "@/lib/chat";
 import { chatContentType } from "@/lib/chat-constants";
@@ -110,7 +111,9 @@ export async function markChatRead(scope, id) {
 // passes a creator's id.
 export async function openConversation(otherId) {
   const user = await requireUser(PATH);
-  const own = await db.creator.findUnique({ where: { userId: user.id }, select: { id: true } });
+  const school = await mySchool(user.id, user.email);
+  if (school && !hasModule(school.member, "community")) return { error: "You don't have access to this." };
+  const own = school?.creator;
   const res = own
     ? await startConversation({ creatorId: own.id, studentId: String(otherId ?? ""), byUserId: user.id })
     : await startConversation({ creatorId: String(otherId ?? ""), studentId: user.id, byUserId: user.id });

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { requireCreator } from "@/lib/auth";
+import { requireModule } from "@/lib/auth";
 import { DEFAULT_DESIGN, MAX_SIGNATURES, isDesign, templateSchema } from "@/lib/certificate-text";
 import { backfillCertificates } from "@/lib/certificates";
 import { readImage, uploadPublicImage } from "@/lib/storage";
@@ -15,7 +15,7 @@ const PATH = "/dashboard/certificates";
 //             signatures (JSON [{ imageUrl, label }] as they are now),
 //             signatureFile0, signatureFile1 (new images for those slots)
 export async function saveCertificateTemplate(formData) {
-  const { creator, user } = await requireCreator(PATH);
+  const { creator, user } = await requireModule("certificates", PATH);
   const fieldErrors = {};
 
   const courseId = String(formData.get("courseId") ?? "");
@@ -76,7 +76,7 @@ export async function saveCertificateTemplate(formData) {
 
 // Stops or resumes giving this certificate. Certificates already given stay valid.
 export async function setCertificateActive(templateId, active) {
-  const { creator } = await requireCreator(PATH);
+  const { creator } = await requireModule("certificates", PATH);
   const done = await db.certificateTemplate.updateMany({ where: { id: String(templateId ?? ""), creatorId: creator.id }, data: { active: Boolean(active) } });
   if (done.count === 0) return { error: "This certificate no longer exists." };
   revalidatePath(PATH);
@@ -85,7 +85,7 @@ export async function setCertificateActive(templateId, active) {
 
 // Deletes the design. Certificates students already earned are kept.
 export async function deleteCertificateTemplate(templateId) {
-  const { creator } = await requireCreator(PATH);
+  const { creator } = await requireModule("certificates", PATH);
   const done = await db.certificateTemplate.deleteMany({ where: { id: String(templateId ?? ""), creatorId: creator.id } });
   if (done.count === 0) return { error: "This certificate no longer exists." };
   revalidatePath(PATH);

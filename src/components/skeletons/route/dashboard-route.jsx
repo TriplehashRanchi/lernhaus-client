@@ -27,6 +27,7 @@ import Settings from "@/app/dashboard/(shell)/settings/loading";
 import SettingsAccount from "@/app/dashboard/(shell)/settings/account/loading";
 import SettingsPayout from "@/app/dashboard/(shell)/settings/payout/loading";
 import SettingsProfile from "@/app/dashboard/(shell)/settings/profile/loading";
+import SettingsTeam from "@/app/dashboard/(shell)/settings/team/loading";
 
 // The affiliate pages sit under a shared title and tabs (affiliates/layout.js).
 const underAffiliates = (Page) =>
@@ -61,6 +62,7 @@ const ROUTES = [
   [/^\/dashboard\/storefront$/, Storefront],
   [/^\/dashboard\/settings$/, Settings],
   [/^\/dashboard\/settings\/account$/, SettingsAccount],
+  [/^\/dashboard\/settings\/team$/, SettingsTeam],
   [/^\/dashboard\/settings\/payout$/, SettingsPayout],
   [/^\/dashboard\/settings\/profile$/, SettingsProfile],
 ];

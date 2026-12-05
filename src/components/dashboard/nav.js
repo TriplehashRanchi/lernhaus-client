@@ -11,16 +11,17 @@ import { cn } from "@/lib/utils";
 
 const items = [
   { href: "/dashboard", label: "Get started", icon: RocketLaunch, exact: true },
-  { href: "/dashboard/offers", label: "Offers", icon: Tag },
-  { href: "/dashboard/courses", label: "Courses", icon: BookOpen },
-  { href: "/dashboard/storefront", label: "Storefront", icon: StoreIcon },
-  { href: "/dashboard/coupons", label: "Coupons", icon: Ticket },
-  { href: "/dashboard/certificates", label: "Certificates", icon: Medal },
-  { href: "/dashboard/community", label: "Community", icon: Users },
-  { href: "/dashboard/automations", label: "Automations", icon: Lightning },
+  { href: "/dashboard/offers", label: "Offers", icon: Tag, module: "offers" },
+  { href: "/dashboard/courses", label: "Courses", icon: BookOpen, module: "courses" },
+  { href: "/dashboard/storefront", label: "Storefront", icon: StoreIcon, module: "storefront" },
+  { href: "/dashboard/coupons", label: "Coupons", icon: Ticket, module: "coupons" },
+  { href: "/dashboard/certificates", label: "Certificates", icon: Medal, module: "certificates" },
+  { href: "/dashboard/community", label: "Community", icon: Users, module: "community" },
+  { href: "/dashboard/automations", label: "Automations", icon: Lightning, module: "automations" },
   {
     label: "Gamification",
     icon: Trophy,
+    module: "gamification",
     children: [
       { href: "/dashboard/gamification", label: "Points", exact: true },
       { href: "/dashboard/gamification/badges", label: "Badges" },
@@ -31,11 +32,12 @@ const items = [
   {
     label: "Partnerships",
     icon: Handshake,
+    module: "affiliates",
     children: [{ href: "/dashboard/affiliates", label: "Affiliates" }],
   },
-  { href: "/dashboard/students", label: "Students", icon: UsersThree },
-  { href: "/dashboard/orders", label: "Orders", icon: Receipt },
-  { href: "/dashboard/earnings", label: "Earnings", icon: Wallet },
+  { href: "/dashboard/students", label: "Students", icon: UsersThree, module: "students" },
+  { href: "/dashboard/orders", label: "Orders", icon: Receipt, module: "orders" },
+  { href: "/dashboard/earnings", label: "Earnings", icon: Wallet, module: "earnings" },
   { href: "/dashboard/settings", label: "Settings", icon: Gear },
 ];
 
@@ -82,11 +84,13 @@ function Group({ item, pathname }) {
   );
 }
 
-export function DashboardNav() {
+// allowed: the modules a team member may use, or null for everything (the owner, or an Admin member).
+export function DashboardNav({ allowed = null }) {
   const pathname = usePathname();
+  const shown = allowed ? items.filter((item) => !item.module || allowed.includes(item.module)) : items;
   return (
     <nav aria-label="Dashboard" className="flex gap-1 overflow-x-auto md:flex-col">
-      {items.map((item) => {
+      {shown.map((item) => {
         if (item.children) return <Group key={item.label} item={item} pathname={pathname} />;
         const { href, label, icon: Icon, exact } = item;
         const active = exact ? pathname === href : pathname.startsWith(href);
