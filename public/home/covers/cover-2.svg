@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9ad8ff"/>
+      <stop offset="1" stop-color="#2f78c4"/>
+    </linearGradient>
+    <radialGradient id="shine" cx="0.25" cy="0.15" r="0.8">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.07 0"/></filter>
+  </defs>
+  <rect width="640" height="360" fill="url(#g)"/>
+  <path d="M0 260 C150 200 260 330 640 220 L640 360 L0 360 Z" fill="#e8f6ff" opacity="0.16"/><path d="M0 300 C180 250 330 360 640 280 L640 360 L0 360 Z" fill="#e8f6ff" opacity="0.14"/>
+  <rect width="640" height="360" fill="url(#shine)"/>
+  <rect width="640" height="360" filter="url(#grain)"/>
+</svg>

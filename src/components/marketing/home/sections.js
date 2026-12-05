@@ -233,7 +233,7 @@ export function Bento() {
                   <div className="home-marquee-left flex w-max py-4" style={{ "--dur": "45s" }}>
                     {[...STOREFRONTS, ...STOREFRONTS].map((s, i) => (
                       <div key={i} className="pr-5">
-                        <StorefrontPhone store={s} className="w-[200px]" />
+                        <StorefrontPhone store={s} className="[zoom:0.8]" />
                       </div>
                     ))}
                   </div>

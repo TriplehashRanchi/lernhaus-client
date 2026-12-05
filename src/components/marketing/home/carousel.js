@@ -39,7 +39,7 @@ export function ExamplesCarousel() {
       </div>
 
       <div
-        className="relative mt-12 h-[760px] sm:h-[500px]"
+        className="relative mt-12 h-[820px] sm:h-[620px]"
         role="region"
         aria-roledescription="carousel"
         aria-label="Example storefronts"
@@ -68,7 +68,7 @@ export function ExamplesCarousel() {
               }}
             >
               <article className="flex flex-col items-center gap-6 rounded-[32px] bg-white p-6 shadow-xl shadow-brand-900/10 ring-1 ring-black/5 sm:flex-row sm:items-stretch sm:gap-8 sm:p-8">
-                <StorefrontPhone store={store} className="max-sm:w-[200px] shrink-0" />
+                <StorefrontPhone store={store} className="max-sm:[zoom:0.82]" />
                 <div className="flex flex-1 flex-col justify-center max-sm:text-center">
                   <span className="w-fit rounded-full bg-brand-50 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-brand-700 max-sm:mx-auto">
                     Example

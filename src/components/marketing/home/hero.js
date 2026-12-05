@@ -1,9 +1,9 @@
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowDown, Check } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { cn } from "@/lib/utils";
 import { SplitHeading, CountRoll } from "./motion";
-import { TILES } from "./mockups";
 
 const NAV = [
   { href: "#features", label: "Features" },
@@ -48,53 +48,68 @@ export function HomeHeader() {
   );
 }
 
-// Columns of product tiles: they rise in one after another, then keep drifting slowly,
-// alternately up and down. On small screens fewer columns show.
+// The team, one per column, each on its own studio-style backdrop. The photos are cut-outs with
+// transparent backgrounds (public/home/team); [top colour, bottom colour, light behind the head].
+const PORTRAITS = [
+  { src: "/home/team/aman.webp", bg: ["#f3c7a1", "#c9774a", "#ffe9d6"] },
+  { src: "/home/team/vishal.webp", bg: ["#f1b9b0", "#b3554d", "#ffe3de"] },
+  { src: "/home/team/kunal-s.webp", bg: ["#c5c0e3", "#6b5fa8", "#eceaff"] },
+  { src: "/home/team/dheeraj.webp", bg: ["#f4d29b", "#cc8a2e", "#fff1d6"] },
+  { src: "/home/team/sagar.webp", bg: ["#bfd8c6", "#5d8a6c", "#e6f4ea"] },
+  { src: "/home/team/kunal.webp", bg: ["#e3c1cf", "#9b5a76", "#fbe9f0"] },
+  { src: "/home/team/gautam.webp", bg: ["#f3c7a1", "#b8653a", "#ffe9d6"] },
+];
+
+// A row of tall portraits that rise into place one after another, then stay still. Each photo is sized
+// by the column's height, so the faces sit in the middle of the photo band at any screen size. Each fades
+// into its backdrop at the bottom, and the whole row fades out towards the headline. Phones show four
+// columns, tablets six, wider screens all seven.
 function HeroColumns() {
-  const columns = Array.from({ length: 8 }, (_, c) => {
-    const tiles = Array.from({ length: 5 }, (_, k) => TILES[(c * 2 + k * 3) % TILES.length]);
-    return { tiles, up: c % 2 === 0, dur: 46 + ((c * 7) % 5) * 6 };
-  });
   return (
     <div
       aria-hidden
-      className="fade-y-hero absolute inset-x-0 top-0 flex h-[clamp(420px,calc(232.8px+32.1vw),700px)] gap-3 overflow-hidden px-3"
+      className="fade-y-hero absolute inset-x-0 top-0 flex h-[56%] gap-1 overflow-hidden sm:h-[66%] md:gap-1.5"
     >
-      {columns.map((col, c) => (
+      {PORTRAITS.map(({ src, bg: [top, bottom, light] }, c) => (
         <div
-          key={c}
+          key={src}
           className={cn(
             "home-column-up relative h-full flex-1 overflow-hidden",
-            c >= 3 && "max-sm:hidden",
             c >= 4 && "max-md:hidden",
             c >= 6 && "max-lg:hidden"
           )}
-          style={{ "--delay": `${c * 0.06}s` }}
+          style={{
+            "--delay": `${c * 0.06}s`,
+            background: `radial-gradient(70% 32% at 50% 26%, ${light} 0%, transparent 100%), linear-gradient(170deg, ${top} 0%, ${bottom} 75%)`,
+          }}
         >
-          <div className={col.up ? "home-drift-up" : "home-drift-down"} style={{ "--dur": `${col.dur}s` }}>
-            {[...col.tiles, ...col.tiles].map((tile, k) => (
-              <div key={k} className={cn("pb-3", c % 2 === 1 && k === 0 && "pt-16")}>
-                {tile}
-              </div>
-            ))}
-          </div>
+          <Image
+            src={src}
+            alt=""
+            width={640}
+            height={800}
+            priority={c < 4}
+            sizes="(min-width: 1024px) 17vw, (min-width: 744px) 25vw, 38vw"
+            className="absolute left-1/2 top-[19%] h-[58%] w-auto sm:top-[15%] sm:h-[72%] max-w-none -translate-x-1/2 [mask-image:linear-gradient(180deg,#000_55%,transparent_92%)]"
+          />
         </div>
       ))}
-      {/* Darkens the tiles a little so the headline stays the focus. */}
-      <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/20 to-black/40" />
+      {/* Darkens the top for the header, and the whole row a little so the headline stays the focus. */}
+      <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/60 to-black/0" />
+      <div className="absolute inset-0 bg-black/10" />
     </div>
   );
 }
 
 export function Hero() {
   return (
-    <section aria-labelledby="hero-heading" className="relative z-10">
+    <section aria-labelledby="hero-heading" className="relative z-10 flex h-[100svh] min-h-[640px] max-h-[1000px] flex-col">
       <div aria-hidden className="hero-shape pointer-events-none absolute inset-0 overflow-hidden rounded-b-[32px] bg-[var(--ink)] md:rounded-b-[40px]">
         <HeroColumns />
         <div className="absolute -bottom-40 left-1/2 h-80 w-[60rem] -translate-x-1/2 rounded-full bg-brand-600/25 blur-3xl" />
       </div>
 
-      <div className="relative mx-auto flex max-w-5xl flex-col items-center px-4 pb-24 pt-[clamp(330px,calc(160px+26vw),560px)] text-center text-white sm:px-6 md:pb-28">
+      <div className="relative mx-auto mt-auto flex max-w-5xl flex-col items-center px-4 pb-16 text-center text-white sm:px-6 md:pb-20">
         <SplitHeading
           as="h1"
           id="hero-heading"
