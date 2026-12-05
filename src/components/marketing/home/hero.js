@@ -1,0 +1,181 @@
+import Link from "next/link";
+import { ArrowDown, Check } from "lucide-react";
+import { Logo } from "@/components/logo";
+import { cn } from "@/lib/utils";
+import { SplitHeading, CountRoll } from "./motion";
+import { TILES } from "./mockups";
+
+const NAV = [
+  { href: "#features", label: "Features" },
+  { href: "#examples", label: "Examples" },
+  { href: "#faq", label: "FAQ" },
+  { href: "/demo", label: "Demo" },
+];
+
+// The header sits over the dark hero and scrolls away with it.
+export function HomeHeader() {
+  return (
+    <header className="absolute inset-x-0 top-0 z-30">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 md:h-20 lg:px-10">
+        <Link href="/" aria-label="Home" className="home-rise" style={{ "--delay": "0.1s" }}>
+          <Logo tone="light" className="text-2xl" />
+        </Link>
+        <nav aria-label="Main" className="hidden items-center gap-8 text-sm md:flex">
+          {NAV.map((l, i) => (
+            <a
+              key={l.href}
+              href={l.href}
+              className="home-rise text-white/70 transition hover:text-white"
+              style={{ "--delay": `${0.15 + i * 0.05}s` }}
+            >
+              {l.label}
+            </a>
+          ))}
+        </nav>
+        <div className="home-rise flex items-center gap-1.5 sm:gap-3" style={{ "--delay": "0.35s" }}>
+          <Link href="/login" className="rounded-full px-3 py-2 text-sm font-medium text-white/85 transition hover:text-white">
+            Log in
+          </Link>
+          <Link
+            href="/signup"
+            className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-slate-900 transition hover:bg-brand-50 sm:px-5"
+          >
+            Sign up
+          </Link>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+// Columns of product tiles: they rise in one after another, then keep drifting slowly,
+// alternately up and down. On small screens fewer columns show.
+function HeroColumns() {
+  const columns = Array.from({ length: 8 }, (_, c) => {
+    const tiles = Array.from({ length: 5 }, (_, k) => TILES[(c * 2 + k * 3) % TILES.length]);
+    return { tiles, up: c % 2 === 0, dur: 46 + ((c * 7) % 5) * 6 };
+  });
+  return (
+    <div
+      aria-hidden
+      className="fade-y-hero absolute inset-x-0 top-0 flex h-[clamp(420px,calc(232.8px+32.1vw),700px)] gap-3 overflow-hidden px-3"
+    >
+      {columns.map((col, c) => (
+        <div
+          key={c}
+          className={cn(
+            "home-column-up relative h-full flex-1 overflow-hidden",
+            c >= 3 && "max-sm:hidden",
+            c >= 4 && "max-md:hidden",
+            c >= 6 && "max-lg:hidden"
+          )}
+          style={{ "--delay": `${c * 0.06}s` }}
+        >
+          <div className={col.up ? "home-drift-up" : "home-drift-down"} style={{ "--dur": `${col.dur}s` }}>
+            {[...col.tiles, ...col.tiles].map((tile, k) => (
+              <div key={k} className={cn("pb-3", c % 2 === 1 && k === 0 && "pt-16")}>
+                {tile}
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+      {/* Darkens the tiles a little so the headline stays the focus. */}
+      <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/20 to-black/40" />
+    </div>
+  );
+}
+
+export function Hero() {
+  return (
+    <section aria-labelledby="hero-heading" className="relative z-10">
+      <div aria-hidden className="hero-shape pointer-events-none absolute inset-0 overflow-hidden rounded-b-[32px] bg-[var(--ink)] md:rounded-b-[40px]">
+        <HeroColumns />
+        <div className="absolute -bottom-40 left-1/2 h-80 w-[60rem] -translate-x-1/2 rounded-full bg-brand-600/25 blur-3xl" />
+      </div>
+
+      <div className="relative mx-auto flex max-w-5xl flex-col items-center px-4 pb-24 pt-[clamp(330px,calc(160px+26vw),560px)] text-center text-white sm:px-6 md:pb-28">
+        <SplitHeading
+          as="h1"
+          id="hero-heading"
+          auto
+          delay={0.3}
+          parts={["Turn what you know into", { text: "an online school", className: "text-gradient-amber" }]}
+          className="max-w-[22ch] justify-center text-[clamp(36px,calc(28.571px+1.9048vw),60px)] font-bold leading-[1.05] tracking-[-0.02em]"
+        />
+        <p
+          className="home-rise mt-6 max-w-2xl text-base text-white/70 sm:text-lg"
+          style={{ "--delay": "0.75s" }}
+        >
+          Courses, community, certificates, Q&A and payments by UPI, cards or net banking. One platform,
+          built for teachers and creators in India.
+        </p>
+        <div className="home-rise mt-9 flex w-full flex-col gap-3 sm:w-auto sm:flex-row" style={{ "--delay": "0.9s" }}>
+          <Link
+            href="/signup"
+            className="inline-flex h-12 items-center justify-center rounded-full bg-gradient-to-r from-amber-400 via-brand-500 to-brand-600 px-8 text-base font-semibold text-white shadow-lg shadow-brand-600/40 transition hover:brightness-110"
+          >
+            Get started free
+          </Link>
+          <Link
+            href="/demo"
+            className="inline-flex h-12 items-center justify-center rounded-full border border-white/25 bg-white/5 px-8 text-base font-semibold text-white backdrop-blur transition hover:bg-white/15"
+          >
+            Try the demo school
+          </Link>
+        </div>
+        <ul className="home-rise mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-white/60" style={{ "--delay": "1.05s" }}>
+          {["No code needed", "Students pay by UPI", "Works great on phones"].map((t) => (
+            <li key={t} className="flex items-center gap-2">
+              <Check className="h-4 w-4 text-amber-400" aria-hidden /> {t}
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {/* Sits in the notch cut out of the hero's lower edge. */}
+      <a
+        href="#stats"
+        aria-label="Scroll down"
+        className="home-rise absolute bottom-0 left-1/2 flex h-9 w-9 -translate-x-1/2 items-center justify-center rounded-full bg-gradient-to-br from-amber-400 to-brand-600 text-white shadow-lg shadow-brand-600/30"
+        style={{ "--delay": "1.2s" }}
+      >
+        <ArrowDown className="h-4 w-4" aria-hidden />
+      </a>
+    </section>
+  );
+}
+
+// Three facts about the platform, with digits that roll up into place.
+export function Stats({ commission }) {
+  const stats = [
+    { value: "6", label: "kinds of lessons", note: "Video, YouTube, PDF, audio, image and text" },
+    { value: `${100 - commission}%`, label: "of every sale is yours", note: `We keep ${commission}% of each paid sale` },
+    { value: "3", label: "ways for students to pay", note: "UPI, cards and net banking" },
+  ];
+  return (
+    <section id="stats" aria-labelledby="stats-heading" className="relative scroll-mt-8 bg-white">
+      <div className="mx-auto max-w-6xl px-4 pb-20 pt-20 sm:px-6 md:pb-28 md:pt-28">
+        <SplitHeading
+          id="stats-heading"
+          parts={["Everything a teacher needs.", { text: "Nothing they don’t.", className: "text-gradient-brand" }]}
+          className="justify-center text-center text-[clamp(30px,calc(26.057px+1.5238vw),48px)] font-bold leading-[1.05] tracking-[-0.02em] text-[var(--ink)]"
+        />
+        <dl className="mt-14 grid gap-10 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-slate-200">
+          {stats.map((s) => (
+            <div key={s.label} className="flex flex-col items-center px-6 text-center">
+              <dt className="sr-only">{s.label}</dt>
+              <dd className="order-first text-[clamp(48px,6vw,80px)] font-bold leading-none tracking-[-0.04em] text-[var(--ink)]">
+                <CountRoll value={s.value} />
+              </dd>
+              <dd aria-hidden className="mt-3 text-base font-semibold text-slate-900">
+                {s.label}
+              </dd>
+              <dd className="mt-1 text-sm text-muted-foreground">{s.note}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </section>
+  );
+}
