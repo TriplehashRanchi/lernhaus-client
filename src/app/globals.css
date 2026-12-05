@@ -132,6 +132,201 @@
   }
 }
 
+/* ------------------------------------------------------------------------------------------
+ * Homepage motion (see src/components/marketing/home/). Every animation here is switched off
+ * when reduced motion is preferred, at the bottom of this block.
+ * ------------------------------------------------------------------------------------------ */
+:root {
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+  --ink: #111111;
+  --sand: #f6f2ef;
+}
+
+@keyframes home-rise-in { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+@keyframes home-column-up { from { opacity: 0; transform: translateY(64px); } to { opacity: 1; transform: none; } }
+@keyframes home-char-rise { from { opacity: 0; transform: translateY(0.5em); } to { opacity: 1; transform: none; } }
+@keyframes home-soft-fade { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes home-drift-up { from { transform: translateY(0); } to { transform: translateY(-50%); } }
+@keyframes home-drift-down { from { transform: translateY(-50%); } to { transform: translateY(0); } }
+@keyframes home-marquee-left { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes home-marquee-right { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+@keyframes home-flow { from { transform: translateX(0); } to { transform: translateX(-33.3333%); } }
+@keyframes home-glow-pulse {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.85); }
+  40% { opacity: 1; transform: translate(-50%, -50%) scale(1.06); }
+  to { opacity: 0.55; transform: translate(-50%, -50%) scale(1); }
+}
+@keyframes home-ping { 0% { transform: scale(1); opacity: 0.6; } 100% { transform: scale(2.2); opacity: 0; } }
+
+.home-rise { animation: home-rise-in 0.9s var(--ease-out-expo) both; animation-delay: var(--delay, 0s); }
+.home-column-up { animation: home-column-up 0.9s var(--ease-out-expo) both; animation-delay: var(--delay, 0s); }
+.home-soft-fade { animation: home-soft-fade 0.42s cubic-bezier(0.33, 1, 0.68, 1) both; }
+.home-drift-up { animation: home-drift-up var(--dur, 40s) linear infinite; }
+.home-drift-down { animation: home-drift-down var(--dur, 40s) linear infinite; }
+.home-marquee-left { animation: home-marquee-left var(--dur, 40s) linear infinite; }
+.home-marquee-right { animation: home-marquee-right var(--dur, 40s) linear infinite; }
+.home-marquee:hover .home-marquee-left,
+.home-marquee:hover .home-marquee-right { animation-play-state: paused; }
+.home-ping { animation: home-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite; }
+
+/* Headings split into letters that rise in turn (SplitHeading). */
+.heading-char { display: inline-block; }
+[data-chars="pending"] .heading-char { opacity: 0; transform: translateY(0.5em); }
+[data-chars="play"] .heading-char {
+  animation: home-char-rise 0.62s var(--ease-out-expo) both;
+  animation-delay: calc(var(--d, 0s) + var(--i, 0) * 24ms);
+}
+/* A gradient that runs across the whole phrase, even though each letter is its own box: each
+   letter shows its own slice of one gradient (positions are set by SplitHeading). */
+.text-gradient-amber {
+  --text-grad: linear-gradient(90deg, #ffd9a0 0%, #fbb040 40%, #f2711c 75%, #ed4c10 100%);
+  background-image: var(--text-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.text-gradient-brand {
+  --text-grad: linear-gradient(90deg, #f59e0b 0%, #ed4c10 60%, #b4350a 100%);
+  background-image: var(--text-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+[data-split].text-gradient-amber,
+[data-split].text-gradient-brand { background-image: none; }
+[data-split].text-gradient-amber .heading-char,
+[data-split].text-gradient-brand .heading-char {
+  background-image: var(--text-grad);
+  background-size: var(--gw, 100%) var(--gh, 100%);
+  background-position: calc(-1 * var(--gx, 0px)) calc(-1 * var(--gy, 0px));
+  background-repeat: no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  margin-block: -0.25em;
+  padding-block: 0.25em;
+}
+
+/* The dark hero ends with a soft notch cut out of its bottom edge. */
+.hero-shape {
+  --notch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 116 42'%3E%3Cpath d='M116 42C107.163 42 100.287 34.582 96.999 26.38C90.801 10.919 75.676 0 58 0C40.324 0 25.199 10.919 19.001 26.38C15.713 34.582 8.837 42 0 42Z'/%3E%3C/svg%3E");
+  -webkit-mask: linear-gradient(#000 0 0), var(--notch) bottom center / 116px 42px no-repeat;
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) exclude, var(--notch) bottom center / 116px 42px no-repeat;
+}
+
+/* Rolling digits (CountRoll): each digit is a column of 0-9 that slides to its value. */
+.count-digit { display: inline-block; height: 1em; overflow: hidden; line-height: 1; vertical-align: top; }
+.count-digit > span {
+  display: flex;
+  flex-direction: column;
+  transform: translateY(0);
+  transition: transform 1.6s var(--ease-out-expo);
+  transition-delay: var(--d, 0s);
+}
+.count-digit > span > span { height: 1em; line-height: 1; }
+
+/* The active tab carries a gradient that keeps flowing sideways. */
+.tab-gradient-flow {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 300%;
+  background-image: linear-gradient(90deg, #fff1df 0%, #fff7ee 9%, #ffe9c2 18%, #ffda91 25%, #fec774 34%, #fcac4d 42%, #fa982b 50%, #fcac4d 58%, #fec774 66%, #ffda91 75%, #ffe9c2 82%, #fff7ee 91%, #fff1df 100%);
+  background-size: 33.3333% 100%;
+  background-repeat: repeat-x;
+  animation: home-flow 6s linear infinite;
+  will-change: transform;
+}
+
+/* Scroll-driven tabs: the card stays in view while the section scrolls past behind it. Only on
+   wide, tall enough screens; elsewhere the card scrolls normally and the tabs switch on tap. */
+.tab-stage { --card-h: 640px; }
+@media (min-width: 1024px) and (min-height: 680px) {
+  .tab-stage { height: calc(var(--card-h) + var(--runway, 240vh)); }
+  .tab-stage-card { position: sticky; top: max(16px, calc((100svh - var(--card-h)) / 2)); height: var(--card-h); }
+}
+
+/* A strip of tape that unrolls over a word when it comes into view (TapeWord). */
+.tape { position: relative; display: inline-block; white-space: nowrap; margin-inline: 0.1em; }
+.tape-face {
+  display: inline-block;
+  padding: 0.04em 0.32em 0.1em;
+  border-radius: 0.12em;
+  color: #2b2622;
+  background:
+    linear-gradient(#ffffff8c 0%, #ffffff24 32%, #fff0 58%, #1a171412 100%),
+    repeating-linear-gradient(90deg, #1a171408 0 1px, #0000 1px 4px),
+    repeating-linear-gradient(0deg, #1a171406 0 1px, #0000 1px 4px),
+    #ffd59a;
+  filter: drop-shadow(0 1px 1px #1a171424) drop-shadow(0 8px 14px #1a17141a);
+  clip-path: inset(-20% 100% -20% 0);
+  transform: rotate(-1.5deg);
+  transition: clip-path 0.9s var(--ease-out-expo) 0.15s;
+}
+.tape-roll {
+  position: absolute;
+  top: -8%;
+  height: 116%;
+  width: 0.5em;
+  left: 0;
+  border-radius: 999px;
+  opacity: 0;
+  background: linear-gradient(90deg, #c98a3a 0%, #ffd59a 30%, #fff3e0 50%, #ffcf8a 70%, #c98a3a 100%);
+  box-shadow: 0 10px 18px -8px #1a171459;
+  transition: left 0.9s var(--ease-out-expo) 0.15s, opacity 0.3s ease 0.15s;
+}
+.tape[data-on] .tape-face { clip-path: inset(-20% -10% -20% 0); }
+.tape[data-on] .tape-roll { left: calc(100% - 0.25em); opacity: 1; }
+.tape[data-done] .tape-roll { opacity: 0; transition: opacity 0.4s ease; }
+
+/* A soft glow that pulses once behind the centre card. */
+.home-glow { opacity: 0; transform: translate(-50%, -50%) scale(0.85); }
+.home-glow[data-on] { animation: home-glow-pulse 1.6s var(--ease-out-expo) forwards; }
+
+/* A light that keeps travelling round a card's border. */
+@property --ai-border-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@keyframes home-border-spin { to { --ai-border-angle: 360deg; } }
+.ai-border { position: relative; isolation: isolate; }
+.ai-border::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: 2;
+  padding: 2px;
+  border-radius: inherit;
+  background: conic-gradient(from var(--ai-border-angle), #ff6e2300 0deg, #ff6e2300 252deg, #f6bb22 288deg, #ed4c10 342deg, #ff6e2300 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: 0.8;
+  pointer-events: none;
+  animation: home-border-spin 4s linear infinite;
+}
+
+/* Fades the ends of a sideways strip. */
+.fade-x { mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
+.fade-y-hero {
+  mask-image: linear-gradient(180deg, #000 0%, #000 52%, rgba(0, 0, 0, 0.78) 61%, rgba(0, 0, 0, 0.5) 69%, rgba(0, 0, 0, 0.26) 76%, rgba(0, 0, 0, 0.1) 82%, transparent 92%);
+}
+
+/* The final call to action sits on a dark panel with rounded lower corners on wider screens. */
+@media (min-width: 744px) { .final-backdrop { clip-path: inset(0 24px 24px round 32px); } }
+@media (min-width: 1024px) { .final-backdrop { clip-path: inset(0 clamp(24px, 3vw, 48px) 24px round 48px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .home-rise, .home-column-up, .home-soft-fade, .home-drift-up, .home-drift-down,
+  .home-marquee-left, .home-marquee-right, .home-ping, .tab-gradient-flow, .ai-border::after { animation: none; }
+  [data-chars] .heading-char { opacity: 1; animation: none; transform: none; }
+  .count-digit > span { transition: none; }
+  .tape-face { clip-path: none; transition: none; }
+  .tape-roll { display: none; }
+  .home-glow { opacity: 0.55; transform: translate(-50%, -50%); }
+  .home-glow[data-on] { animation: none; }
+  .tab-stage { height: auto !important; }
+  .tab-stage-card { position: relative !important; top: auto !important; height: auto !important; }
+}
+
 /* Styles for sanitised rich-text content (offer descriptions) and the editor. */
 .rich-text > * + * { margin-top: 0.75em; }
 .rich-text h2 { font-size: 1.25em; font-weight: 600; line-height: 1.3; }
