@@ -96,6 +96,7 @@ model User {
   affiliations           Affiliate[]
   questions              LessonQuestion[]
   answers                LessonReply[]
+  teamMembership         TeamMember?
 }
 
 model Creator {
@@ -135,6 +136,7 @@ model Creator {
   channels             Channel[]
   communityLinks       CommunityLink[]
   conversations        Conversation[]
+  team                 TeamMember[]
 }
 
 // The sellable product. Price, sales page and checkout live here; courses are the
@@ -1109,4 +1111,21 @@ model ConversationRead {
 
   @@id([conversationId, userId])
   @@index([userId])
+}
+
+// Someone the creator lets run their dashboard. Matched by email until they first sign in, then by userId too.
+// modules lists the dashboard parts they can use; ["*"] means Admin (all of them, including ones added later).
+model TeamMember {
+  id        String    @id @default(cuid())
+  creatorId String
+  email     String    @unique // trimmed, lowercase
+  userId    String?   @unique @db.Uuid
+  modules   String[]
+  invitedAt DateTime  @default(now())
+  joinedAt  DateTime?
+
+  creator Creator @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  user    User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([creatorId])
 }

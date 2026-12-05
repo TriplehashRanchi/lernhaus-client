@@ -1,0 +1,130 @@
+import { db } from "@/lib/db";
+import { isAdminEmail } from "@/lib/admin-emails";
+
+// Team access: a creator lets other people run their dashboard. Each member has the modules (parts of the
+// dashboard) they may use; ["*"] is Admin, which is every module, including ones added later. Payout details,
+// withdrawing money and managing the team stay with the owner whatever a member has.
+
+export const ALL = "*";
+
+export const MODULES = [
+  { key: "offers", label: "Offers" },
+  { key: "courses", label: "Courses" },
+  { key: "storefront", label: "Storefront" },
+  { key: "coupons", label: "Coupons" },
+  { key: "certificates", label: "Certificates" },
+  { key: "community", label: "Community" },
+  { key: "automations", label: "Automations" },
+  { key: "gamification", label: "Gamification" },
+  { key: "affiliates", label: "Affiliates" },
+  { key: "students", label: "Students" },
+  { key: "orders", label: "Orders" },
+  { key: "earnings", label: "Earnings" },
+];
+
+const KEYS = new Set(MODULES.map((m) => m.key));
+
+// The owner (member = null) can use everything.
+export function hasModule(member, key) {
+  if (!member) return true;
+  return member.modules.includes(ALL) || member.modules.includes(key);
+}
+
+export const isAdminMember = (member) => Boolean(member?.modules.includes(ALL));
+
+export function normalEmail(email) {
+  return String(email ?? "").trim().toLowerCase();
+}
+
+// Which school this person runs, and as what: { creator, member } with member = null for the owner, or null
+// when they run none. The first time an invited person signs in, the invite is tied to their account.
+export async function schoolFor(userId, email) {
+  if (!userId) return null;
+  const own = await db.creator.findUnique({ where: { userId } });
+  if (own) return { creator: own, member: null };
+  let member = await db.teamMember.findUnique({ where: { userId }, include: { creator: true } });
+  if (!member && email) {
+    const invite = await db.teamMember.findUnique({ where: { email: normalEmail(email) } });
+    if (invite && !invite.userId) {
+      member = await db.teamMember.update({
+        where: { id: invite.id },
+        data: { userId, joinedAt: new Date() },
+        include: { creator: true },
+      });
+    }
+  }
+  if (!member) return null;
+  const { creator, ...rest } = member;
+  return { creator, member: rest };
+}
+
+// The person's standing in a school's chat and community: "owner", "member" (a member who has Community), or null.
+export async function staffRole(userId, creatorId) {
+  if (!userId || !creatorId) return null;
+  const creator = await db.creator.findUnique({ where: { id: creatorId }, select: { userId: true } });
+  if (!creator) return null;
+  if (creator.userId === userId) return "owner";
+  const member = await db.teamMember.findUnique({ where: { userId } });
+  return member && member.creatorId === creatorId && hasModule(member, "community") ? "member" : null;
+}
+
+// Who speaks for the school: the owner and every member who has signed in. Used to label messages.
+export async function staffUserIds(creatorId) {
+  const [creator, members] = await Promise.all([
+    db.creator.findUnique({ where: { id: creatorId }, select: { userId: true } }),
+    db.teamMember.findMany({ where: { creatorId, userId: { not: null } }, select: { userId: true } }),
+  ]);
+  return { ownerId: creator?.userId ?? null, memberIds: new Set(members.map((m) => m.userId)) };
+}
+
+function cleanModules(modules) {
+  const list = [...new Set((Array.isArray(modules) ? modules : []).map(String))];
+  if (list.includes(ALL)) return { ok: true, modules: [ALL] };
+  if (!list.length) return { error: "Pick at least one module, or make them an Admin." };
+  if (list.some((k) => !KEYS.has(k))) return { error: "Unknown module." };
+  return { ok: true, modules: MODULES.map((m) => m.key).filter((k) => list.includes(k)) };
+}
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export async function addMember({ creatorId, ownerEmail, email, modules }) {
+  const address = normalEmail(email);
+  if (!EMAIL.test(address) || address.length > 254) return { error: "Enter a valid email address." };
+  if (address === normalEmail(ownerEmail)) return { error: "That's your own email." };
+  if (isAdminEmail(address)) return { error: "This email can't be added to a team." };
+  const picked = cleanModules(modules);
+  if (picked.error) return picked;
+  const [user, taken] = await Promise.all([
+    db.user.findUnique({ where: { email: address }, select: { id: true, creator: { select: { id: true } } } }),
+    db.teamMember.findUnique({ where: { email: address }, select: { creatorId: true } }),
+  ]);
+  if (user?.creator) return { error: "This email already has its own school. They need a different email to join your team." };
+  if (taken) return { error: taken.creatorId === creatorId ? "They're already on your team." : "This email is already on another school's team." };
+  try {
+    const member = await db.teamMember.create({ data: { creatorId, email: address, modules: picked.modules } });
+    return { ok: true, member };
+  } catch (e) {
+    if (e?.code === "P2002") return { error: "This email is already on a team." };
+    throw e;
+  }
+}
+
+export async function updateMember({ creatorId, id, modules }) {
+  const picked = cleanModules(modules);
+  if (picked.error) return picked;
+  const { count } = await db.teamMember.updateMany({ where: { id: String(id ?? ""), creatorId }, data: { modules: picked.modules } });
+  return count ? { ok: true } : { error: "That member is no longer on your team." };
+}
+
+export async function removeMember({ creatorId, id }) {
+  const { count } = await db.teamMember.deleteMany({ where: { id: String(id ?? ""), creatorId } });
+  return count ? { ok: true } : { error: "That member is no longer on your team." };
+}
+
+export function listMembers(creatorId) {
+  return db.teamMember.findMany({
+    where: { creatorId },
+    orderBy: { invitedAt: "asc" },
+    include: { user: { select: { name: true, avatarUrl: true } } },
+  });
+}
