@@ -1,4 +1,4 @@
-import { requireCreator } from "@/lib/auth";
+import { requireModule } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { loadFeed } from "@/lib/community";
 import { Feed } from "@/components/community/feed";
@@ -7,7 +7,7 @@ export const metadata = { title: "Community" };
 
 // The creator's feed: the post bar at the top, the filters, then every post (live and scheduled).
 export default async function CommunityPage({ searchParams }) {
-  const { user, creator } = await requireCreator("/dashboard/community");
+  const { user, creator } = await requireModule("community", "/dashboard/community");
   const sp = await searchParams;
   const filter = ["pinned", "scheduled"].includes(sp?.filter) ? sp.filter : "all";
   const { posts, hasMore } = await loadFeed({ creatorId: creator.id, viewerId: user.id, mode: "creator", filter });

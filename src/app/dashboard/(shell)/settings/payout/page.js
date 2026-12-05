@@ -1,12 +1,12 @@
 import { db } from "@/lib/db";
-import { requireCreator } from "@/lib/auth";
+import { requireOwner } from "@/lib/auth";
 import { PayoutSection } from "@/components/settings/payout-section";
 import { SettingsHeader } from "@/components/settings/settings-shell";
 
 export const metadata = { title: "Payment details" };
 
 export default async function PayoutSettingsPage() {
-  const { creator } = await requireCreator("/dashboard/settings/payout");
+  const { creator } = await requireOwner("/dashboard/settings/payout");
   const [account, openPayouts] = await Promise.all([
     db.payoutAccount.findUnique({ where: { creatorId: creator.id } }),
     db.payout.count({ where: { creatorId: creator.id, status: "REQUESTED" } }),

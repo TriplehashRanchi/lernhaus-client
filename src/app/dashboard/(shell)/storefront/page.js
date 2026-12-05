@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireCreator } from "@/lib/auth";
+import { requireModule } from "@/lib/auth";
 import { siteUrl } from "@/lib/site-url";
 import { StoreIcon } from "@/components/dashboard/store-icon";
 import { StorefrontLink } from "@/components/storefront/storefront-link";
@@ -7,7 +7,7 @@ import { StorefrontLink } from "@/components/storefront/storefront-link";
 export const metadata = { title: "Storefront" };
 
 export default async function StorefrontPage() {
-  const { creator } = await requireCreator("/dashboard/storefront");
+  const { creator } = await requireModule("storefront", "/dashboard/storefront");
   const link = `${siteUrl()}/c/${creator.slug}`;
   return (
     <div className="w-full">

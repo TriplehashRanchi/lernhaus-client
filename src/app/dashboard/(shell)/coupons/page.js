@@ -1,6 +1,6 @@
 import { TicketPercent } from "lucide-react";
 import { db } from "@/lib/db";
-import { requireCreator } from "@/lib/auth";
+import { requireModule } from "@/lib/auth";
 import { couponLabel } from "@/lib/coupons";
 import { formatInr } from "@/lib/money";
 import { formatDateTime } from "@/lib/dates";
@@ -23,7 +23,7 @@ function statusOf(c, now) {
 }
 
 export default async function CouponsPage() {
-  const { creator } = await requireCreator("/dashboard/coupons");
+  const { creator } = await requireModule("coupons", "/dashboard/coupons");
   const now = new Date();
 
   const [coupons, offers, savings] = await Promise.all([

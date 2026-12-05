@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Award, BookOpen, CheckCircle2 } from "lucide-react";
 import { db } from "@/lib/db";
-import { requireCreator } from "@/lib/auth";
+import { requireModule } from "@/lib/auth";
 import { buttonVariants } from "@/components/ui/button";
 import { CertificateEditor } from "@/components/certificates/certificate-editor";
 import { cn } from "@/lib/utils";
@@ -39,7 +39,7 @@ function NothingToCreate({ hasCourses }) {
 }
 
 export default async function NewCertificatePage() {
-  const { creator } = await requireCreator("/dashboard/certificates/new");
+  const { creator } = await requireModule("certificates", "/dashboard/certificates/new");
   // Courses that do not have a certificate yet.
   const courses = await db.course.findMany({
     where: { creatorId: creator.id, status: { not: "ARCHIVED" }, certificateTemplate: null },

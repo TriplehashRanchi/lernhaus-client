@@ -6,7 +6,11 @@ import { createCoupon, deleteCoupon } from "@/app/dashboard/coupons/actions";
 import { requireCreator } from "@/lib/auth";
 import { resetDb, makeCreator, makeOffer, makePendingOrder, days } from "../helpers/factory.js";
 
-vi.mock("@/lib/auth", () => ({ requireCreator: vi.fn() }));
+// The module and owner guards ask the same "who is signed in" as requireCreator, so they follow its mock.
+vi.mock("@/lib/auth", () => {
+  const requireCreator = vi.fn();
+  return { requireCreator, requireModule: vi.fn((_key, path) => requireCreator(path)), requireOwner: vi.fn((path) => requireCreator(path)) };
+});
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/purchase-email", () => ({ sendAccessEmail: vi.fn(async () => {}) }));
 vi.mock("@/lib/supabase/admin", async () => (await import("../helpers/fake-supabase.js")).fakeSupabaseAdmin());

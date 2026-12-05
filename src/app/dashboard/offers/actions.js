@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { requireCreator } from "@/lib/auth";
+import { requireModule } from "@/lib/auth";
 import { rupeesToPaise } from "@/lib/money";
 import { slugify } from "@/lib/slug";
 import { readImage, uploadPublicImage } from "@/lib/storage";
@@ -41,7 +41,7 @@ async function uniqueSlug(creatorId, base) {
 
 // Creates (id is empty) or updates an offer. Returns { ok, id } or { error, fieldErrors }.
 export async function saveOffer(id, formData) {
-  const { user, creator } = await requireCreator("/dashboard/offers");
+  const { user, creator } = await requireModule("offers", "/dashboard/offers");
 
   let courseIds = [];
   try {
@@ -153,7 +153,7 @@ export async function saveOffer(id, formData) {
 
 // Publish, unpublish (back to draft), archive or restore.
 export async function setOfferStatus(id, status) {
-  const { creator } = await requireCreator("/dashboard/offers");
+  const { creator } = await requireModule("offers", "/dashboard/offers");
   if (!["DRAFT", "PUBLISHED", "ARCHIVED"].includes(status)) return { error: "Unknown status." };
 
   const offer = await db.offer.findFirst({
@@ -173,7 +173,7 @@ export async function setOfferStatus(id, status) {
 
 // Only drafts that never had an order can be deleted; everything else is archived.
 export async function deleteOffer(id) {
-  const { creator } = await requireCreator("/dashboard/offers");
+  const { creator } = await requireModule("offers", "/dashboard/offers");
   const offer = await db.offer.findFirst({
     where: { id, creatorId: creator.id },
     include: { _count: { select: { orders: true } } },

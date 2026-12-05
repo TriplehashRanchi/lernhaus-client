@@ -1,3 +1,4 @@
+import { staffRole, teamMemberName, teamUserIds } from "@/lib/team";
 import { db } from "@/lib/db";
 import { studentDisplayName } from "@/lib/certificates";
 import { channelAccessFilter, loadChannel } from "@/lib/channels";
@@ -42,16 +43,18 @@ export async function openRoom({ scope, id, userId }) {
       role,
       canWrite: role === "creator" || channel.studentsCanWrite,
       creatorId: channel.creatorId,
-      creator: { userId: channel.creatorUserId, name: channel.creatorName, avatarUrl: channel.creatorAvatarUrl },
+      creator: { userId: channel.creatorUserId, name: channel.creatorName, avatarUrl: channel.creatorAvatarUrl, teamIds: await teamUserIds(channel.creatorId) },
       notify: [roomTopic(scope, id)],
     };
   }
   if (scope === "dm") {
     const c = await db.conversation.findUnique({ where: { id }, include: { creator: { select: { userId: true, displayName: true, avatarUrl: true } } } });
     if (!c) return null;
-    const creator = { userId: c.creator.userId, name: c.creator.displayName, avatarUrl: c.creator.avatarUrl };
-    const notify = [roomTopic(scope, id), userTopic(c.creator.userId), userTopic(c.studentId)];
-    if (c.creator.userId === userId) return { scope, id, role: "creator", canWrite: true, creatorId: c.creatorId, creator, notify, studentId: c.studentId };
+    const teamIds = await teamUserIds(c.creatorId);
+    const creator = { userId: c.creator.userId, name: c.creator.displayName, avatarUrl: c.creator.avatarUrl, teamIds };
+    const notify = [roomTopic(scope, id), userTopic(c.creator.userId), ...[...teamIds].map(userTopic), userTopic(c.studentId)];
+    // The owner, or a team member with Community, answers for the school.
+    if (c.creator.userId === userId || (await staffRole(userId, c.creatorId))) return { scope, id, role: "creator", canWrite: true, creatorId: c.creatorId, creator, notify, studentId: c.studentId };
     if (c.studentId === userId && (await isStudentOf(userId, c.creatorId))) {
       return { scope, id, role: "student", canWrite: true, creatorId: c.creatorId, creator, notify, studentId: c.studentId };
     }
@@ -67,6 +70,8 @@ const defaultSign = async (path, { name, inline }) => signedDownloadUrl(path, 60
 
 async function shape(m, { userId, creator, sign }) {
   const byCreator = m.userId === creator.userId;
+  // A team member writes under their own name, with a "Team" tag, and counts as the school.
+  const byTeam = !byCreator && Boolean(creator.teamIds?.has(m.userId));
   const deleted = Boolean(m.deletedAt);
   let attachment = null;
   if (m.attachmentPath && !deleted) {
@@ -88,7 +93,13 @@ async function shape(m, { userId, creator, sign }) {
     edited: Boolean(m.editedAt) && !deleted,
     pinned: Boolean(m.pinnedAt) && !deleted,
     body: deleted ? "" : m.body,
-    sender: { id: m.userId, isCreator: byCreator, name: byCreator ? creator.name : studentDisplayName(m.user), avatarUrl: byCreator ? creator.avatarUrl : m.user.avatarUrl },
+    sender: {
+      id: m.userId,
+      isCreator: byCreator || byTeam,
+      isTeam: byTeam,
+      name: byCreator ? creator.name : byTeam ? teamMemberName(m.user) : studentDisplayName(m.user),
+      avatarUrl: byCreator ? creator.avatarUrl : m.user.avatarUrl,
+    },
     attachment,
   };
 }
@@ -117,7 +128,7 @@ export async function loadMessages({ scope, id, userId, before, after, take = PA
   const messages = await Promise.all(rows.map((m) => shape(m, { userId, creator: room.creator, sign })));
   // The latest pinned messages, for the bar at the top of the chat.
   const pinnedRows = await db.chatMessage.findMany({ where: { ...base, pinnedAt: { not: null }, deletedAt: null }, orderBy: { pinnedAt: "desc" }, take: 3, include });
-  const pins = (await Promise.all(pinnedRows.map((m) => shape(m, { userId, creator: room.creator, sign: async () => null })))).map((m) => ({ id: m.id, at: m.at, name: m.sender.name, avatarUrl: m.sender.avatarUrl, isCreator: m.sender.isCreator, text: (m.body || (m.attachment ? `Sent a file: ${m.attachment.name}` : "")).slice(0, 140) }));
+  const pins = (await Promise.all(pinnedRows.map((m) => shape(m, { userId, creator: room.creator, sign: async () => null })))).map((m) => ({ id: m.id, at: m.at, name: m.sender.name, avatarUrl: m.sender.avatarUrl, isCreator: m.sender.isCreator, isTeam: m.sender.isTeam, text: (m.body || (m.attachment ? `Sent a file: ${m.attachment.name}` : "")).slice(0, 140) }));
   return { messages, pins, hasMore, room: { scope, id, role: room.role, canWrite: room.canWrite } };
 }
 
@@ -181,15 +192,16 @@ export async function pinMessage({ messageId, userId, pinned }) {
 export async function deleteMessage({ messageId, userId }) {
   const m = await db.chatMessage.findUnique({
     where: { id: messageId },
-    include: { channel: { select: { id: true, creator: { select: { userId: true } } } }, conversation: { select: { id: true, studentId: true, creator: { select: { userId: true } } } } },
+    include: { channel: { select: { id: true, creatorId: true } }, conversation: { select: { id: true, studentId: true, creatorId: true, creator: { select: { userId: true } } } } },
   });
   if (!m) return { error: "This message no longer exists." };
-  const owner = m.channel?.creator.userId ?? m.conversation?.creator.userId;
-  if (m.userId !== userId && owner !== userId) return { error: "You cannot delete this message." };
+  const creatorId = m.channel?.creatorId ?? m.conversation?.creatorId;
+  if (m.userId !== userId && !(await staffRole(userId, creatorId))) return { error: "You cannot delete this message." };
   if (!m.deletedAt) {
     await db.chatMessage.update({ where: { id: messageId }, data: { deletedAt: new Date(), pinnedAt: null, body: "", attachmentPath: null, attachmentName: null, attachmentSize: null, attachmentMime: null } });
   }
-  const notify = m.channel ? [roomTopic("channel", m.channel.id)] : [roomTopic("dm", m.conversation.id), userTopic(m.conversation.creator.userId), userTopic(m.conversation.studentId)];
+  const team = m.conversation ? [...(await teamUserIds(creatorId))].map(userTopic) : [];
+  const notify = m.channel ? [roomTopic("channel", m.channel.id)] : [roomTopic("dm", m.conversation.id), userTopic(m.conversation.creator.userId), ...team, userTopic(m.conversation.studentId)];
   return { ok: true, removedPath: m.attachmentPath, notify };
 }
 
@@ -227,7 +239,7 @@ export async function unreadCounts({ userId, channelIds = [], conversationIds = 
 
 // What the community menu needs: the unread number of each chat-enabled channel, and of all direct conversations.
 export async function loadChatSummary({ userId, channelIds }) {
-  const conversations = await db.conversation.findMany({ where: { OR: [{ studentId: userId }, { creator: { userId } }] }, select: { id: true }, take: 500 });
+  const conversations = await db.conversation.findMany({ where: { OR: [{ studentId: userId }, { creator: { userId } }, { creator: { team: { some: { userId } } } }] }, select: { id: true }, take: 500 });
   const counts = await unreadCounts({ userId, channelIds, conversationIds: conversations.map((c) => c.id) });
   return { channels: counts.channels, dm: Object.values(counts.conversations).reduce((a, b) => a + b, 0) };
 }
@@ -239,7 +251,7 @@ export async function loadChatSummary({ userId, channelIds }) {
 export async function startConversation({ creatorId, studentId, byUserId }) {
   const creator = await db.creator.findUnique({ where: { id: creatorId }, select: { id: true, userId: true } });
   if (!creator) return { error: "This creator no longer exists." };
-  if (byUserId !== creator.userId && byUserId !== studentId) return { error: "You cannot start this conversation." };
+  if (byUserId !== studentId && !(await staffRole(byUserId, creatorId))) return { error: "You cannot start this conversation." };
   if (!(await isStudentOf(studentId, creatorId))) return { error: byUserId === studentId ? "You can message a creator once you have bought from them." : "This person is not one of your students." };
   const found = await db.conversation.upsert({ where: { creatorId_studentId: { creatorId, studentId } }, create: { creatorId, studentId }, update: {}, select: { id: true } });
   return { ok: true, id: found.id };

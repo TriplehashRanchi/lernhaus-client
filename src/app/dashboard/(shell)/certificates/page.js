@@ -1,6 +1,6 @@
 import { Award } from "lucide-react";
 import { db } from "@/lib/db";
-import { requireCreator } from "@/lib/auth";
+import { requireModule } from "@/lib/auth";
 import { formatDate } from "@/lib/dates";
 import { EmptyState } from "@/components/empty-state";
 import { CertificateActions } from "@/components/certificates/certificate-actions";
@@ -13,7 +13,7 @@ export const metadata = { title: "Certificates" };
 const divider = "relative px-4 py-5 font-semibold before:absolute before:left-0 before:top-1/4 before:h-1/2 before:w-px before:bg-border";
 
 export default async function CertificatesPage() {
-  const { creator } = await requireCreator("/dashboard/certificates");
+  const { creator } = await requireModule("certificates", "/dashboard/certificates");
 
   const templates = await db.certificateTemplate.findMany({
     where: { creatorId: creator.id },

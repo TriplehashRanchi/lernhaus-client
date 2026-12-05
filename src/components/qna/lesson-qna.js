@@ -217,7 +217,7 @@ function Detail({ questionId, onBack }) {
           <div className="min-w-0 flex-1">
             <p className="flex flex-wrap items-center gap-2">
               <span className="text-base font-semibold">{r.author.name}</span>
-              {r.fromCreator && <CreatorBadge />}
+              {r.fromCreator && <CreatorBadge team={r.author.isTeam} />}
             </p>
             <p className="mt-1 text-sm text-slate-500">{qnaDate(r.createdAt)}</p>
             <Message html={r.body} imageUrl={r.imageUrl} />

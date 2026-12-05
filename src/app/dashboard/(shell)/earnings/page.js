@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { BadgeCheck, Clock, TriangleAlert, Wallet } from "lucide-react";
 import { db } from "@/lib/db";
-import { requireCreator } from "@/lib/auth";
+import { requireModule } from "@/lib/auth";
 import { formatInr } from "@/lib/money";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import { commissionPercent, creatorBalance, holdDays, minPayoutPaise } from "@/lib/payments";
@@ -32,7 +32,7 @@ function Stat({ label, value, hint }) {
 }
 
 export default async function EarningsPage({ searchParams }) {
-  const { creator } = await requireCreator("/dashboard/earnings");
+  const { creator } = await requireModule("earnings", "/dashboard/earnings");
   const sp = await searchParams;
   const page = Math.max(1, parseInt(one(sp.page), 10) || 1);
   const now = new Date();

@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { requireCreator } from "@/lib/auth";
+import { requireModule } from "@/lib/auth";
 import { loadChannel } from "@/lib/channels";
 import { loadMessages } from "@/lib/chat";
 import { ChannelHeader } from "@/components/community/channel-header";
@@ -10,7 +10,7 @@ export const metadata = { title: "Channel chat" };
 // A channel's live chat, for the creator.
 export default async function ChannelChatPage({ params }) {
   const { channelId } = await params;
-  const { user } = await requireCreator(`/dashboard/community/c/${channelId}/messages`);
+  const { user } = await requireModule("community", `/dashboard/community/c/${channelId}/messages`);
   const found = await loadChannel({ channelId, userId: user.id });
   if (!found || found.role !== "creator" || !found.channel.messagesOn) notFound();
   const initial = await loadMessages({ scope: "channel", id: channelId, userId: user.id });

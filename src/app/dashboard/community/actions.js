@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireCreator } from "@/lib/auth";
+import { requireModule } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { MAX_IMAGES, createPost, createRepost, deletePost, loadChannelFeed, loadFeed, ownPost, postTextSchema, repostCaptionSchema, resolveAudience, setCommentsOff, setPinned, updatePost } from "@/lib/community";
 import { fromIstInput } from "@/lib/drip";
@@ -17,7 +17,7 @@ const PATH = "/dashboard/community";
 //   audienceCourseIds (JSON array of course ids) when it is "courses"
 // A post can only be scheduled while it is new or still waiting; a post that is already live keeps its time.
 export async function savePost(formData) {
-  const { user, creator } = await requireCreator(PATH);
+  const { user, creator } = await requireModule("community", PATH);
   const id = String(formData.get("id") ?? "");
   const repostOfId = String(formData.get("repostOfId") ?? "");
   const fieldErrors = {};
@@ -115,21 +115,21 @@ export async function savePost(formData) {
 }
 
 export async function pinPost(postId, pinned) {
-  const { creator } = await requireCreator(PATH);
+  const { creator } = await requireModule("community", PATH);
   const res = await setPinned({ postId: String(postId ?? ""), creatorId: creator.id, pinned: Boolean(pinned) });
   if (res.ok) revalidatePath(PATH, "layout");
   return res;
 }
 
 export async function turnCommentsOff(postId, commentsOff) {
-  const { creator } = await requireCreator(PATH);
+  const { creator } = await requireModule("community", PATH);
   const res = await setCommentsOff({ postId: String(postId ?? ""), creatorId: creator.id, commentsOff: Boolean(commentsOff) });
   if (res.ok) revalidatePath(PATH, "layout");
   return res;
 }
 
 export async function removePost(postId) {
-  const { creator } = await requireCreator(PATH);
+  const { creator } = await requireModule("community", PATH);
   const res = await deletePost({ postId: String(postId ?? ""), creatorId: creator.id });
   if (res.ok) {
     await deletePublicUrls(res.removedUrls);
@@ -141,7 +141,7 @@ export async function removePost(postId) {
 
 // "Load more" on the creator's feed, or on one channel when `channelId` is given.
 export async function loadMoreCreatorPosts({ filter, skip, channelId } = {}) {
-  const { user, creator } = await requireCreator(PATH);
+  const { user, creator } = await requireModule("community", PATH);
   const safe = ["all", "pinned", "scheduled"].includes(filter) ? filter : "all";
   const start = Math.max(0, Math.floor(Number(skip) || 0));
   if (channelId) {

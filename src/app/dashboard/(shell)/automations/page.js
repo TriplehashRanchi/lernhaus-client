@@ -1,4 +1,4 @@
-import { requireCreator } from "@/lib/auth";
+import { requireModule } from "@/lib/auth";
 import { getAutomations } from "@/lib/automations";
 import { emailConfigured } from "@/lib/email";
 import { EmailSettingsForm } from "@/components/automations/settings-form";
@@ -7,7 +7,7 @@ import { TemplateList } from "@/components/automations/template-list";
 export const metadata = { title: "Automations" };
 
 export default async function AutomationsPage() {
-  const { user, creator } = await requireCreator("/dashboard/automations");
+  const { user, creator } = await requireModule("automations", "/dashboard/automations");
   const { settings, templates } = await getAutomations(creator.id);
 
   return (

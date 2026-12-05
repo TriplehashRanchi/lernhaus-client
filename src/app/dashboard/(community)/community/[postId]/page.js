@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { requireCreator } from "@/lib/auth";
+import { requireModule } from "@/lib/auth";
 import { loadPost } from "@/lib/community";
 import { PostCard } from "@/components/community/post-card";
 
@@ -10,7 +10,7 @@ export const metadata = { title: "Post" };
 // One post on its own page, for the creator who wrote it.
 export default async function CreatorPostPage({ params }) {
   const { postId } = await params;
-  const { user } = await requireCreator(`/dashboard/community/${postId}`);
+  const { user } = await requireModule("community", `/dashboard/community/${postId}`);
   const found = await loadPost({ postId, userId: user.id });
   if (!found || found.role !== "creator") notFound();
 

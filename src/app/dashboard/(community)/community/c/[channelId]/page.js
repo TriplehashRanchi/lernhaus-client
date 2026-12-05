@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { requireCreator } from "@/lib/auth";
+import { requireModule } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { loadChannel } from "@/lib/channels";
 import { loadChannelFeed } from "@/lib/community";
@@ -11,7 +11,7 @@ export const metadata = { title: "Channel" };
 // One of the creator's channels: its header and its own feed.
 export default async function ChannelPage({ params, searchParams }) {
   const { channelId } = await params;
-  const { user, creator } = await requireCreator(`/dashboard/community/c/${channelId}`);
+  const { user, creator } = await requireModule("community", `/dashboard/community/c/${channelId}`);
   const found = await loadChannel({ channelId, userId: user.id });
   if (!found || found.role !== "creator") notFound();
   // A channel with only a chat has no feed page.

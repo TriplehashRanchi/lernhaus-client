@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireCreator } from "@/lib/auth";
+import { requireModule } from "@/lib/auth";
 import { dayBound, inviteAffiliate, markPaid, resendInvite, salesCsv, salesReport, setAffiliateStatus, setOfferCommission } from "@/lib/affiliates";
 import { rateLimit, waitText } from "@/lib/rate-limit";
 
@@ -10,7 +10,7 @@ const text = (v) => String(v ?? "");
 
 // Runs a change for the signed-in creator and refreshes the affiliate pages when it worked.
 async function change(fn) {
-  const { creator } = await requireCreator(PATH);
+  const { creator } = await requireModule("affiliates", PATH);
   const res = await fn(creator);
   if (res.ok) revalidatePath(PATH, "layout");
   return res;
@@ -43,7 +43,7 @@ export async function recordPayment(affiliateId, input) {
 }
 
 export async function exportSales({ from, to } = {}) {
-  const { creator } = await requireCreator(PATH);
+  const { creator } = await requireModule("affiliates", PATH);
   const { rows } = await salesReport({ creatorId: creator.id, from: dayBound(from), to: dayBound(to, true) });
   return { ok: true, csv: salesCsv(rows) };
 }

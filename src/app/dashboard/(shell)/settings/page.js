@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { ChevronRight, KeyRound, LogOut, UserCircle, Wallet } from "lucide-react";
+import { ChevronRight, KeyRound, LogOut, UserCircle, UsersRound, Wallet } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireCreator } from "@/lib/auth";
 import { accountStatusLabel } from "@/lib/payout-details";
+import { hasModule } from "@/lib/team";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 
@@ -39,9 +40,12 @@ const PAYOUT_BADGE = {
 };
 
 export default async function SettingsPage() {
-  const { user, creator } = await requireCreator("/dashboard/settings");
-  const account = await db.payoutAccount.findUnique({ where: { creatorId: creator.id }, select: { status: true } });
-  const firstName = (creator.displayName || user.name || "there").trim().split(/\s+/)[0];
+  const { user, creator, member } = await requireCreator("/dashboard/settings");
+  // A team member sees themselves here, not the school, and none of the owner-only settings.
+  const account = member ? null : await db.payoutAccount.findUnique({ where: { creatorId: creator.id }, select: { status: true } });
+  const shownName = member ? user.name || user.email : creator.displayName || user.name;
+  const shownAvatar = member ? user.avatarUrl : creator.avatarUrl;
+  const firstName = (shownName || "there").trim().split(/\s+/)[0];
 
   return (
     <div className="mx-auto max-w-5xl">
@@ -53,25 +57,37 @@ export default async function SettingsPage() {
           <span className="block truncate">{firstName}</span>
         </p>
         <Avatar className="size-24 shrink-0">
-          {creator.avatarUrl && <AvatarImage src={creator.avatarUrl} alt="" />}
-          <AvatarFallback className="bg-brand-100 text-3xl font-semibold text-brand-700">{initials(creator.displayName || user.name)}</AvatarFallback>
+          {shownAvatar && <AvatarImage src={shownAvatar} alt="" />}
+          <AvatarFallback className="bg-brand-100 text-3xl font-semibold text-brand-700">{initials(shownName)}</AvatarFallback>
         </Avatar>
       </section>
 
       <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        <SettingsLink
-          href="/dashboard/settings/profile"
-          icon={UserCircle}
-          title="Personal information"
-          description="Update your name, page link, bio and photo"
-        />
-        <SettingsLink
-          href="/dashboard/settings/payout"
-          icon={Wallet}
-          title="Payment details"
-          description="Manage the bank account or UPI where you get paid"
-          badge={account ? PAYOUT_BADGE[account.status] : { text: "Not added yet", cls: "bg-slate-100 text-slate-600" }}
-        />
+        {hasModule(member, "storefront") && (
+          <SettingsLink
+            href="/dashboard/settings/profile"
+            icon={UserCircle}
+            title={member ? "School profile" : "Personal information"}
+            description={member ? `The name, page link, bio and photo of ${creator.displayName}` : "Update your name, page link, bio and photo"}
+          />
+        )}
+        {!member && (
+          <SettingsLink
+            href="/dashboard/settings/payout"
+            icon={Wallet}
+            title="Payment details"
+            description="Manage the bank account or UPI where you get paid"
+            badge={account ? PAYOUT_BADGE[account.status] : { text: "Not added yet", cls: "bg-slate-100 text-slate-600" }}
+          />
+        )}
+        {!member && (
+          <SettingsLink
+            href="/dashboard/settings/team"
+            icon={UsersRound}
+            title="Team"
+            description="Let other people run your dashboard, and choose what each of them can use"
+          />
+        )}
         <SettingsLink
           href="/dashboard/settings/account"
           icon={KeyRound}
