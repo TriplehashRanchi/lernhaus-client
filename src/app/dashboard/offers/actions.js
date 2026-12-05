@@ -67,6 +67,7 @@ export async function saveOffer(id, formData) {
     slug: slugRaw,
     successMessage: String(formData.get("successMessage") ?? ""),
     courseIds,
+    redirectUrl: String(formData.get("redirectUrl") ?? ""),
   });
   if (!result.success) {
     return { error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsFrom(result.error) };
@@ -105,6 +106,7 @@ export async function saveOffer(id, formData) {
     compareAtPriceInr: data.compareAtPriceInr,
     slug: data.slug,
     successMessage: data.successMessage || null,
+    redirectUrl: data.redirectUrl,
     ...(coverUrl !== undefined ? { coverUrl } : {}),
   };
   const items = orderedCourseIds.map((courseId, position) => ({ courseId, position }));

@@ -61,6 +61,9 @@ export function OfferEditor({ offer, creatorName, creatorSlug, courses }) {
   const [slug, setSlug] = useState(offer?.slug ?? "");
   const [slugEdited, setSlugEdited] = useState(!isNew);
   const [successMessage, setSuccessMessage] = useState(offer?.successMessage ?? "");
+  // After payment: our receipt page, or straight to the creator's own link (like Razorpay).
+  const [afterPay, setAfterPay] = useState(offer?.redirectUrl ? "redirect" : "receipt");
+  const [redirectUrl, setRedirectUrl] = useState(offer?.redirectUrl ?? "");
   const [courseIds, setCourseIds] = useState(offer?.courseIds ?? []);
   const [coverFile, setCoverFile] = useState(null);
   const [coverPreview, setCoverPreview] = useState(offer?.coverUrl ?? null);
@@ -129,6 +132,7 @@ export function OfferEditor({ offer, creatorName, creatorSlug, courses }) {
     fd.set("slug", effectiveSlug);
     fd.set("slugAuto", slugEdited ? "0" : "1");
     fd.set("successMessage", successMessage);
+    fd.set("redirectUrl", afterPay === "redirect" ? redirectUrl : "");
     fd.set("courseIds", JSON.stringify(courseIds));
     if (coverFile) fd.set("cover", coverFile);
     if (removeCover) fd.set("removeCover", "1");
@@ -138,6 +142,11 @@ export function OfferEditor({ offer, creatorName, creatorSlug, courses }) {
   function onSave() {
     setErrors({});
     setBlockers([]);
+    if (afterPay === "redirect" && !redirectUrl.trim()) {
+      setErrors({ redirectUrl: "Add the link, or choose Show the receipt" });
+      setTab("success");
+      return;
+    }
     startTransition(async () => {
       try {
         const res = await saveOffer(offer?.id ?? "", buildForm());
@@ -145,7 +154,7 @@ export function OfferEditor({ offer, creatorName, creatorSlug, courses }) {
           const fe = res.fieldErrors;
           setErrors({ ...fe, price: fe.price ?? fe.priceInr, compareAtPrice: fe.compareAtPrice ?? fe.compareAtPriceInr });
           // Jump to the tab that holds the first problem.
-          if (fe.successMessage) setTab("success");
+          if (fe.successMessage || fe.redirectUrl) setTab("success");
           else if (fe.courseIds) setTab("content");
           else setTab("details");
         }
@@ -432,13 +441,14 @@ export function OfferEditor({ offer, creatorName, creatorSlug, courses }) {
               <div>
                 <h2 className="font-semibold">Courses in this offer</h2>
                 <p className="mt-0.5 text-sm text-muted-foreground">
-                  Buyers get access to every course listed here. Publishing needs at least one published course.
+                  Buyers get access to every course listed here. Leave it empty to sell something else (a call, a service, a
+                  donation): the offer then works as a payment page.
                 </p>
               </div>
 
               {courseIds.length === 0 ? (
                 <p className="rounded-xl border border-dashed border-border bg-surface px-4 py-8 text-center text-sm text-muted-foreground">
-                  No courses added yet.
+                  No courses. This offer is a payment page: buyers pay and get a receipt.
                 </p>
               ) : (
                 <ol className="divide-y divide-border rounded-xl border border-border">
@@ -505,10 +515,48 @@ export function OfferEditor({ offer, creatorName, creatorSlug, courses }) {
 
           {tab === "success" && (
             <div className="space-y-6">
+              <fieldset>
+                <legend className="text-sm font-medium">After payment</legend>
+                <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                  {[
+                    { value: "receipt", title: "Show the receipt", text: "Our confirmation page, with your message below." },
+                    { value: "redirect", title: "Send them to a link", text: "Straight to your own page, like a thank-you page or a WhatsApp group." },
+                  ].map((o) => (
+                    <label key={o.value} className="flex cursor-pointer gap-3 rounded-xl border border-border p-4 hover:bg-muted has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50">
+                      <input type="radio" name="offer-after-pay" value={o.value} checked={afterPay === o.value} onChange={() => setAfterPay(o.value)} className="mt-1 size-4 accent-brand-600" />
+                      <span>
+                        <span className="block text-sm font-semibold">{o.title}</span>
+                        <span className="mt-0.5 block text-sm text-muted-foreground">{o.text}</span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              {afterPay === "redirect" && (
+                <Field
+                  label="Link"
+                  htmlFor="offer-redirect"
+                  required
+                  hint="We add status, order_id and payment_id to the address, so your page can tell who paid. The buyer still gets the receipt by email."
+                  error={errors.redirectUrl}
+                >
+                  <input
+                    id="offer-redirect"
+                    type="url"
+                    inputMode="url"
+                    value={redirectUrl}
+                    onChange={(e) => setRedirectUrl(e.target.value)}
+                    maxLength={500}
+                    placeholder="https://example.com/thank-you"
+                    aria-invalid={Boolean(errors.redirectUrl)}
+                    className="h-11 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-ring focus:ring-3 focus:ring-ring/50"
+                  />
+                </Field>
+              )}
               <Field
                 label="Success message"
                 htmlFor="offer-success"
-                hint="Shown on the page after a purchase, above the Start learning button. Optional."
+                hint={afterPay === "redirect" ? "Not shown while buyers are sent to your link. Optional." : "Shown on the receipt page after a purchase. Optional."}
                 error={errors.successMessage}
               >
                 <textarea

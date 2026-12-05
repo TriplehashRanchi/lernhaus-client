@@ -45,14 +45,18 @@ export function loginCodeEmail({ code, minutes }) {
   };
 }
 
-// Receipt for a purchase or a free registration, with a button to log in and start learning.
+// Receipt for a purchase or a free registration, with a button to log in and start learning. loginUrl is null for a
+// payment page (an offer with no courses): there is nothing to learn, so the receipt has no button.
 export function accessEmail({ name, offerTitle, creatorName, amountLabel, paid, when, reference, loginUrl }) {
   const heading = paid ? "Payment received" : "You're registered";
   const subject = paid ? `Your receipt for ${offerTitle}` : `You're in: ${offerTitle}`;
   const first = String(name ?? "").trim().split(/\s+/)[0] || "there";
+  const next = loginUrl
+    ? `Log in with this email address to start learning:\n${loginUrl}\n\nYou will get a ${CODE_LENGTH}-digit code by email each time you log in.`
+    : "Keep this email as your receipt.";
   return {
     subject,
-    text: `Hi ${first},\n\n${heading}.\n\nOffer: ${offerTitle}\nBy: ${creatorName}\nAmount: ${amountLabel}\nDate: ${when}\nReference: ${reference}\n\nLog in with this email address to start learning:\n${loginUrl}\n\nYou will get a ${CODE_LENGTH}-digit code by email each time you log in.`,
+    text: `Hi ${first},\n\n${heading}.\n\nOffer: ${offerTitle}\nBy: ${creatorName}\nAmount: ${amountLabel}\nDate: ${when}\nReference: ${reference}\n\n${next}`,
     html: layout({
       preheader: `${heading} for ${offerTitle}`,
       body: `<p style="margin:0 0 16px">Hi ${esc(first)},</p>
@@ -64,8 +68,12 @@ export function accessEmail({ name, offerTitle, creatorName, amountLabel, paid, 
 <tr><td style="color:#656565;padding:3px 0">Date</td><td align="right" style="padding:3px 0">${esc(when)}</td></tr>
 <tr><td style="color:#656565;padding:3px 0">Reference</td><td align="right" style="padding:3px 0;font-family:Consolas,Menlo,monospace;font-size:12px">${esc(reference)}</td></tr>
 </table>
-<p style="margin:0 0 20px">${button(loginUrl, "Log in and start learning")}</p>
-<p style="margin:0;color:#475569;font-size:13px">Log in with this email address. We send a ${CODE_LENGTH}-digit code by email each time, so there is no password to remember.</p>`,
+${
+        loginUrl
+          ? `<p style="margin:0 0 20px">${button(loginUrl, "Log in and start learning")}</p>
+<p style="margin:0;color:#475569;font-size:13px">Log in with this email address. We send a ${CODE_LENGTH}-digit code by email each time, so there is no password to remember.</p>`
+          : `<p style="margin:0;color:#475569;font-size:13px">Keep this email as your receipt.</p>`
+      }`,
     }),
   };
 }

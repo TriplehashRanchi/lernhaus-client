@@ -63,15 +63,19 @@ export async function resolveBuyerAccount({ name, email, phone }) {
 //   order and counted once.
 export async function grantOffer({ offer, user, buyer, amountInr = 0, razorpay = null, coupon = null }) {
   const courseIds = offer.items.filter((i) => i.course.status === "PUBLISHED").map((i) => i.courseId);
-  if (courseIds.length === 0) throw new Error("This offer has no published courses");
+  // An offer with no courses is a payment page: every purchase is a new order, with nothing to unlock.
+  const paymentPage = offer.items.length === 0;
+  if (!paymentPage && courseIds.length === 0) throw new Error("This offer has no published courses");
 
   return db.$transaction(async (tx) => {
-    const owned = await tx.enrollment.findMany({
-      where: { userId: user.id, courseId: { in: courseIds } },
-      select: { courseId: true },
-    });
+    const owned = paymentPage
+      ? []
+      : await tx.enrollment.findMany({
+          where: { userId: user.id, courseId: { in: courseIds } },
+          select: { courseId: true },
+        });
     const have = new Set(owned.map((e) => e.courseId));
-    if (have.size === courseIds.length) return { already: true };
+    if (!paymentPage && have.size === courseIds.length) return { already: true };
 
     const order = await tx.order.create({
       data: {
@@ -96,7 +100,7 @@ export async function grantOffer({ offer, user, buyer, amountInr = 0, razorpay =
   }).then(async (result) => {
     // Once per order, only when something new was granted. Never blocks or breaks the purchase.
     if (!result.already) {
-      await sendAccessEmail({ order: result.order, offerTitle: offer.title, creatorName: offer.creator?.displayName ?? "" });
+      await sendAccessEmail({ order: result.order, offerTitle: offer.title, creatorName: offer.creator?.displayName ?? "", hasCourses: !paymentPage });
     }
     return result;
   });
@@ -153,7 +157,7 @@ export async function completePaidOrder({ orderId, paymentId }) {
   const paid = await db.order.findUnique({ where: { id: order.id } });
   // The access email goes out once, by whichever request actually completed the order.
   if (claimed) {
-    await sendAccessEmail({ order: paid, offerTitle: order.offer.title, creatorName: order.offer.creator?.displayName ?? "" });
+    await sendAccessEmail({ order: paid, offerTitle: order.offer.title, creatorName: order.offer.creator?.displayName ?? "", hasCourses: courseIds.length > 0 });
   }
   return { order: paid, user, created, claimed };
 }
