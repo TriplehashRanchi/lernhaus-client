@@ -152,6 +152,8 @@ model Offer {
   priceInr           Int         @default(0) // paise, 0 for FREE
   compareAtPriceInr  Int? // paise, original price shown struck through
   successMessage     String?
+  // Where the buyer is sent straight after paying (the creator's own page), instead of our receipt.
+  redirectUrl        String?
   status             OfferStatus @default(DRAFT)
   // Percent of a sale an affiliate earns; empty = affiliates are off for this offer.
   affiliatePercent   Int?

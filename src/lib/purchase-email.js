@@ -56,7 +56,8 @@ async function creatorsVersion({ order, offerTitle, amountLabel, reference, logi
 // Receipt and "log in to start learning" email after a purchase or a free registration.
 // Called once per order, at the moment access is granted. Best effort: it never throws, so a
 // broken mail server can never undo or block a purchase.
-export async function sendAccessEmail({ order, offerTitle, creatorName }) {
+// hasCourses: false for a payment page (an offer with no courses), whose receipt has no "start learning" button.
+export async function sendAccessEmail({ order, offerTitle, creatorName, hasCourses = true }) {
   try {
     const paid = order.amountInr > 0;
     const loginUrl = `${siteUrl()}/login?${new URLSearchParams({ next: "/learn", email: order.buyerEmail })}`;
@@ -68,7 +69,7 @@ export async function sendAccessEmail({ order, offerTitle, creatorName }) {
       console.error("custom purchase email failed", e?.message ?? e);
       return null;
     });
-    const standard = () => accessEmail({ name: order.buyerName, offerTitle, creatorName, amountLabel, paid, when: when.format(order.paidAt ?? order.createdAt), reference, loginUrl });
+    const standard = () => accessEmail({ name: order.buyerName, offerTitle, creatorName, amountLabel, paid, when: when.format(order.paidAt ?? order.createdAt), reference, loginUrl: hasCourses ? loginUrl : null });
 
     const result = await sendEmail({ to: order.buyerEmail, ...(custom ? custom.message : standard()) });
     // Counted on the Automations page when it was the creator's own version.

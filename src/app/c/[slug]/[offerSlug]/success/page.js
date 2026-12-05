@@ -28,7 +28,7 @@ async function load({ slug, offerSlug, orderId, token }) {
   if (!orderId) return null;
   const order = await db.order.findUnique({
     where: { id: orderId },
-    include: { offer: { include: { creator: { select: { slug: true, displayName: true } } } } },
+    include: { offer: { include: { creator: { select: { slug: true, displayName: true } }, _count: { select: { items: true } } } } },
   });
   if (!order || order.status !== "PAID") return null;
   if (order.offer.slug !== offerSlug || order.offer.creator.slug !== slug) return null;
@@ -115,7 +115,8 @@ async function Receipt({ params, searchParams }) {
             <p className="mt-0.5">{phone}</p>
           </section>
 
-          {signedIn ? (
+          {/* A payment page (no courses) has nothing to learn, so no "Start learning". */}
+          {offer._count.items === 0 ? null : signedIn ? (
             // A plain link, so the next page is loaded fresh with the session.
             // eslint-disable-next-line @next/next/no-html-link-for-pages
             <a href="/learn" className="flex h-14 w-full items-center justify-center rounded-lg bg-brand-600 text-lg font-semibold text-white shadow-sm hover:bg-brand-700">

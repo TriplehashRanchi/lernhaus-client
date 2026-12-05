@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { completePaidOrder, grantOffer, resolveBuyerAccount } from "@/lib/fulfil";
 import { createRazorpayOrder, orderMode, paymentsConfigured, publicKeyId, verifyPaymentSignature } from "@/lib/razorpay";
 import { receiptPath } from "@/lib/receipt";
+import { redirectTarget } from "@/lib/offers";
 import { emailSchema, nameSchema, phoneSchema } from "@/lib/validation";
 import { isAdminEmail } from "@/lib/admin-emails";
 import { clientIp, rateLimit, waitText } from "@/lib/rate-limit";
@@ -32,10 +33,19 @@ function finish({ user, offer, already, viewerId, order }) {
     already: Boolean(already),
     message: offer.successMessage ?? "",
     offerTitle: offer.title,
-    // A new purchase has a confirmation page. When the buyer already owned everything there is
-    // no new order, so the page just says so.
-    redirect: order && !already ? receiptPath({ creatorSlug: offer.creator.slug, offerSlug: offer.slug, orderId: order.id }) : null,
+    redirect: afterPurchase({ offer, already, order }),
   };
+}
+
+// Where the buyer goes next. When the creator set their own page, there, straight away, with what happened in
+// the address (like Razorpay). Otherwise a new purchase has our receipt page; when the buyer already owned
+// everything there is no new order, so the checkout just says so.
+function afterPurchase({ offer, already, order }) {
+  if (offer.redirectUrl) {
+    if (order && !already) return redirectTarget({ redirectUrl: offer.redirectUrl, order, status: order.amountInr > 0 ? "paid" : "registered" });
+    if (already) return redirectTarget({ redirectUrl: offer.redirectUrl, status: "already_owned" });
+  }
+  return order && !already ? receiptPath({ creatorSlug: offer.creator.slug, offerSlug: offer.slug, orderId: order.id }) : null;
 }
 
 async function viewerId() {
@@ -84,7 +94,8 @@ export async function startCheckout(offerId, details) {
   });
   if (!offer) return { error: "This offer is no longer available." };
   const published = offer.items.filter((i) => i.course.status === "PUBLISHED");
-  if (published.length === 0) return { error: "This offer is not ready yet. Please check back soon." };
+  // No courses at all is a payment page; courses that are all unpublished means it isn't ready.
+  if (offer.items.length > 0 && published.length === 0) return { error: "This offer is not ready yet. Please check back soon." };
 
   // A coupon is checked again here from the database; the price shown in the browser is only a preview.
   let applied = null;
@@ -138,7 +149,8 @@ export async function startCheckout(offerId, details) {
     }
 
     // A buyer who already has everything in this offer is not charged again.
-    const existing = await db.user.findUnique({ where: { email: buyer.email } });
+    // (A payment page has nothing to own: every payment is a new order.)
+    const existing = published.length > 0 ? await db.user.findUnique({ where: { email: buyer.email } }) : null;
     if (existing) {
       const owned = await db.enrollment.count({
         where: { userId: existing.id, courseId: { in: published.map((i) => i.courseId) } },

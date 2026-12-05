@@ -33,6 +33,7 @@ export default async function EditOfferPage({ params }) {
         compareAtPriceInr: offer.compareAtPriceInr,
         slug: offer.slug,
         successMessage: offer.successMessage ?? "",
+        redirectUrl: offer.redirectUrl ?? "",
         coverUrl: offer.coverUrl,
         status: offer.status,
         courseIds: offer.items.map((i) => i.courseId),
