@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { isAdminEmail } from "@/lib/admin-emails";
+import { isDemoEmail } from "@/lib/demo/constants";
 
 // Team access: a creator lets other people run their dashboard. Each member has the modules (parts of the
 // dashboard) they may use; ["*"] is Admin, which is every module, including ones added later. Payout details,
@@ -109,7 +110,7 @@ export async function addMember({ creatorId, ownerEmail, email, modules }) {
   const address = normalEmail(email);
   if (!EMAIL.test(address) || address.length > 254) return { error: "Enter a valid email address." };
   if (address === normalEmail(ownerEmail)) return { error: "That's your own email." };
-  if (isAdminEmail(address)) return { error: "This email can't be added to a team." };
+  if (isAdminEmail(address) || isDemoEmail(address)) return { error: "This email can't be added to a team." };
   const picked = cleanModules(modules);
   if (picked.error) return picked;
   const [user, taken] = await Promise.all([

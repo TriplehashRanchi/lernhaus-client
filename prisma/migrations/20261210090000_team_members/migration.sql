@@ -17,3 +17,6 @@ CREATE INDEX "TeamMember_creatorId_idx" ON "TeamMember"("creatorId");
 
 ALTER TABLE "TeamMember" ADD CONSTRAINT "TeamMember_creatorId_fkey" FOREIGN KEY ("creatorId") REFERENCES "Creator"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 ALTER TABLE "TeamMember" ADD CONSTRAINT "TeamMember_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- Like every table: closed to the public Supabase API; the app reaches it through Prisma only.
+ALTER TABLE "TeamMember" ENABLE ROW LEVEL SECURITY;

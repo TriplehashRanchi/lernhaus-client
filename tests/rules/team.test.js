@@ -42,6 +42,7 @@ describe("team: adding people", () => {
     process.env.ADMIN_EMAILS = "boss@example.test";
     expect((await add("boss@example.test")).error).toBeTruthy();
     delete process.env.ADMIN_EMAILS;
+    expect((await add("demo-student@demo.invalid")).error).toBeTruthy();
     expect((await add("a@example.test")).ok).toBe(true);
     expect((await add("A@example.test")).error).toMatch(/already on your team/);
     const elsewhere = await addMember({ creatorId: other.creator.id, ownerEmail: other.user.email, email: "a@example.test", modules: ["*"] });
