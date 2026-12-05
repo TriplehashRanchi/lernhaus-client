@@ -139,7 +139,7 @@ function Thread({ questionId, onChanged, onGone }) {
           {replies.length} {replies.length === 1 ? "reply" : "replies"}
         </p>
         {replies.map((r) => (
-          <div key={r.id}>{entry(r, r.fromCreator && <CreatorBadge />, async () => (await remove("reply", () => deleteReply(r.id))) && refresh())}</div>
+          <div key={r.id}>{entry(r, r.fromCreator && <CreatorBadge team={r.author.isTeam} />, async () => (await remove("reply", () => deleteReply(r.id))) && refresh())}</div>
         ))}
       </div>
       <Composer questionId={question.id} creator={data.me ?? { name: "You" }} onSent={refresh} />

@@ -27,8 +27,9 @@ export function Person({ author, className }) {
   );
 }
 
-export function CreatorBadge() {
-  return <span className="rounded-md bg-slate-700 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-amber-300">Creator</span>;
+// team: a reply by someone on the creator's team, not the creator.
+export function CreatorBadge({ team = false }) {
+  return <span className="rounded-md bg-slate-700 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-amber-300">{team ? "Team" : "Creator"}</span>;
 }
 
 export function AnsweredBadge() {

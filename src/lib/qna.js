@@ -1,3 +1,4 @@
+import { staffRole, teamMemberName } from "@/lib/team";
 import { db } from "@/lib/db";
 import { loadLearning } from "@/lib/learn";
 import { QNA_PAGE, QNA_TEXT_MAX, QUESTION_TITLE_MAX } from "@/lib/qna-text";
@@ -17,10 +18,12 @@ export async function lessonAccess(userId, lessonId) {
   if (!userId || !lessonId) return null;
   const lesson = await db.lesson.findUnique({
     where: { id: String(lessonId) },
-    select: { id: true, title: true, module: { select: { title: true, courseId: true, course: { select: { creator: { select: { userId: true, displayName: true, avatarUrl: true } } } } } } },
+    select: { id: true, title: true, module: { select: { title: true, courseId: true, course: { select: { creatorId: true, creator: { select: { userId: true, displayName: true, avatarUrl: true } } } } } } },
   });
   if (!lesson) return null;
   if (lesson.module.course.creator.userId === userId) return { role: "creator", lesson };
+  // A team member with Courses answers questions for the school, under their own name.
+  if (await staffRole(userId, lesson.module.course.creatorId, "courses")) return { role: "creator", lesson, team: true };
   const learning = await loadLearning(userId, lesson.module.courseId);
   const entry = learning?.flat.find((l) => l.id === lesson.id);
   return entry && !entry.locked ? { role: "student", lesson } : null;
@@ -29,12 +32,13 @@ export async function lessonAccess(userId, lessonId) {
 // ---------------------------------------------------------------- reading
 
 // Names and pictures only: a student's email is never shown to others.
-const AUTHOR = { select: { id: true, name: true, creator: { select: { displayName: true, avatarUrl: true } } } };
+const AUTHOR = { select: { id: true, name: true, email: true, avatarUrl: true, creator: { select: { displayName: true, avatarUrl: true } } } };
 
+// A reply from the school shows under the school's name, or, from a team member, under their own with a "Team" tag.
 function author(user, fromCreator = false) {
-  return fromCreator && user.creator
-    ? { name: user.creator.displayName, avatarUrl: user.creator.avatarUrl ?? null }
-    : { name: user.name?.trim() || "Student", avatarUrl: null };
+  if (fromCreator && user.creator) return { name: user.creator.displayName, avatarUrl: user.creator.avatarUrl ?? null };
+  if (fromCreator) return { name: teamMemberName(user), avatarUrl: user.avatarUrl ?? null, isTeam: true };
+  return { name: user.name?.trim() || "Student", avatarUrl: null };
 }
 
 const ANSWERS = { where: { fromCreator: true }, select: { id: true }, take: 1 };
@@ -82,10 +86,11 @@ export async function getQuestion({ userId, questionId }) {
   const mine = (row) => access.role === "creator" || row.userId === userId;
   const replies = await db.lessonReply.findMany({ where: { questionId: question.id }, orderBy: [{ createdAt: "asc" }, { id: "asc" }], include: { user: AUTHOR } });
   const creator = access.lesson.module.course.creator;
+  const me = access.team ? await db.user.findUnique({ where: { id: userId }, select: { name: true, email: true, avatarUrl: true } }) : null;
   return {
     ok: true,
     // How the creator appears beside their reply box.
-    me: access.role === "creator" ? { name: creator.displayName, avatarUrl: creator.avatarUrl ?? null } : null,
+    me: access.role !== "creator" ? null : access.team ? { name: teamMemberName(me), avatarUrl: me?.avatarUrl ?? null, isTeam: true } : { name: creator.displayName, avatarUrl: creator.avatarUrl ?? null },
     canReply: access.role === "creator" || question.userId === userId,
     section: access.lesson.module.title,
     chapter: access.lesson.title,

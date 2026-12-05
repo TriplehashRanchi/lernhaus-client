@@ -1,3 +1,4 @@
+import { staffRole } from "@/lib/team";
 import { db } from "@/lib/db";
 import { studentDisplayName } from "@/lib/certificates";
 
@@ -154,7 +155,8 @@ export async function loadChannel({ channelId, userId }) {
       audience: role === "creator" ? { all: channel.audienceAll, courseIds: channel.courses.map((c) => c.courseId), userIds: channel.members.map((m) => m.userId) } : null,
     },
   });
-  if (channel.creator.userId === userId) return shape("creator");
+  // The owner and team members with Community manage the channel the same way.
+  if (channel.creator.userId === userId || (await staffRole(userId, channel.creatorId))) return shape("creator");
   const allowed = await db.channel.count({ where: { id: channelId, ...channelAccessFilter(userId), creator: { courses: { some: { enrollments: { some: { userId } } } } } } });
   return allowed ? shape("student") : null;
 }

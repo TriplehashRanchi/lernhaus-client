@@ -98,7 +98,7 @@ function PinnedBar({ pins, role, onJump, onUnpin }) {
         <span className="min-w-0 leading-tight">
           <span className="flex items-center gap-2">
             <span className="truncate text-sm font-bold">{pin.name}</span>
-            {pin.isCreator && <span className="shrink-0 rounded border border-amber-300 bg-amber-50 px-1 py-px text-[10px] font-semibold uppercase tracking-wide text-amber-800">Creator</span>}
+            {pin.isCreator && <span className="shrink-0 rounded border border-amber-300 bg-amber-50 px-1 py-px text-[10px] font-semibold uppercase tracking-wide text-amber-800">{pin.isTeam ? "Team" : "Creator"}</span>}
           </span>
           <span className="block truncate text-[13px] text-slate-600">{pin.text}</span>
         </span>
@@ -353,7 +353,7 @@ export function ChatRoom({ scope, id, initial, notice, className }) {
                   {row.first && (
                     <p className="flex flex-wrap items-center gap-2 leading-tight">
                       <span className="text-[15px] font-bold">{row.message.sender.name}</span>
-                      {row.message.sender.isCreator && <span className="rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-amber-800">Creator</span>}
+                      {row.message.sender.isCreator && <span className="rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-amber-800">{row.message.sender.isTeam ? "Team" : "Creator"}</span>}
                       <span className="text-sm text-muted-foreground">{timeLabel(row.message.at)}</span>
                     </p>
                   )}

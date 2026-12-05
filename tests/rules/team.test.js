@@ -1,6 +1,10 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { addMember, hasModule, listMembers, removeMember, schoolFor, staffRole, updateMember } from "@/lib/team";
+import { cleanChannelFields, createChannel } from "@/lib/channels";
+import { deleteMessage, loadMessages, openRoom, sendMessage, startConversation } from "@/lib/chat";
+import { addComment, createPost, deleteComment, loadComments } from "@/lib/community";
+import { addReply, askQuestion, getQuestion } from "@/lib/qna";
 import { resetDb, makeCreator, makeUser } from "../helpers/factory.js";
 
 beforeEach(() => resetDb());
@@ -94,5 +98,73 @@ describe("team: which school someone runs", () => {
     expect(await staffRole(student.id, creator.id)).toBeNull();
     const other = await makeCreator();
     expect(await staffRole(withCommunity.id, other.creator.id)).toBeNull();
+  });
+});
+
+// A school with one course and an enrolled student, plus a member who has joined with the given modules.
+async function school(modules) {
+  const { user: owner, creator } = await makeCreator();
+  const course = await db.course.create({ data: { creatorId: creator.id, slug: "team-course", title: "Course", status: "PUBLISHED" } });
+  const section = await db.module.create({ data: { courseId: course.id, title: "S", position: 0, lessons: { create: [{ title: "L", position: 0, type: "TEXT" }] } }, include: { lessons: true } });
+  const student = await makeUser();
+  await db.enrollment.create({ data: { userId: student.id, courseId: course.id } });
+  const mate = await db.user.create({ data: { id: crypto.randomUUID(), email: "mate@example.test", name: "Riya Team" } });
+  await addMember({ creatorId: creator.id, ownerEmail: owner.email, email: mate.email, modules });
+  await schoolFor(mate.id, mate.email);
+  return { owner, creator, course, lessonId: section.lessons[0].id, student, mate };
+}
+
+const sign = async (path) => `https://signed.example/${path}`;
+
+describe("team: chat, comments and questions", () => {
+  it("lets a member with Community write and moderate in chat under their own name with a Team tag", async () => {
+    const t = await school(["community"]);
+    const fields = cleanChannelFields({ name: "Chat", visibility: "VISIBLE", messagesOn: true, studentsCanWrite: true }).value;
+    const channelId = (await createChannel({ creatorId: t.creator.id, groupId: "", fields, audience: { all: true, courseIds: [], userIds: [] } })).id;
+    expect((await openRoom({ scope: "channel", id: channelId, userId: t.mate.id })).role).toBe("creator");
+    const studentMsg = await sendMessage({ scope: "channel", id: channelId, userId: t.student.id, body: "hi", sign });
+    const mateMsg = await sendMessage({ scope: "channel", id: channelId, userId: t.mate.id, body: "welcome", sign });
+    expect(mateMsg.message.sender).toMatchObject({ isCreator: true, isTeam: true, name: "Riya Team" });
+    expect((await deleteMessage({ messageId: studentMsg.message.id, userId: t.mate.id })).ok).toBe(true);
+    const seen = await loadMessages({ scope: "channel", id: channelId, userId: t.student.id, sign });
+    expect(seen.messages.find((m) => m.id === mateMsg.message.id).sender.isTeam).toBe(true);
+
+    const dm = await startConversation({ creatorId: t.creator.id, studentId: t.student.id, byUserId: t.mate.id });
+    expect(dm.ok).toBe(true);
+    const room = await openRoom({ scope: "dm", id: dm.id, userId: t.mate.id });
+    expect(room.role).toBe("creator");
+  });
+
+  it("refuses chat and moderation to a member without Community", async () => {
+    const t = await school(["courses"]);
+    const fields = cleanChannelFields({ name: "Chat", visibility: "VISIBLE", messagesOn: true, studentsCanWrite: true }).value;
+    const channelId = (await createChannel({ creatorId: t.creator.id, groupId: "", fields, audience: { all: true, courseIds: [], userIds: [] } })).id;
+    expect(await openRoom({ scope: "channel", id: channelId, userId: t.mate.id })).toBeNull();
+    expect((await startConversation({ creatorId: t.creator.id, studentId: t.student.id, byUserId: t.mate.id })).error).toBeTruthy();
+    const post = await createPost({ creatorId: t.creator.id, body: "hello" });
+    const postId = post.id ?? post.post?.id;
+    const c = await addComment({ postId, userId: t.student.id, body: "nice" });
+    expect((await deleteComment({ commentId: c.id, userId: t.mate.id })).error).toBeTruthy();
+  });
+
+  it("labels a member's comment with Team and lets them delete students' comments", async () => {
+    const t = await school(["*"]);
+    const post = await createPost({ creatorId: t.creator.id, body: "hello" });
+    const postId = post.id ?? post.post?.id;
+    const c = await addComment({ postId, userId: t.student.id, body: "nice" });
+    await addComment({ postId, userId: t.mate.id, body: "thanks!" });
+    const { comments } = await loadComments({ postId, userId: t.student.id });
+    expect(comments.find((x) => x.body === "thanks!")).toMatchObject({ byCreator: true, byTeam: true, authorName: "Riya Team" });
+    expect((await deleteComment({ commentId: c.id, userId: t.mate.id })).ok).toBe(true);
+  });
+
+  it("lets a member with Courses answer questions under their own name", async () => {
+    const t = await school(["courses"]);
+    const q = await askQuestion({ userId: t.student.id, lessonId: t.lessonId, title: "How?", body: "<p>Tell me</p>" });
+    expect((await addReply({ userId: t.mate.id, questionId: q.id, body: "Like this" })).ok).toBe(true);
+    const seen = await getQuestion({ userId: t.student.id, questionId: q.id });
+    expect(seen.replies[0].author).toMatchObject({ name: "Riya Team", isTeam: true });
+    const asMate = await getQuestion({ userId: t.mate.id, questionId: q.id });
+    expect(asMate.me).toMatchObject({ name: "Riya Team", isTeam: true });
   });
 });

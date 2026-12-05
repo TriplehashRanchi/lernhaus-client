@@ -73,23 +73,26 @@ export async function schoolFor(userId, email) {
   return { creator, member: rest };
 }
 
-// The person's standing in a school's chat and community: "owner", "member" (a member who has Community), or null.
-export async function staffRole(userId, creatorId) {
+// The person's standing in a part of a school: "owner", "member" (a member who has that module), or null.
+// By default the part is the community (chat, channels, posts and comments).
+export async function staffRole(userId, creatorId, module = "community") {
   if (!userId || !creatorId) return null;
   const creator = await db.creator.findUnique({ where: { id: creatorId }, select: { userId: true } });
   if (!creator) return null;
   if (creator.userId === userId) return "owner";
   const member = await db.teamMember.findUnique({ where: { userId } });
-  return member && member.creatorId === creatorId && hasModule(member, "community") ? "member" : null;
+  return member && member.creatorId === creatorId && hasModule(member, module) ? "member" : null;
 }
 
-// Who speaks for the school: the owner and every member who has signed in. Used to label messages.
-export async function staffUserIds(creatorId) {
-  const [creator, members] = await Promise.all([
-    db.creator.findUnique({ where: { id: creatorId }, select: { userId: true } }),
-    db.teamMember.findMany({ where: { creatorId, userId: { not: null } }, select: { userId: true } }),
-  ]);
-  return { ownerId: creator?.userId ?? null, memberIds: new Set(members.map((m) => m.userId)) };
+// The members of a school who have signed in, as a set of user ids. Used to put the "Team" tag on what they write.
+export async function teamUserIds(creatorId) {
+  const members = await db.teamMember.findMany({ where: { creatorId, userId: { not: null } }, select: { userId: true } });
+  return new Set(members.map((m) => m.userId));
+}
+
+// How a team member's name shows next to what they write: their own name, or the start of their email.
+export function teamMemberName(user) {
+  return user?.name?.trim() || String(user?.email ?? "").split("@")[0] || "Team";
 }
 
 function cleanModules(modules) {

@@ -157,7 +157,7 @@ export function CommentThread({ postId, commentsOff, onCount }) {
                   <div className="min-w-0 max-w-[85%] rounded-2xl bg-slate-100 px-4 py-2.5">
                     <p className="flex flex-wrap items-center gap-x-2 text-[15px] font-semibold">
                       {c.authorName}
-                      {c.byCreator && <span className="rounded-full bg-brand-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">Creator</span>}
+                      {c.byCreator && <span className="rounded-full bg-brand-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">{c.byTeam ? "Team" : "Creator"}</span>}
                     </p>
                     <p className="whitespace-pre-wrap break-words text-[15px]">
                       <Linkify text={c.body} />
