@@ -1,6 +1,7 @@
 "use server";
 
-import { requireUser } from "@/lib/auth";
+import { mySchool, requireUser } from "@/lib/auth";
+import { hasModule } from "@/lib/team";
 import { db } from "@/lib/db";
 import { addReply, askQuestion, checkQuestion, checkReply, courseQuestions, getQuestion, listQuestions, removeQuestion, removeReply, textToHtml } from "@/lib/qna";
 import { rateLimit, waitText } from "@/lib/rate-limit";
@@ -24,9 +25,9 @@ export async function openQuestion(questionId) {
 
 export async function loadCourseQuestions(courseId, { filter, page } = {}) {
   const user = await signedIn();
-  const creator = await db.creator.findUnique({ where: { userId: user.id }, select: { id: true } });
-  if (!creator) return { error: "This course no longer exists." };
-  return courseQuestions({ creatorId: creator.id, courseId, filter, page });
+  const school = await mySchool(user.id, user.email);
+  if (!school || !hasModule(school.member, "courses")) return { error: "This course no longer exists." };
+  return courseQuestions({ creatorId: school.creator.id, courseId, filter, page });
 }
 
 // Checks, then uploads the picture, then saves. A picture that ends up unused is deleted again.

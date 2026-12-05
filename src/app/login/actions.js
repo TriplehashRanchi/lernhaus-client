@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { db } from "@/lib/db";
 import { createClient } from "@/lib/supabase/server";
 import { safeNext, syncUser } from "@/lib/auth";
+import { schoolFor } from "@/lib/team";
 import { emailConfigured } from "@/lib/email";
 import { MAX_WRONG_CODES, noteWrongCode, requestLoginCode, wrongCodeCount } from "@/lib/login-code";
 import { emailSchema, nameSchema, phoneSchema } from "@/lib/validation";
@@ -54,7 +55,7 @@ export async function requestCode({ intent, email, name, phone }) {
 async function defaultDestination(userId, email) {
   if (isAdminEmail(email)) return "/admin";
   const [creator, enrollments, affiliations] = await Promise.all([
-    db.creator.findUnique({ where: { userId }, select: { id: true } }),
+    schoolFor(userId, email),
     db.enrollment.count({ where: { userId } }),
     db.affiliate.count({ where: { userId } }),
   ]);
