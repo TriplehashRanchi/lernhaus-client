@@ -4,11 +4,12 @@ import { useRef, useState, useSyncExternalStore, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "@/components/toast";
-import { ArrowLeft, Clock, Eye, FileText, ListPlus, MessageCircleQuestion } from "lucide-react";
+import { ArrowLeft, Clock, Eye, FileText, ListPlus, MessageCircle, MessageCircleQuestion } from "lucide-react";
 import { setCourseStatus } from "@/app/dashboard/courses/actions";
 import { Curriculum } from "@/components/courses/curriculum";
 import { CourseInfo } from "@/components/courses/course-info";
 import { Drip } from "@/components/courses/drip";
+import { CourseComments } from "@/components/comments/course-comments";
 import { CourseQuestions } from "@/components/qna/course-questions";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -18,12 +19,14 @@ const TABS = [
   { id: "curriculum", label: "Curriculum", icon: ListPlus },
   { id: "information", label: "Information", icon: FileText },
   { id: "drip", label: "Drip", icon: Clock },
+  { id: "comments", label: "Comments", icon: MessageCircle },
   { id: "qna", label: "QnA", icon: MessageCircleQuestion },
 ];
 const statusVariant = { DRAFT: "secondary", PUBLISHED: "default", ARCHIVED: "outline" };
 const statusLabel = { DRAFT: "Draft", PUBLISHED: "Published", ARCHIVED: "Archived" };
 
-export function CourseEditor({ course, modules, offers, unanswered = 0 }) {
+export function CourseEditor({ course, modules, offers, unanswered = 0, unreadComments = 0 }) {
+  const [unread, setUnread] = useState(unreadComments); // comments the creator has not read
   const [waiting, setWaiting] = useState(unanswered); // questions without the creator's reply
   const router = useRouter();
   const content = useRef(null); // the right side, the only part that scrolls
@@ -109,7 +112,7 @@ export function CourseEditor({ course, modules, offers, unanswered = 0 }) {
         <nav
           aria-label="Course sections"
           role="tablist"
-          className="flex shrink-0 gap-1 overflow-x-auto border-b border-border bg-background p-2 md:w-80 md:flex-col md:overflow-y-auto md:border-b-0 md:border-r md:p-4"
+          className="flex shrink-0 gap-1 overflow-x-auto border-b border-border bg-background p-2 md:w-96 md:flex-col md:overflow-y-auto md:border-b-0 md:border-r md:p-4"
         >
           {TABS.map(({ id, label, icon: Icon }) => (
             <button
@@ -135,6 +138,12 @@ export function CourseEditor({ course, modules, offers, unanswered = 0 }) {
                 <Icon className="h-4 w-4" aria-hidden />
               </span>
               {label}
+              {id === "comments" && unread > 0 && (
+                <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 text-xs font-bold text-white">
+                  {unread}
+                  <span className="sr-only"> unread</span>
+                </span>
+              )}
               {id === "qna" && waiting > 0 && (
                 <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 text-xs font-bold text-white">
                   {waiting}
@@ -169,6 +178,7 @@ export function CourseEditor({ course, modules, offers, unanswered = 0 }) {
               <Drip courseId={course.id} dripType={course.dripType} modules={modules} hydrated={hydrated} />
             </div>
             {/* Loaded only once opened. */}
+            {tab === "comments" && <CourseComments courseId={course.id} onUnread={setUnread} />}
             {tab === "qna" && <CourseQuestions courseId={course.id} onUnanswered={setWaiting} />}
           </div>
         </main>

@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireModule } from "@/lib/auth";
 import { syncVideoStatus } from "@/lib/bunny";
+import { countUnreadComments } from "@/lib/comments";
 import { countUnanswered } from "@/lib/qna";
 import { CourseEditor } from "@/components/courses/course-editor";
 
@@ -29,7 +30,7 @@ export default async function EditCoursePage({ params }) {
     }),
   ]);
   if (!course) notFound();
-  const unanswered = await countUnanswered(creator.id, course.id);
+  const [unanswered, unreadComments] = await Promise.all([countUnanswered(creator.id, course.id), countUnreadComments(creator.id, course.id)]);
 
   // Uploaded videos that were still processing when the creator left: ask Bunny again.
   const waiting = course.modules
@@ -44,6 +45,7 @@ export default async function EditCoursePage({ params }) {
   return (
     <CourseEditor
       unanswered={unanswered}
+      unreadComments={unreadComments}
       course={{
         id: course.id,
         title: course.title,

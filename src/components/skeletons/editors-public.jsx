@@ -291,7 +291,7 @@ export function CourseEditorSkeleton() {
         <Skeleton className="h-9 w-20 rounded-lg" />
       </header>
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        <nav className="flex shrink-0 gap-1 overflow-hidden border-b border-border bg-background p-2 md:w-80 md:flex-col md:border-b-0 md:border-r md:p-4">
+        <nav className="flex shrink-0 gap-1 overflow-hidden border-b border-border bg-background p-2 md:w-96 md:flex-col md:border-b-0 md:border-r md:p-4">
           {["Curriculum", "Information", "Drip", "QnA"].map((label, i) => (
             <div key={label} className={cn("flex shrink-0 items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold", i === 0 ? "bg-brand-50 text-brand-700" : "text-muted-foreground")}>
               <Skeleton className={cn("size-8 rounded-full", i === 0 && "bg-brand-200")} />

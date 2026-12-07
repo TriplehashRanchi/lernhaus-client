@@ -138,3 +138,30 @@ export async function seedQuestions({ content, catalog, enrollments, person, now
   if (questions.length) await db.lessonQuestion.createMany({ data: questions });
   if (replies.length) await db.lessonReply.createMany({ data: replies });
 }
+
+// Comments under lessons, with replies. Only the creator or someone enrolled in the course can write; if the person
+// named in content.js did not buy it, a student who did writes instead.
+export async function seedLessonComments({ content, catalog, enrollments, person, now }) {
+  const lessons = new Map();
+  for (const course of catalog.courses) course.lessonTitles.forEach((title, i) => lessons.set(title, { id: course.lessonIds[i], courseId: course.id }));
+  const rows = [];
+  for (const [n, c] of (content.lessonComments ?? []).entries()) {
+    const lesson = mustFind(lessons, c.lesson, "lesson titled");
+    const students = enrollments.filter((e) => e.courseId === lesson.courseId).map((e) => e.userId);
+    if (!students.length) continue; // nobody has this course, so nobody could have commented
+    const writer = (name) => {
+      const id = person(name, "content.js: lessonComments");
+      return name === "creator" || students.includes(id) ? id : students[n % students.length];
+    };
+    const at = ago(now, c.daysAgo * DAY);
+    const id = makeId();
+    const base = { lessonId: lesson.id };
+    rows.push({ ...base, id, userId: writer(c.from), body: c.text, fromCreator: c.from === "creator", unread: Boolean(c.unread), createdAt: at });
+    (c.replies ?? []).forEach((r, i) => {
+      rows.push({ ...base, id: makeId(), parentId: id, userId: writer(r.from), body: r.text, fromCreator: r.from === "creator", unread: false, createdAt: notAfter(later(at, (i + 1) * 3 * HOUR), now) });
+    });
+  }
+  // Threads first, so every reply finds the comment it belongs to.
+  if (rows.length) await db.lessonComment.createMany({ data: rows.filter((r) => !r.parentId) });
+  if (rows.some((r) => r.parentId)) await db.lessonComment.createMany({ data: rows.filter((r) => r.parentId) });
+}

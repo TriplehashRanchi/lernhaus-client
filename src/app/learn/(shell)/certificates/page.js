@@ -23,21 +23,24 @@ async function Certificates() {
   });
 
   return (
-    <div className="mx-auto max-w-6xl">
-      <h1 className="text-2xl font-semibold tracking-tight">My certificates</h1>
+    <div className="mx-auto max-w-7xl overflow-hidden rounded-2xl border border-border bg-background">
+      <div className="px-6 pb-5 pt-6">
+        <h1 className="text-2xl font-semibold tracking-tight">My certificates</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Open a certificate to download it, or copy its link to share.</p>
+      </div>
 
       {certificates.length === 0 ? (
-        <div className="mt-6">
+        <div className="border-t border-border p-6">
           <EmptyState icon={Award} title="No certificates yet" description="Finish every lesson of a course that offers a certificate and it will show up here." />
         </div>
       ) : (
-        <ul className="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid gap-5 border-t border-border p-6 sm:grid-cols-2 lg:grid-cols-3">
           {certificates.map((c) => {
             const path = `/certificates/${c.code}`;
             return (
-              <li key={c.id} className="flex flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-sm transition hover:shadow-md">
-                <Link href={path} aria-label={`Open the certificate for ${c.courseTitle}`} className="block p-3 pb-0">
-                  <div className="overflow-hidden rounded-lg">
+              <li key={c.id} className="flex flex-col rounded-2xl border border-border bg-background p-3">
+                <Link href={path} aria-label={`Open the certificate for ${c.courseTitle}`} className="block">
+                  <div className="overflow-hidden rounded-xl border border-border">
                     <CertificateView
                       design={c.design}
                       title={c.title}
@@ -53,13 +56,14 @@ async function Certificates() {
                     />
                   </div>
                 </Link>
-                <div className="flex flex-1 flex-col p-4">
-                  <h2 className="break-words text-lg font-semibold leading-snug">{c.courseTitle}</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {c.creatorName} · Issued {formatDate(c.issuedAt)}
+                <div className="flex flex-1 flex-col px-1 pt-3">
+                  <h2 className="line-clamp-2 break-words text-lg font-semibold leading-snug">{c.courseTitle}</h2>
+                  <p className="mt-0.5 text-sm text-muted-foreground">
+                    {c.creatorName}
+                    <span className="block">Issued {formatDate(c.issuedAt)}</span>
                   </p>
                   <div className="mt-auto flex items-center gap-2 pt-4">
-                    <Link href={path} className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-white hover:bg-brand-700">
+                    <Link href={path} className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-brand-50 px-4 text-sm font-semibold text-brand-700 hover:bg-brand-100">
                       <ExternalLink className="h-4 w-4" aria-hidden /> View certificate
                     </Link>
                     <CopyLinkButton path={path} iconOnly />

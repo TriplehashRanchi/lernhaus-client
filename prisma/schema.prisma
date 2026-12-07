@@ -95,6 +95,7 @@ model User {
   badgeAwards            BadgeAward[]
   affiliations           Affiliate[]
   questions              LessonQuestion[]
+  lessonComments         LessonComment[]
   answers                LessonReply[]
   teamMembership         TeamMember?
 }
@@ -256,6 +257,7 @@ model Lesson {
   progress    LessonProgress[]
   attachments LessonAttachment[]
   questions   LessonQuestion[]
+  comments    LessonComment[]
 
   @@index([moduleId, position])
 }
@@ -1130,4 +1132,26 @@ model TeamMember {
   user    User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@index([creatorId])
+}
+
+// A comment under a lesson, or a reply to one (parentId). Anyone who can open the lesson reads and writes
+// them. unread is the creator's marker on the first comment of a thread (see src/lib/comments.js).
+model LessonComment {
+  id          String   @id @default(cuid())
+  lessonId    String
+  userId      String   @db.Uuid
+  parentId    String?
+  body        String   @db.Text // plain text
+  fromCreator Boolean  @default(false)
+  unread      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  lesson  Lesson          @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  user    User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent  LessonComment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies LessonComment[] @relation("CommentReplies")
+
+  @@index([lessonId, createdAt])
+  @@index([parentId, createdAt])
+  @@index([userId])
 }

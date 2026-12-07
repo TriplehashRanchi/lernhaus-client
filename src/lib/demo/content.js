@@ -723,6 +723,53 @@ export const demoContent = {
   ],
 
   // ---------------------------------------------------------------------------------------------------
+  // Comments under a lesson (by lesson title), shown below the Description tab. `from` is a student's
+  // name, "creator" or "demo student". `unread: true` shows it as new on the creator's Comments tab.
+  lessonComments: [
+    {
+      lesson: "Hard and soft light",
+      from: "Ananya Iyer",
+      daysAgo: 8,
+      text: "The side by side with the window and the bare bulb finally made this click for me.",
+      replies: [{ from: "creator", text: "So glad! Try the same thing with one face and move it around the window." }],
+    },
+    {
+      lesson: "Hard and soft light",
+      from: "Kabir Mehta",
+      daysAgo: 4,
+      text: "Can I soften a harsh lamp with a white bedsheet, or does it have to be a proper diffuser?",
+      replies: [
+        { from: "creator", text: "A white sheet works well. Just keep it a safe distance from a hot bulb." },
+        { from: "Kabir Mehta", text: "Tried it tonight, huge difference. Thank you!" },
+      ],
+    },
+    { lesson: "Hard and soft light", from: "Diya Nair", daysAgo: 1, unread: true, text: "Watching this twice. I never noticed how sharp my shadows were at noon.", replies: [] },
+    {
+      lesson: "Golden hour, side by side",
+      from: "demo student",
+      daysAgo: 2,
+      unread: true,
+      text: "The second picture feels so much warmer. Was that only the time of day?",
+      replies: [],
+    },
+    {
+      lesson: "The exposure triangle",
+      from: "Meher Bansal",
+      daysAgo: 7,
+      text: "I paused and tried each setting on my camera as you went. Best way to learn it.",
+      replies: [{ from: "creator", text: "That's exactly how I hoped people would use this one." }],
+    },
+    { lesson: "Welcome to the course", from: "Arjun Reddy", daysAgo: 11, text: "Excited to start. Hoping to take better photos of my family.", replies: [] },
+    {
+      lesson: "Clean your lens (really)",
+      from: "Tara Pillai",
+      daysAgo: 5,
+      text: "I laughed, then cleaned my phone lens, and every photo since looks better.",
+      replies: [{ from: "creator", text: "It's the cheapest upgrade there is!" }],
+    },
+  ],
+
+  // ---------------------------------------------------------------------------------------------------
   // Automatic emails that are switched on, with their standard wording. (Demo emails never reach anyone.)
   // Any of: "PURCHASE_CONFIRMATION", "PURCHASE_DROPOFF", "NOT_STARTED", "COME_BACK", "COURSE_COMPLETED".
   automations: { enabled: ["PURCHASE_CONFIRMATION", "NOT_STARTED", "COURSE_COMPLETED"] },

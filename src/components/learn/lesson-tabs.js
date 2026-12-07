@@ -1,15 +1,16 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { LessonComments } from "@/components/comments/lesson-comments";
 import { LessonQnA } from "@/components/qna/lesson-qna";
 import { cn } from "@/lib/utils";
 
 // The bar under a lesson (title, tabs, the complete button) and what the chosen tab shows below it.
 // `description` and `resources` are made on the server (the text is cleaned and the download links are
-// signed there). The tabs always show (QnA not in the creator's preview); the page opens on the first one
-// that has something in it.
+// signed there). The tabs always show (QnA not in the creator's preview). Comments sit under the
+// description, so the page opens there unless only the resources have something.
 export function LessonTabs({ lessonId, title, description, resourceCount, resources, action, showQna = true }) {
-  const [tab, setTab] = useState(description ? "description" : resourceCount ? "resources" : showQna ? "qna" : "description");
+  const [tab, setTab] = useState(!description && resourceCount ? "resources" : "description");
   const bar = useRef(null);
   const tabs = [
     { id: "description", label: "Description" },
@@ -52,7 +53,13 @@ export function LessonTabs({ lessonId, title, description, resourceCount, resour
       <div id="lesson-tab-panel" role="tabpanel" aria-labelledby={`lesson-tab-${tab}`} className="min-h-[60vh] shrink-0 bg-surface px-4 py-6">
         {/* Every tab has the same comfortable reading width. */}
         <div className="mx-auto w-full max-w-4xl">
-          {tab === "description" && (description ?? <p className="py-6 text-center text-sm text-slate-500">No description for this chapter yet.</p>)}
+          {tab === "description" && (
+            <>
+              {description ?? <p className="py-6 text-center text-sm text-slate-500">No description for this chapter yet.</p>}
+              {/* Not in the creator's preview, like QnA. */}
+              {showQna && <LessonComments key={lessonId} lessonId={lessonId} />}
+            </>
+          )}
           {tab === "resources" && (resources ?? <p className="py-6 text-center text-sm text-slate-500">No resources for this chapter yet.</p>)}
           {showQna && tab === "qna" && <LessonQnA lessonId={lessonId} />}
         </div>

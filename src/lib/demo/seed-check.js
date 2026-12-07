@@ -121,6 +121,10 @@ export function checkContent(content) {
     mustHave(lessons, q.lesson, "lesson titled");
     person(q.from, "questions");
   }
+  for (const c of content.lessonComments ?? []) {
+    mustHave(lessons, c.lesson, "lesson titled");
+    for (const entry of [c, ...(c.replies ?? [])]) person(entry.from, "lessonComments");
+  }
   for (const m of content.gamification?.manualPoints ?? []) person(m.student, "manualPoints");
   for (const kind of content.automations?.enabled ?? []) {
     if (!EMAIL_KINDS.includes(kind)) fail(`unknown automatic email "${kind}"`);

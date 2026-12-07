@@ -3,7 +3,7 @@ import { EMAIL_KINDS } from "@/lib/automation-meta";
 import { setEnabled } from "@/lib/automations";
 import { demoContent } from "@/lib/demo/content";
 import { seedCatalog } from "./seed-catalog.js";
-import { seedCommunity, seedQuestions } from "./seed-community.js";
+import { seedCommunity, seedLessonComments, seedQuestions } from "./seed-community.js";
 import { seedLearning } from "./seed-learning.js";
 import { seedGamification } from "./seed-points.js";
 import { seedSales, seedStudents } from "./seed-sales.js";
@@ -40,6 +40,7 @@ export async function seedDemoSchool({ creatorId, studentUserId, now = new Date(
 
   const activity = await seedCommunity({ creatorId, content, students, person, now });
   await seedQuestions({ content, catalog, enrollments, person, now });
+  await seedLessonComments({ content, catalog, enrollments, person, now });
   await seedGamification({ creatorId, content, catalog, finished, activity, enrollments, person, now });
 
   // Automatic emails that are switched on (they never send anything: demo addresses are skipped).
