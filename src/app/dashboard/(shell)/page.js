@@ -2,6 +2,9 @@ import Link from "next/link";
 import { ArrowRight, Check, GraduationCap, IndianRupee, ShoppingBag, TriangleAlert, Users, Wallet } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireCreator } from "@/lib/auth";
+import { hasModule } from "@/lib/team";
+import { siteUrl } from "@/lib/site-url";
+import { StartCards } from "@/components/dashboard/start-cards";
 import { RANGES, loadDashboardStats, percentChange } from "@/lib/dashboard-stats";
 import { formatInr } from "@/lib/money";
 import { formatDateTime } from "@/lib/dates";
@@ -158,6 +161,8 @@ export default async function DashboardOverview({ searchParams }) {
           hint={progress.students ? `${progress.finished} of ${plural(progress.students, "enrolled student", "enrolled students")} finished a course` : "Shows once students enrol"}
         />
       </div>
+
+      <StartCards link={`${siteUrl()}/c/${creator.slug}`} show={{ offers: hasModule(member, "offers"), storefront: hasModule(member, "storefront"), courses: hasModule(member, "courses"), community: hasModule(member, "community") }} />
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Panel
