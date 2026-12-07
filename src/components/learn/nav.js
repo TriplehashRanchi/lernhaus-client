@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Award, GraduationCap, Handshake, MessagesSquare, Search, Trophy } from "lucide-react";
+import { Search } from "lucide-react";
+// Filled icons, the same set as the creator dashboard's menu.
+import { ChatsCircle, GraduationCap, Handshake, Medal, Trophy } from "@phosphor-icons/react";
 import { useAuth } from "@/components/auth-provider";
 import { cn } from "@/lib/utils";
 
@@ -11,14 +13,14 @@ export function StudentSearch() {
   const { user } = useAuth();
   if (user?.affiliateOnly) return null;
   return (
-    <form action="/learn" role="search" className="relative hidden border-b border-border px-4 py-4 md:block">
-      <Search className="pointer-events-none absolute left-8 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-700" aria-hidden />
+    <form action="/learn" role="search" className="relative hidden border-b border-border px-2 py-4 md:block">
+      <Search className="pointer-events-none absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-700" aria-hidden />
       <input
         type="search"
         name="q"
         placeholder="Search…"
         aria-label="Search my courses"
-        className="h-12 w-full rounded-lg border border-border bg-background pl-12 pr-3 text-base outline-none placeholder:text-slate-500 focus:border-ring focus:ring-3 focus:ring-ring/50"
+        className="h-11 w-full rounded-lg border border-border bg-background pl-10 pr-3 text-base outline-none placeholder:text-slate-500 focus:border-ring"
       />
     </form>
   );
@@ -30,8 +32,8 @@ export function StudentNav() {
   const { user } = useAuth();
   const allItems = [
     { href: "/learn", label: "My courses", icon: GraduationCap },
-    { href: "/learn/community", label: "Community", icon: MessagesSquare },
-    { href: "/learn/certificates", label: "Certificates", icon: Award },
+    { href: "/learn/community", label: "Community", icon: ChatsCircle },
+    { href: "/learn/certificates", label: "Certificates", icon: Medal },
     { href: "/learn/achievements", label: "Achievements", icon: Trophy },
     ...(user?.isAffiliate ? [{ href: "/learn/affiliate", label: "Affiliate", icon: Handshake }] : []),
   ];
@@ -49,11 +51,11 @@ export function StudentNav() {
             href={href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex shrink-0 items-center gap-4 rounded-xl px-4 py-3 text-base font-medium transition md:text-[17px]",
-              active ? "bg-brand-50 font-semibold text-slate-900" : "text-slate-600 hover:bg-muted hover:text-slate-900"
+              "flex shrink-0 items-center gap-4 rounded-xl px-2.5 py-2.5 text-base font-medium transition",
+              active ? "bg-brand-50 font-semibold text-slate-900" : "text-[#656565] hover:bg-muted hover:text-slate-900"
             )}
           >
-            <Icon className={cn("h-6 w-6 shrink-0", active ? "text-brand-600" : "text-slate-700")} aria-hidden />
+            <Icon weight="fill" className={cn("h-6 w-6 shrink-0", active ? "text-brand-600" : "text-[#656565]")} aria-hidden />
             {label}
           </Link>
         );
