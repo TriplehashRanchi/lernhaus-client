@@ -142,7 +142,7 @@ export default async function OffersPage({ searchParams }) {
             >
               <span
                 aria-hidden
-                className={cn("relative inline-block h-6 w-11 rounded-full transition", showFree ? "bg-brand-600" : "bg-slate-300")}
+                className={cn("relative inline-block h-6 w-11 rounded-full transition", showFree ? "bg-primary" : "bg-slate-300")}
               >
                 <span
                   className={cn(

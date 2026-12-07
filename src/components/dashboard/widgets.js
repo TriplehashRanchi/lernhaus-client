@@ -19,7 +19,7 @@ export function RangeTabs({ ranges, current, base = "/dashboard" }) {
           scroll={false}
           className={cn(
             "rounded-lg px-3 py-1.5 text-sm font-medium transition",
-            r.value === current ? "bg-brand-600 text-white shadow-sm" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+            r.value === current ? "bg-primary text-white shadow-sm" : "text-muted-foreground hover:bg-muted hover:text-foreground"
           )}
         >
           {r.label}
@@ -119,7 +119,7 @@ export function RankBars({ items }) {
             <p className="shrink-0 text-sm font-semibold">{i.display}</p>
           </div>
           <div className="mt-1.5 h-2 rounded-full bg-brand-50">
-            <div className="h-2 rounded-full bg-brand-600" style={{ width: `${Math.max(2, (i.value / max) * 100)}%` }} />
+            <div className="h-2 rounded-full bg-primary" style={{ width: `${Math.max(2, (i.value / max) * 100)}%` }} />
           </div>
           {i.sub && <p className="mt-1 text-xs text-muted-foreground">{i.sub}</p>}
         </li>
@@ -132,7 +132,7 @@ export function RankBars({ items }) {
 export function Meter({ percent, label }) {
   return (
     <div className="h-1.5 w-full rounded-full bg-brand-50" role="img" aria-label={label}>
-      <div className="h-1.5 rounded-full bg-brand-600" style={{ width: `${Math.min(100, Math.max(0, percent))}%` }} />
+      <div className="h-1.5 rounded-full bg-primary" style={{ width: `${Math.min(100, Math.max(0, percent))}%` }} />
     </div>
   );
 }

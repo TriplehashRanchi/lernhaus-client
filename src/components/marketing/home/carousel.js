@@ -111,7 +111,7 @@ export function ExamplesCarousel() {
               aria-current={i === active}
               className={cn(
                 "h-2 rounded-full transition-all duration-500",
-                i === active ? "w-7 bg-brand-600" : "w-2 bg-slate-300 hover:bg-slate-400"
+                i === active ? "w-7 bg-primary" : "w-2 bg-slate-300 hover:bg-slate-400"
               )}
             />
           ))}

@@ -5,15 +5,15 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Brand tokens: change the whole app by editing this block only (orange, v9).
+ * Brand tokens: change the whole app by editing this block only (orange, v79).
  * The shadcn/ui tokens below are mapped onto these.
  */
 :root {
   --brand-50: #fff2ea;
   --brand-100: #fedfcd;
-  --brand-500: #ed4c10;
-  --brand-600: #d6420a;
-  --brand-700: #b4350a;
+  --brand-500: #f56d33;
+  --brand-600: #f25c1f;
+  --brand-700: #d4480f;
   --brand-900: #6e2006;
   --highlight: #f59e0b;
 
@@ -150,7 +150,7 @@
 @keyframes home-drift-down { from { transform: translateY(-50%); } to { transform: translateY(0); } }
 @keyframes home-marquee-left { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 @keyframes home-marquee-right { from { transform: translateX(-50%); } to { transform: translateX(0); } }
-@keyframes home-flow { from { transform: translateX(0); } to { transform: translateX(-33.3333%); } }
+
 @keyframes home-glow-pulse {
   0% { opacity: 0; transform: translate(-50%, -50%) scale(0.85); }
   40% { opacity: 1; transform: translate(-50%, -50%) scale(1.06); }
@@ -210,10 +210,16 @@
 /* The dark hero ends with a soft notch cut out of its bottom edge. */
 .hero-shape {
   --notch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 116 42'%3E%3Cpath d='M116 42C107.163 42 100.287 34.582 96.999 26.38C90.801 10.919 75.676 0 58 0C40.324 0 25.199 10.919 19.001 26.38C15.713 34.582 8.837 42 0 42Z'/%3E%3C/svg%3E");
-  -webkit-mask: linear-gradient(#000 0 0), var(--notch) bottom center / 116px 42px no-repeat;
+  -webkit-mask: linear-gradient(#000 0 0), var(--notch) bottom center / 124px 45px no-repeat;
   -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) exclude, var(--notch) bottom center / 116px 42px no-repeat;
+  mask: linear-gradient(#000 0 0) exclude, var(--notch) bottom center / 124px 45px no-repeat;
 }
+/* Warm light along the hero's lower edge, brightest around the notch, with film grain over it. */
+.hero-edge-glow { position: absolute; left: 0; right: 0; bottom: 0; height: 62px; background: linear-gradient(90deg, transparent 4%, rgb(235 115 8 / 0.45) 16%, rgb(255 134 12) 32%, rgb(255 198 52) 45%, rgb(255 198 52) 55%, rgb(255 134 12) 68%, rgb(235 115 8 / 0.45) 84%, transparent 96%); -webkit-mask-image: linear-gradient(to top, #000 0%, rgb(0 0 0 / 0.75) 22%, rgb(0 0 0 / 0.32) 52%, rgb(0 0 0 / 0.08) 78%, transparent 100%); mask-image: linear-gradient(to top, #000 0%, rgb(0 0 0 / 0.75) 22%, rgb(0 0 0 / 0.32) 52%, rgb(0 0 0 / 0.08) 78%, transparent 100%); animation: hero-edge-pulse 4s ease-in-out infinite alternate; }
+.hero-edge-halo { position: absolute; left: 50%; bottom: -88px; width: 224px; height: 176px; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(closest-side, rgb(255 208 60) 52%, rgb(255 158 22 / 0.75) 66%, rgb(255 125 8 / 0.28) 83%, transparent); animation: hero-edge-pulse 4s ease-in-out infinite alternate; }
+.hero-edge-noise { position: absolute; left: 0; right: 0; bottom: 0; height: 140px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); mix-blend-mode: overlay; opacity: 0.65; -webkit-mask-image: linear-gradient(to top, #000 45%, transparent); mask-image: linear-gradient(to top, #000 45%, transparent); }
+@keyframes hero-edge-pulse { from { opacity: 0.75; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .hero-edge-glow, .hero-edge-halo { animation: none; } }
 
 /* Rolling digits (CountRoll): each digit is a column of 0-9 that slides to its value. */
 .count-digit { display: inline-block; height: 1em; overflow: hidden; line-height: 1; vertical-align: top; }
@@ -226,22 +232,10 @@
 }
 .count-digit > span > span { height: 1em; line-height: 1; }
 
-/* The active tab carries a gradient that keeps flowing sideways. */
-.tab-gradient-flow {
-  position: absolute;
-  inset-block: 0;
-  left: 0;
-  width: 300%;
-  background-image: linear-gradient(90deg, #fff1df 0%, #fff7ee 9%, #ffe9c2 18%, #ffda91 25%, #fec774 34%, #fcac4d 42%, #fa982b 50%, #fcac4d 58%, #fec774 66%, #ffda91 75%, #ffe9c2 82%, #fff7ee 91%, #fff1df 100%);
-  background-size: 33.3333% 100%;
-  background-repeat: repeat-x;
-  animation: home-flow 6s linear infinite;
-  will-change: transform;
-}
 
 /* Scroll-driven tabs: the card stays in view while the section scrolls past behind it. Only on
    wide, tall enough screens; elsewhere the card scrolls normally and the tabs switch on tap. */
-.tab-stage { --card-h: 640px; }
+.tab-stage { --card-h: min(720px, calc(100svh - 32px)); }
 @media (min-width: 1024px) and (min-height: 680px) {
   .tab-stage { height: calc(var(--card-h) + var(--runway, 240vh)); }
   .tab-stage-card { position: sticky; top: max(16px, calc((100svh - var(--card-h)) / 2)); height: var(--card-h); }
@@ -316,7 +310,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .home-rise, .home-column-up, .home-soft-fade, .home-drift-up, .home-drift-down,
-  .home-marquee-left, .home-marquee-right, .home-ping, .tab-gradient-flow, .ai-border::after { animation: none; }
   [data-chars] .heading-char { opacity: 1; animation: none; transform: none; }
   .count-digit > span { transition: none; }
   .tape-face { clip-path: none; transition: none; }
@@ -662,3 +655,28 @@
 .info-drawer-backdrop { position: fixed; left: 0; right: 0; bottom: 0; top: 73px; z-index: 40; background: rgb(0 0 0 / 0.1); }
 .info-drawer { position: fixed; right: 0; bottom: 0; top: 73px; z-index: 50; display: flex; flex-direction: column; width: 100%; max-width: 26rem; background: var(--background); border-left: 1px solid var(--border); box-shadow: -10px 0 30px rgb(15 23 42 / 0.12); animation: info-drawer-in 0.2s ease-out; }
 @keyframes info-drawer-in { from { transform: translateX(100%); } to { transform: none; } }
+
+/* The squared cream background beside the login and sign-up forms. */
+.auth-grid { background-color: #fff6ee; background-image: linear-gradient(#fde7d3 1px, transparent 1px), linear-gradient(90deg, #fde7d3 1px, transparent 1px); background-size: 52px 52px; }
+
+/* Text boxes show no focus outline or glow anywhere. A slightly darker border still says which box you are in.
+   Tick boxes and radios keep their outline, so keyboard users can see where they are. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+textarea:focus,
+select:focus,
+[contenteditable="true"]:focus {
+  outline: none !important;
+  box-shadow: none !important;
+}
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([aria-invalid="true"]):focus,
+textarea:not([aria-invalid="true"]):focus,
+select:not([aria-invalid="true"]):focus {
+  border-color: #b9bcc2 !important;
+}
+/* Boxes that wrap an input (the phone number, search bars) and draw the glow themselves. */
+[class*="focus-within:ring"]:focus-within {
+  box-shadow: none !important;
+}
+[class*="focus-within:border"]:focus-within:not(:has([aria-invalid="true"])) {
+  border-color: #b9bcc2 !important;
+}

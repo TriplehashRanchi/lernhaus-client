@@ -15,7 +15,7 @@ async function Form({ searchParams }) {
 
 export default function SignupPage({ searchParams }) {
   return (
-    <AuthShell>
+    <AuthShell footer={false}>
       <Suspense>
         <Form searchParams={searchParams} />
       </Suspense>

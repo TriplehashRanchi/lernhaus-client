@@ -6,7 +6,7 @@ import { site } from "@/lib/site";
 // The body is HTML that was sanitised before it was stored. Everything put into it afterwards (names,
 // titles, addresses) is escaped, so a student's name can never add markup.
 
-const BRAND = "#d6420a";
+const BRAND = "#f25c1f";
 
 export const escapeHtml = (v) =>
   String(v ?? "")

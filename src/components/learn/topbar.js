@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Logo } from "@/components/logo";
+import { TextLogo } from "@/components/logo";
 import { Bell, LogOut } from "lucide-react";
 // Filled icons for the tabs (the lucide set only has outlines).
 import { GraduationCap, Handshake, Medal, Trophy, Users } from "@phosphor-icons/react";
@@ -55,7 +55,7 @@ export function StudentTopbar() {
     <header className="sticky top-0 z-40 border-b border-border bg-background">
       <div className="flex h-[72px] items-stretch justify-between gap-4 px-4 sm:px-6">
         <Link href={home} className="flex items-center">
-          <Logo className="text-[26px]" />
+          <TextLogo className="h-9" />
         </Link>
 
         {/* A grid with equal columns: every tab, and so its hover background, is as wide as the widest one. */}

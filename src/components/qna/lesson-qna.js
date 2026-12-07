@@ -271,7 +271,7 @@ export function LessonQnA({ lessonId }) {
 
   return (
     <div className="space-y-5">
-      <button type="button" onClick={() => setAsking(true)} className="h-12 w-full rounded-lg bg-brand-600 text-base font-semibold text-white transition hover:bg-brand-700">
+      <button type="button" onClick={() => setAsking(true)} className="h-12 w-full rounded-lg bg-primary text-base font-semibold text-white transition hover:bg-brand-700">
         Ask a Question
       </button>
 

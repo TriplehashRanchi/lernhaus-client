@@ -12,7 +12,7 @@ const esc = (v) =>
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
 
-const BRAND = "#d6420a";
+const BRAND = "#f25c1f";
 
 function layout({ preheader, body }) {
   return `<!doctype html>

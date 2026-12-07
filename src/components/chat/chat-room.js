@@ -384,7 +384,7 @@ export function ChatRoom({ scope, id, initial, notice, className }) {
                         style={{ fieldSizing: "content" }}
                       />
                       <div className="flex items-center gap-2 text-sm">
-                        <button type="button" onClick={saveEdit} className="rounded-lg bg-brand-600 px-4 py-1.5 font-semibold text-white hover:bg-brand-700">
+                        <button type="button" onClick={saveEdit} className="rounded-lg bg-primary px-4 py-1.5 font-semibold text-white hover:bg-brand-700">
                           Save
                         </button>
                         <button type="button" onClick={() => setEditing(null)} className="rounded-lg px-3 py-1.5 font-medium hover:bg-muted">
@@ -454,7 +454,7 @@ export function ChatRoom({ scope, id, initial, notice, className }) {
                 <p className="text-xs text-muted-foreground">{progress !== null ? `Uploading… ${Math.round(progress * 100)}%` : fileSize(picked.file.size)}</p>
                 {progress !== null && (
                   <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-border">
-                    <span className="block h-full bg-brand-600 transition-all" style={{ width: `${Math.round(progress * 100)}%` }} />
+                    <span className="block h-full bg-primary transition-all" style={{ width: `${Math.round(progress * 100)}%` }} />
                   </span>
                 )}
               </div>

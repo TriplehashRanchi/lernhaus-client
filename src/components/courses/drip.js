@@ -91,7 +91,7 @@ export function Drip({ courseId, dripType, modules, hydrated }) {
                       selected ? "border-brand-600" : "border-slate-300"
                     )}
                   >
-                    {selected && <span className="h-2 w-2 rounded-full bg-brand-600" />}
+                    {selected && <span className="h-2 w-2 rounded-full bg-primary" />}
                   </span>
                   <span className="min-w-0 flex-1 font-medium">{t.label}</span>
                   <span

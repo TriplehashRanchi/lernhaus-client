@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import {
   Award,
@@ -14,7 +15,8 @@ import {
   Trophy,
   Users,
 } from "lucide-react";
-import { Logo } from "@/components/logo";
+import { TextLogo } from "@/components/logo";
+import { LogoMark } from "@/components/logo-mark";
 import { Reveal } from "@/components/marketing/reveal";
 import { cn } from "@/lib/utils";
 import { SplitHeading, TapeWord, Glow } from "./motion";
@@ -25,7 +27,6 @@ import {
   OffersVisual,
   STOREFRONTS,
   StorefrontPhone,
-  TILES,
   CertificateTile,
 } from "./mockups";
 
@@ -93,8 +94,8 @@ export function AllInOne() {
           <div className="relative z-10 my-6 flex justify-center">
             <Glow className="h-[420px] w-[420px]" />
             <div className="ai-border relative rounded-[28px] bg-white px-10 py-8 text-center shadow-2xl shadow-brand-900/10">
-              <Logo className="text-3xl" />
-              <p className="mt-2 text-sm text-slate-500">Courses · Community · Payments</p>
+              <LogoMark className="mx-auto h-20 w-20" />
+              <p className="mt-4 text-sm text-slate-500">Courses · Community · Payments</p>
               <div className="mt-4 flex items-center justify-center gap-2 text-xs font-medium text-emerald-700">
                 <span className="relative flex h-2 w-2">
                   <span className="home-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500" />
@@ -249,13 +250,29 @@ export function Bento() {
 
 // ---- Final call to action and footer --------------------------------------------------------
 
+const WALL_PHOTOS = ["aman", "vishal", "kunal-s", "dheeraj", "sagar", "kunal", "gautam"];
+const WALL_BACKDROPS = [
+  "radial-gradient(80% 55% at 50% 35%, #f08a35, transparent), linear-gradient(180deg, #3a2214, #6b3212)",
+  "radial-gradient(80% 55% at 50% 35%, #b8662c, transparent), linear-gradient(180deg, #221916, #3d261d)",
+];
+
+// One drifting row of portraits. The list is doubled so the loop has no gap on wide screens.
 function WallRow({ offset, direction, dur }) {
-  const tiles = Array.from({ length: 8 }, (_, k) => TILES[(offset + k * 2) % TILES.length]);
+  const photos = Array.from({ length: 14 }, (_, k) => (offset + k) % WALL_PHOTOS.length);
   return (
     <div className={cn("flex w-max", direction === "left" ? "home-marquee-left" : "home-marquee-right")} style={{ "--dur": `${dur}s` }}>
-      {[...tiles, ...tiles].map((t, i) => (
-        <div key={i} className="w-[200px] shrink-0 pr-4">
-          {t}
+      {[...photos, ...photos].map((p, i) => (
+        <div key={i} className="shrink-0 pr-4">
+          <div className="relative h-[210px] w-[184px] overflow-hidden rounded-2xl" style={{ background: WALL_BACKDROPS[i % 2] }}>
+            <Image
+              src={`/home/team/${WALL_PHOTOS[p]}.webp`}
+              alt=""
+              width={640}
+              height={800}
+              sizes="220px"
+              className="absolute left-1/2 top-3 h-[125%] w-auto max-w-none -translate-x-1/2"
+            />
+          </div>
         </div>
       ))}
     </div>
@@ -294,12 +311,12 @@ export function FinalCta({ siteName, tagline }) {
     <div className="relative">
       <div aria-hidden className="final-backdrop absolute inset-0 bg-[var(--ink)]" />
 
-      {/* A wall of product tiles drifting sideways, fading out towards the headline. */}
+      {/* A wall of portraits drifting sideways, fading out towards the headline. */}
       <div
         aria-hidden
         className="final-backdrop pointer-events-none absolute inset-x-0 top-0 h-[460px] overflow-hidden [mask-image:linear-gradient(180deg,#000_30%,transparent_95%)] md:h-[520px]"
       >
-        <div className="absolute left-1/2 top-10 flex -translate-x-1/2 -rotate-6 flex-col gap-4 opacity-70">
+        <div className="absolute -left-24 top-10 flex origin-[800px_50%] -rotate-6 flex-col gap-4 opacity-70">
           <WallRow offset={0} direction="left" dur={70} />
           <WallRow offset={5} direction="right" dur={80} />
           <WallRow offset={9} direction="left" dur={75} />
@@ -343,7 +360,7 @@ export function FinalCta({ siteName, tagline }) {
       <footer className="relative mx-auto max-w-7xl px-4 pb-14 text-white sm:px-10 lg:px-20">
         <div className="grid gap-10 border-t border-white/10 pt-10 md:grid-cols-[1.4fr_repeat(3,1fr)]">
           <div>
-            <Logo tone="light" className="text-2xl" />
+            <TextLogo tone="light" className="h-9" />
             <p className="mt-3 max-w-xs text-sm text-white/55">{tagline}</p>
           </div>
           {FOOTER_LINKS.map((group) => (

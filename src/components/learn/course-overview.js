@@ -86,7 +86,7 @@ export function CourseOverview({ data, certificate, hrefBase, preview = false })
       {certificate && !certificate.revokedAt && finished && (
         <section aria-label="Your certificate" className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-brand-200 bg-brand-50 p-5">
           <div className="flex items-center gap-3">
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-600 text-white">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary text-white">
               <Award className="h-6 w-6" aria-hidden />
             </span>
             <div>
@@ -95,7 +95,7 @@ export function CourseOverview({ data, certificate, hrefBase, preview = false })
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link href={`/certificates/${certificate.code}`} className="inline-flex h-11 items-center rounded-xl bg-brand-600 px-5 text-base font-semibold text-white hover:bg-brand-700">
+            <Link href={`/certificates/${certificate.code}`} className="inline-flex h-11 items-center rounded-xl bg-primary px-5 text-base font-semibold text-white hover:bg-brand-700">
               View and download
             </Link>
             <CopyLinkButton path={`/certificates/${certificate.code}`} />

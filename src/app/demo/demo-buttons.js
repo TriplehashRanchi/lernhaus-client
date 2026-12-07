@@ -26,7 +26,7 @@ export function DemoButtons() {
           {error}
         </p>
       )}
-      <Button type="button" className="h-14 w-full rounded-xl text-lg font-semibold" disabled={pending} onClick={() => enter("creator")}>
+      <Button type="button" className="h-14 w-full rounded-xl bg-primary text-lg font-semibold hover:bg-brand-700" disabled={pending} onClick={() => enter("creator")}>
         {pending && entering === "creator" ? "Entering the demo…" : "Enter demo"}
       </Button>
       <p className="mt-6 text-center text-lg text-slate-800">

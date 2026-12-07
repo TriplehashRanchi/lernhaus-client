@@ -34,7 +34,7 @@ import { cn } from "@/lib/utils";
 // data, and they are hidden from screen readers (the sections around them say what they show).
 
 export const TONES = {
-  orange: "from-[#ff8a3d] to-[#d6420a]",
+  orange: "from-[#ff8a3d] to-[#f25c1f]",
   amber: "from-[#ffc65c] to-[#f2711c]",
   rose: "from-[#ff8fa3] to-[#c2255c]",
   violet: "from-[#a78bfa] to-[#5b21b6]",
@@ -188,204 +188,6 @@ function Window({ children, className }) {
   );
 }
 
-export function CoursesVisual() {
-  const lessons = [
-    { icon: PlayCircle, t: "Welcome and how to use this course", s: "Video · 4 min", done: true },
-    { icon: MonitorPlay, t: "Warm-up routine", s: "YouTube · 9 min", done: true },
-    { icon: FileText, t: "Practice sheet", s: "PDF", now: true },
-    { icon: Headphones, t: "Listening drill", s: "Audio · 12 min" },
-    { icon: Lock, t: "Module 2 unlocks in 3 days", s: "Scheduled", locked: true },
-  ];
-  return (
-    <Window>
-      <div className="grid gap-0 sm:grid-cols-[1.3fr_1fr]">
-        <div className="p-4">
-          <div className="flex aspect-video items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-900">
-            <PlayCircle className="h-12 w-12 text-white/90" />
-          </div>
-          <p className="mt-3 text-sm font-semibold text-slate-900">Practice sheet</p>
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100">
-            <div className="h-full w-2/5 rounded-full bg-brand-600" />
-          </div>
-          <p className="mt-1 text-xs text-slate-500">2 of 5 lessons done</p>
-        </div>
-        <ul className="space-y-1 border-t border-slate-100 p-3 sm:border-l sm:border-t-0">
-          {lessons.map(({ icon: Icon, t, s, done, now, locked }) => (
-            <li key={t} className={cn("flex items-center gap-2.5 rounded-lg p-2", now && "bg-brand-50")}>
-              <span
-                className={cn(
-                  "flex h-7 w-7 shrink-0 items-center justify-center rounded-full",
-                  done ? "bg-emerald-100 text-emerald-700" : locked ? "bg-slate-100 text-slate-400" : "bg-brand-100 text-brand-700"
-                )}
-              >
-                {done ? <Check className="h-3.5 w-3.5" /> : <Icon className="h-3.5 w-3.5" />}
-              </span>
-              <div className="min-w-0">
-                <p className={cn("truncate text-xs font-medium", locked ? "text-slate-400" : "text-slate-800")}>{t}</p>
-                <p className="text-[10px] text-slate-500">{s}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </Window>
-  );
-}
-
-export function CommunityVisual() {
-  const board = [
-    { n: "Sana", p: 1840, tone: "rose" },
-    { n: "Rohan", p: 1625, tone: "sky" },
-    { n: "Meera", p: 1490, tone: "emerald" },
-  ];
-  return (
-    <Window>
-      <div className="grid gap-3 p-4 sm:grid-cols-[1.4fr_1fr]">
-        <div className="space-y-3">
-          <div className="rounded-xl border border-slate-100 p-3">
-            <div className="flex items-center gap-2">
-              <span className="h-7 w-7 rounded-full bg-gradient-to-br from-brand-500 to-highlight" />
-              <p className="text-xs font-semibold text-slate-900">
-                You <span className="ml-1 rounded bg-brand-50 px-1 py-0.5 text-[9px] text-brand-700">Teacher</span>
-              </p>
-            </div>
-            <p className="mt-2 text-xs leading-relaxed text-slate-600">
-              This week’s challenge: record a 60-second intro in English and post it here. Best one gets a shout-out!
-            </p>
-            <div className="mt-2 flex gap-3 text-[10px] text-slate-500">
-              <span>❤️ 48</span>
-              <span>💬 23 replies</span>
-            </div>
-          </div>
-          <div className="rounded-xl border border-slate-100 p-3">
-            <p className="text-[11px] font-semibold text-slate-900">Q&A on “Lesson 4: Tenses”</p>
-            <p className="mt-1 text-xs text-slate-600">When do I use “have been” instead of “had been”?</p>
-            <p className="mt-2 text-[10px] font-medium text-emerald-700">✓ Answered by you · 2 h ago</p>
-          </div>
-        </div>
-        <div className="rounded-xl bg-gradient-to-b from-amber-50 to-white p-3 ring-1 ring-amber-100">
-          <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-900">
-            <Trophy className="h-3.5 w-3.5 text-amber-500" /> Leaderboard
-          </p>
-          <ol className="mt-2 space-y-2">
-            {board.map((b, i) => (
-              <li key={b.n} className="flex items-center gap-2">
-                <span className="w-3 text-[11px] font-semibold text-amber-600">{i + 1}</span>
-                <span className={cn("h-6 w-6 rounded-full bg-gradient-to-br", TONES[b.tone])} />
-                <span className="flex-1 text-xs text-slate-800">{b.n}</span>
-                <span className="text-[11px] font-semibold text-slate-900">{b.p}</span>
-              </li>
-            ))}
-          </ol>
-          <div className="mt-3 flex gap-1.5">
-            {[Flame, Star, Award].map((I, i) => (
-              <span key={i} className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-amber-500 shadow-sm">
-                <I className="h-3.5 w-3.5" />
-              </span>
-            ))}
-          </div>
-        </div>
-      </div>
-    </Window>
-  );
-}
-
-export function PaymentsVisual() {
-  return (
-    <div aria-hidden className="relative grid gap-4 sm:grid-cols-2">
-      <div className="rounded-2xl bg-white p-5 shadow-2xl shadow-brand-900/15 ring-1 ring-black/5">
-        <p className="text-xs font-medium text-slate-500">Checkout</p>
-        <p className="mt-1 text-sm font-semibold text-slate-900">Spoken English in 30 days</p>
-        <div className="mt-3 flex items-baseline gap-2">
-          <span className="text-2xl font-semibold text-slate-900">₹639</span>
-          <span className="text-xs text-slate-400 line-through">₹799</span>
-          <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">DIWALI20</span>
-        </div>
-        <div className="mt-4 space-y-2">
-          {["UPI", "Debit or credit card", "Net banking"].map((m, i) => (
-            <div
-              key={m}
-              className={cn(
-                "flex items-center justify-between rounded-lg border px-3 py-2 text-xs",
-                i === 0 ? "border-brand-500 bg-brand-50 font-medium text-brand-800" : "border-slate-200 text-slate-600"
-              )}
-            >
-              {m}
-              <span className={cn("h-3.5 w-3.5 rounded-full border", i === 0 ? "border-4 border-brand-600" : "border-slate-300")} />
-            </div>
-          ))}
-        </div>
-        <div className="mt-4 rounded-lg bg-brand-600 py-2.5 text-center text-xs font-semibold text-white">Pay ₹639</div>
-      </div>
-      <div className="flex flex-col gap-4">
-        <div className="rounded-2xl bg-white p-5 shadow-2xl shadow-brand-900/15 ring-1 ring-black/5">
-          <p className="text-xs font-medium text-slate-500">Your earnings</p>
-          <p className="mt-1 text-2xl font-semibold text-slate-900">₹48,260</p>
-          <p className="text-[11px] text-emerald-700">₹12,940 ready to withdraw</p>
-          <div className="mt-3 flex h-20 items-end gap-1.5">
-            {[30, 45, 38, 60, 52, 75, 68, 90, 84, 100].map((h, i) => (
-              <div key={i} className="flex-1 rounded-t bg-gradient-to-t from-brand-600 to-amber-400" style={{ height: `${h}%` }} />
-            ))}
-          </div>
-        </div>
-        <PaymentTile amount="₹639" method="UPI · access given instantly" who="Ananya" className="shadow-brand-900/15" />
-      </div>
-    </div>
-  );
-}
-
-export function GrowthVisual() {
-  const emails = [
-    { t: "Purchase confirmation", s: "Sent right after payment" },
-    { t: "Left at checkout", s: "A nudge to finish buying" },
-    { t: "We miss you", s: "When a student goes quiet" },
-    { t: "Course completed", s: "With their certificate" },
-  ];
-  return (
-    <div aria-hidden className="grid gap-4 sm:grid-cols-[1fr_1.1fr]">
-      <div className="rounded-2xl bg-white p-5 shadow-2xl shadow-brand-900/15 ring-1 ring-black/5">
-        <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-900">
-          <Users className="h-3.5 w-3.5 text-brand-600" /> Affiliates
-        </p>
-        <p className="mt-3 truncate rounded-lg bg-slate-50 px-3 py-2 font-mono text-[11px] text-slate-600">yourschool.in/english?ref=riya</p>
-        <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-          {[
-            ["312", "Clicks"],
-            ["41", "Sales"],
-            ["₹6,150", "Earned"],
-          ].map(([v, l]) => (
-            <div key={l} className="rounded-lg bg-brand-50 p-2">
-              <p className="text-sm font-semibold text-slate-900">{v}</p>
-              <p className="text-[10px] text-slate-500">{l}</p>
-            </div>
-          ))}
-        </div>
-        <CertificateTile name="Meera Iyer" course="Spoken English" className="mt-4 shadow-md" />
-      </div>
-      <div className="rounded-2xl bg-white p-5 shadow-2xl shadow-brand-900/15 ring-1 ring-black/5">
-        <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-900">
-          <Mail className="h-3.5 w-3.5 text-brand-600" /> Automatic emails
-        </p>
-        <ul className="mt-3 space-y-2">
-          {emails.map((e) => (
-            <li key={e.t} className="flex items-center justify-between gap-3 rounded-lg border border-slate-100 px-3 py-2.5">
-              <div className="min-w-0">
-                <p className="truncate text-xs font-medium text-slate-800">{e.t}</p>
-                <p className="truncate text-[10px] text-slate-500">{e.s}</p>
-              </div>
-              <span className="relative inline-flex h-4 w-7 shrink-0 items-center rounded-full bg-brand-600">
-                <span className="absolute right-0.5 h-3 w-3 rounded-full bg-white" />
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </div>
-  );
-}
-
-// ---- Bento card visuals -----------------------------------------------------------------
-
 export function DripVisual() {
   const steps = [
     { t: "Module 1", s: "Unlocked on purchase", on: true },
@@ -401,7 +203,7 @@ export function DripVisual() {
           <span
             className={cn(
               "absolute -left-6 top-1 flex h-[18px] w-[18px] items-center justify-center rounded-full ring-4 ring-white",
-              s.on ? "bg-brand-600 text-white" : "bg-slate-200 text-slate-500"
+              s.on ? "bg-primary text-white" : "bg-slate-200 text-slate-500"
             )}
           >
             {s.on ? <Check className="h-2.5 w-2.5" /> : <Lock className="h-2.5 w-2.5" />}
@@ -664,7 +466,7 @@ export function StorefrontPhone({ store, className, zoom }) {
                 <p className="text-[16px] font-bold tracking-tight text-slate-900">{store.price}</p>
                 <p className="mt-1 text-[10px] text-slate-400 line-through">{store.was}</p>
               </div>
-              <span className="rounded-full bg-brand-600 px-5 py-2.5 text-[11px] font-semibold text-white shadow-[0_6px_14px_-4px_rgba(214,66,10,0.6)]">
+              <span className="rounded-full bg-primary px-5 py-2.5 text-[11px] font-semibold text-white shadow-[0_6px_14px_-4px_rgba(242,92,31,0.6)]">
                 Enrol now
               </span>
             </div>

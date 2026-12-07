@@ -129,7 +129,7 @@ export function CourseEditor({ course, modules, offers, unanswered = 0 }) {
               <span
                 className={cn(
                   "flex h-8 w-8 items-center justify-center rounded-full",
-                  tab === id ? "bg-brand-600 text-white" : "bg-muted"
+                  tab === id ? "bg-primary text-white" : "bg-muted"
                 )}
               >
                 <Icon className="h-4 w-4" aria-hidden />

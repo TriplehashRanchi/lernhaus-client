@@ -62,7 +62,7 @@ async function Achievements({ searchParams }) {
                       href={p.value === "all" ? "/learn/achievements" : `/learn/achievements?period=${p.value}`}
                       aria-current={p.value === period ? "page" : undefined}
                       scroll={false}
-                      className={cn("rounded-lg px-3 py-1.5 text-sm font-medium", p.value === period ? "bg-brand-600 text-white" : "text-muted-foreground hover:bg-muted")}
+                      className={cn("rounded-lg px-3 py-1.5 text-sm font-medium", p.value === period ? "bg-primary text-white" : "text-muted-foreground hover:bg-muted")}
                     >
                       {p.label}
                     </Link>

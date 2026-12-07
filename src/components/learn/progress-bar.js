@@ -13,7 +13,7 @@ export function ProgressBar({ done, total, label = true, tone = "default" }) {
         aria-valuenow={pct}
         className={`h-2 w-full overflow-hidden rounded-full ${light ? "bg-white/25" : "bg-slate-200"}`}
       >
-        <div className={`h-full rounded-full transition-all ${light ? "bg-white" : "bg-brand-600"}`} style={{ width: `${pct}%` }} />
+        <div className={`h-full rounded-full transition-all ${light ? "bg-white" : "bg-primary"}`} style={{ width: `${pct}%` }} />
       </div>
       {label && (
         <p className={`mt-2 text-xs ${light ? "font-medium text-white/85" : "text-slate-600"}`}>

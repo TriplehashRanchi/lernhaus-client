@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ArrowLeft, Mail } from "lucide-react";
+import { LogoMark } from "@/components/logo-mark";
 import { Spinner } from "@/components/ui/spinner";
 import { createClient } from "@/lib/supabase/client";
 import { IndiaFlag } from "@/components/icons/india-flag";
@@ -14,25 +15,25 @@ const googleEnabled = process.env.NEXT_PUBLIC_GOOGLE_AUTH === "true";
 
 const copy = {
   login: {
-    title: "Welcome back",
-    subtitle: "Enter your email and we will send you a code to log in.",
-    submit: "Send code",
-    busy: "Sending code…",
-    swap: { text: "New here?", label: "Create an account", href: "/signup" },
+    title: "Continue to AcademyPilot",
+    subtitle: "Welcome back! Please enter your details.",
+    submit: "Request OTP",
+    busy: "Sending OTP…",
+    swap: { text: "Not registered yet?", label: "Sign Up", href: "/signup" },
   },
   signup: {
-    title: "Create your account",
-    subtitle: "Start selling your courses or learning from creators. We will email you a code to confirm your email.",
-    submit: "Send code",
-    busy: "Sending code…",
-    swap: { text: "Already have an account?", label: "Log in", href: "/login" },
+    title: "Welcome! Let’s get you set up",
+    subtitle: "You can always change these later.",
+    submit: "Get started",
+    busy: "Sending OTP…",
+    swap: { text: "Already have an account?", label: "Login", href: "/login" },
   },
 };
 
 const inputClass =
-  "mt-1.5 block w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-base outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-100 aria-[invalid=true]:border-red-500";
+  "block h-12 w-full rounded-lg border border-border bg-background px-3.5 text-base outline-none transition placeholder:text-slate-500 focus:border-brand-500 focus:ring-4 focus:ring-brand-100 aria-[invalid=true]:border-red-500";
 const primaryBtn =
-  "flex w-full items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-70";
+  "flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-base font-semibold text-white transition hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-70";
 
 const REQUEST_ERRORS = {
   limit: "Too many codes were requested. Please try again in about an hour.",
@@ -44,7 +45,7 @@ const REQUEST_ERRORS = {
 function Field({ id, label, error, children }) {
   return (
     <div className="mb-4">
-      <label htmlFor={id} className="block text-sm font-medium">
+      <label htmlFor={id} className="sr-only">
         {label}
       </label>
       {children}
@@ -149,6 +150,7 @@ export default function LoginForm({ next, mode, defaultEmail = "" }) {
     }
     const next_ = {};
     for (const [key, r] of Object.entries(checks)) if (!r.success) next_[key] = r.error.issues[0].message;
+    if (isSignup && fd.get("terms") !== "on") next_.terms = "Please agree to the terms to continue.";
     setErrors(next_);
     if (Object.keys(next_).length) return;
 
@@ -270,8 +272,11 @@ export default function LoginForm({ next, mode, defaultEmail = "" }) {
 
   return (
     <div>
-      <h1 className="text-3xl font-semibold tracking-tight">{c.title}</h1>
-      <p className="mt-2 text-muted-foreground">{c.subtitle}</p>
+      <Link href="/" aria-label="Home" className="block h-14 w-14">
+        <LogoMark className="h-14 w-14" />
+      </Link>
+      <h1 className="mt-8 text-2xl font-semibold leading-tight tracking-tight text-slate-700 sm:text-[2.1rem]">{c.title}</h1>
+      <p className="mt-4 text-lg">{c.subtitle}</p>
 
       {googleEnabled && (
         <>
@@ -292,12 +297,11 @@ export default function LoginForm({ next, mode, defaultEmail = "" }) {
 
       <form onSubmit={submitDetails} noValidate className={googleEnabled ? "" : "mt-8"}>
         {isSignup && (
-          <>
             <Field id="name" label="Full name" error={errors.name}>
               <input
                 id="name"
                 autoComplete="name"
-                placeholder="Your name"
+                placeholder="Enter name"
                 name="name"
                 defaultValue={values.name}
                 aria-invalid={Boolean(errors.name)}
@@ -305,8 +309,27 @@ export default function LoginForm({ next, mode, defaultEmail = "" }) {
                 className={inputClass}
               />
             </Field>
+        )}
+
+        <Field id="email" label="Email address" error={errors.email}>
+          <input
+            id="email"
+            type="email"
+            autoComplete="email"
+            inputMode="email"
+            placeholder="Enter your email"
+            name="email"
+            defaultValue={values.email}
+            aria-invalid={Boolean(errors.email)}
+            aria-describedby={errors.email ? "email-error" : undefined}
+            className={inputClass}
+          />
+        </Field>
+
+        {isSignup && (
+          <>
             <Field id="phone" label="Phone number" error={errors.phone}>
-              <div className="mt-1.5 flex overflow-hidden rounded-lg border border-border bg-background transition focus-within:border-brand-500 focus-within:ring-4 focus-within:ring-brand-100 has-[input[aria-invalid=true]]:border-red-500">
+              <div className="flex h-12 overflow-hidden rounded-lg border border-border bg-background transition focus-within:border-brand-500 focus-within:ring-4 focus-within:ring-brand-100 has-[input[aria-invalid=true]]:border-red-500">
                 <span className="flex shrink-0 items-center gap-2 border-r border-border px-3.5 text-base text-foreground">
                   <IndiaFlag title="India" className="h-4 w-6" />
                   +91
@@ -316,32 +339,29 @@ export default function LoginForm({ next, mode, defaultEmail = "" }) {
                   type="tel"
                   inputMode="numeric"
                   autoComplete="tel-national"
-                  placeholder="Enter your phone number"
+                  placeholder="Enter phone number"
                   name="phone"
                   defaultValue={values.phone}
                   aria-invalid={Boolean(errors.phone)}
                   aria-describedby={errors.phone ? "phone-error" : undefined}
-                  className="min-w-0 flex-1 bg-transparent px-3.5 py-2.5 text-base outline-none placeholder:text-slate-400"
+                  className="min-w-0 flex-1 bg-transparent px-3.5 text-base outline-none placeholder:text-slate-500"
                 />
               </div>
             </Field>
+
+            <div className="mb-4">
+              <label className="flex items-start gap-3 text-[15px] leading-snug">
+                <input type="checkbox" name="terms" aria-invalid={Boolean(errors.terms)} className="mt-0.5 h-5 w-5 shrink-0 accent-brand-600" />
+                <span>
+                  I have read and agree to the{" "}
+                  <Link href="/terms" target="_blank" className="font-medium text-brand-600 hover:underline">Terms of Service</Link> and{" "}
+                  <Link href="/privacy" target="_blank" className="font-medium text-brand-600 hover:underline">Privacy Policy</Link>.
+                </span>
+              </label>
+              {errors.terms && <p className="mt-1.5 text-sm text-red-600">{errors.terms}</p>}
+            </div>
           </>
         )}
-
-        <Field id="email" label="Email address" error={errors.email}>
-          <input
-            id="email"
-            type="email"
-            autoComplete="email"
-            inputMode="email"
-            placeholder="you@example.com"
-            name="email"
-            defaultValue={values.email}
-            aria-invalid={Boolean(errors.email)}
-            aria-describedby={errors.email ? "email-error" : undefined}
-            className={inputClass}
-          />
-        </Field>
 
         <button type="submit" disabled={busy || !hydrated} className={primaryBtn}>
           {busy && <Spinner size={18} label="" className="text-white" />}
@@ -355,7 +375,7 @@ export default function LoginForm({ next, mode, defaultEmail = "" }) {
         )}
       </form>
 
-      <p className="mt-8 text-sm text-muted-foreground">
+      <p className="mt-5 text-center text-sm text-muted-foreground">
         {c.swap.text}{" "}
         <Link href={swapHref} className="font-medium text-brand-600 hover:text-brand-700">
           {c.swap.label}

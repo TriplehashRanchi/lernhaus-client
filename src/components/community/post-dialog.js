@@ -253,7 +253,7 @@ function PostForm({ onOpenChange, post, repostOf, creator, courses, channels, de
           type="button"
           onClick={submit}
           disabled={pending || preparing || (!isRepost && !body.trim()) || (scheduling && canSchedule && !publishAt)}
-          className="ml-auto h-11 rounded-xl bg-brand-600 px-7 text-base font-semibold text-white transition hover:bg-brand-700 disabled:bg-slate-200 disabled:text-slate-400"
+          className="ml-auto h-11 rounded-xl bg-primary px-7 text-base font-semibold text-white transition hover:bg-brand-700 disabled:bg-slate-200 disabled:text-slate-400"
         >
           {label}
         </button>

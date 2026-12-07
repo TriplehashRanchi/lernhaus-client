@@ -88,7 +88,7 @@ export function StorefrontPreview({ displayName, avatarUrl, coverUrl, tagline, b
                                 <span className="text-sm font-bold">{free ? "Free" : formatInr(offer.priceInr)}</span>
                                 {showCompare && <span className="text-[10px] text-muted-foreground line-through">{formatInr(offer.compareAtPriceInr)}</span>}
                               </p>
-                              <span className="mt-1.5 flex h-7 w-full items-center justify-center rounded-md bg-brand-600 text-[11px] font-semibold text-white">
+                              <span className="mt-1.5 flex h-7 w-full items-center justify-center rounded-md bg-primary text-[11px] font-semibold text-white">
                                 {free ? "Get access" : "Buy now"}
                               </span>
                             </div>
@@ -117,7 +117,7 @@ export function StorefrontPreview({ displayName, avatarUrl, coverUrl, tagline, b
                                 <span className="text-base font-bold tracking-tight">{free ? "Free" : formatInr(offer.priceInr)}</span>
                                 {showCompare && <span className="text-[11px] text-muted-foreground line-through">{formatInr(offer.compareAtPriceInr)}</span>}
                               </p>
-                              <span className="mt-2 flex h-8 w-full items-center justify-center rounded-md bg-brand-600 text-xs font-semibold text-white">
+                              <span className="mt-2 flex h-8 w-full items-center justify-center rounded-md bg-primary text-xs font-semibold text-white">
                                 {free ? "Get access" : "Buy now"}
                               </span>
                             </li>

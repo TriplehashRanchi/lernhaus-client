@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowDown, Check } from "lucide-react";
-import { Logo } from "@/components/logo";
+import { TextLogo } from "@/components/logo";
+import { LogoMark } from "@/components/logo-mark";
 import { cn } from "@/lib/utils";
 import { SplitHeading, CountRoll } from "./motion";
 
@@ -18,7 +18,7 @@ export function HomeHeader() {
     <header className="absolute inset-x-0 top-0 z-30">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 md:h-20 lg:px-10">
         <Link href="/" aria-label="Home" className="home-rise" style={{ "--delay": "0.1s" }}>
-          <Logo tone="light" className="text-2xl" />
+          <TextLogo tone="light" className="h-9" />
         </Link>
         <nav aria-label="Main" className="hidden items-center gap-8 text-sm md:flex">
           {NAV.map((l, i) => (
@@ -48,16 +48,16 @@ export function HomeHeader() {
   );
 }
 
-// The team, one per column, each on its own studio-style backdrop. The photos are cut-outs with
-// transparent backgrounds (public/home/team); [top colour, bottom colour, light behind the head].
-const PORTRAITS = [
-  { src: "/home/team/aman.webp", bg: ["#f3c7a1", "#c9774a", "#ffe9d6"] },
-  { src: "/home/team/vishal.webp", bg: ["#f1b9b0", "#b3554d", "#ffe3de"] },
-  { src: "/home/team/kunal-s.webp", bg: ["#c5c0e3", "#6b5fa8", "#eceaff"] },
-  { src: "/home/team/dheeraj.webp", bg: ["#f4d29b", "#cc8a2e", "#fff1d6"] },
-  { src: "/home/team/sagar.webp", bg: ["#bfd8c6", "#5d8a6c", "#e6f4ea"] },
-  { src: "/home/team/kunal.webp", bg: ["#e3c1cf", "#9b5a76", "#fbe9f0"] },
-  { src: "/home/team/gautam.webp", bg: ["#f3c7a1", "#b8653a", "#ffe9d6"] },
+// The team, one per column. The photos are cut-outs with transparent backgrounds (public/home/team).
+const PORTRAITS = ["aman", "vishal", "kunal-s", "dheeraj", "sagar", "kunal", "gautam"].map(
+  (name) => `/home/team/${name}.webp`
+);
+
+// One dark studio backdrop for everyone, with a warm light behind the head. Neighbouring columns
+// alternate slightly so they stay distinct.
+const BACKDROPS = [
+  "radial-gradient(75% 34% at 50% 27%, #f08a35 0%, rgb(190 80 20 / 0.45) 50%, transparent 100%), linear-gradient(180deg, #2b1b12 0%, #5a2a10 75%)",
+  "radial-gradient(75% 34% at 50% 27%, #b8662c 0%, rgb(130 60 22 / 0.4) 50%, transparent 100%), linear-gradient(180deg, #1c1512 0%, #34201a 75%)",
 ];
 
 // A row of tall portraits that rise into place one after another, then stay still. Each photo is sized
@@ -70,7 +70,7 @@ function HeroColumns() {
       aria-hidden
       className="fade-y-hero absolute inset-x-0 top-0 flex h-[56%] gap-1 overflow-hidden sm:h-[66%] md:gap-1.5"
     >
-      {PORTRAITS.map(({ src, bg: [top, bottom, light] }, c) => (
+      {PORTRAITS.map((src, c) => (
         <div
           key={src}
           className={cn(
@@ -80,7 +80,7 @@ function HeroColumns() {
           )}
           style={{
             "--delay": `${c * 0.06}s`,
-            background: `radial-gradient(70% 32% at 50% 26%, ${light} 0%, transparent 100%), linear-gradient(170deg, ${top} 0%, ${bottom} 75%)`,
+            background: BACKDROPS[c % BACKDROPS.length],
           }}
         >
           <Image
@@ -101,15 +101,23 @@ function HeroColumns() {
   );
 }
 
+const HERO_FACTS = [
+  { value: "9+", label: "Tools in one place" },
+  { value: "₹0", label: "To get started" },
+  { value: "1 link", label: "To share everything" },
+];
+
 export function Hero() {
   return (
     <section aria-labelledby="hero-heading" className="relative z-10 flex h-[100svh] min-h-[640px] max-h-[1000px] flex-col">
       <div aria-hidden className="hero-shape pointer-events-none absolute inset-0 overflow-hidden rounded-b-[32px] bg-[var(--ink)] md:rounded-b-[40px]">
         <HeroColumns />
-        <div className="absolute -bottom-40 left-1/2 h-80 w-[60rem] -translate-x-1/2 rounded-full bg-brand-600/25 blur-3xl" />
+        <div className="hero-edge-glow" />
+        <div className="hero-edge-halo" />
+        <div className="hero-edge-noise" />
       </div>
 
-      <div className="relative mx-auto mt-auto flex max-w-5xl flex-col items-center px-4 pb-16 text-center text-white sm:px-6 md:pb-20">
+      <div className="relative mx-auto mt-auto flex max-w-5xl flex-col items-center px-4 pb-24 text-center text-white sm:px-6 md:pb-28">
         <SplitHeading
           as="h1"
           id="hero-heading"
@@ -139,23 +147,24 @@ export function Hero() {
             Try the demo school
           </Link>
         </div>
-        <ul className="home-rise mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-white/60" style={{ "--delay": "1.05s" }}>
-          {["No code needed", "Students pay by UPI", "Works great on phones"].map((t) => (
-            <li key={t} className="flex items-center gap-2">
-              <Check className="h-4 w-4 text-amber-400" aria-hidden /> {t}
-            </li>
+        <dl className="home-rise mt-10 flex flex-wrap items-start justify-center gap-x-10 gap-y-5 sm:gap-x-20" style={{ "--delay": "1.05s" }}>
+          {HERO_FACTS.map((fact) => (
+            <div key={fact.label} className="flex flex-col items-center">
+              <dt className="order-2 mt-1.5 text-xs font-semibold uppercase tracking-wide text-white/55">{fact.label}</dt>
+              <dd className="text-2xl font-bold leading-none sm:text-[32px]">{fact.value}</dd>
+            </div>
           ))}
-        </ul>
+        </dl>
       </div>
 
       {/* Sits in the notch cut out of the hero's lower edge. */}
       <a
         href="#stats"
         aria-label="Scroll down"
-        className="home-rise absolute bottom-0 left-1/2 flex h-9 w-9 -translate-x-1/2 items-center justify-center rounded-full bg-gradient-to-br from-amber-400 to-brand-600 text-white shadow-lg shadow-brand-600/30"
+        className="home-rise absolute -bottom-8 left-1/2 block h-16 w-16 -translate-x-1/2 overflow-hidden rounded-full shadow-lg shadow-brand-600/30"
         style={{ "--delay": "1.2s" }}
       >
-        <ArrowDown className="h-4 w-4" aria-hidden />
+        <LogoMark className="h-16 w-16" />
       </a>
     </section>
   );

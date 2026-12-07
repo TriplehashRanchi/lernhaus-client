@@ -227,7 +227,7 @@ export default async function StudentsPage({ searchParams }) {
                     <td className="px-4 py-4 align-middle">
                       <div className="w-44">
                         <div role="progressbar" aria-label={`Progress of ${e.user.name || e.user.email}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={e.pct} className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
-                          <div className="h-full rounded-full bg-brand-600" style={{ width: `${e.pct}%` }} />
+                          <div className="h-full rounded-full bg-primary" style={{ width: `${e.pct}%` }} />
                         </div>
                         <p className="mt-1.5 text-xs text-muted-foreground">
                           {e.n} of {e.total} {e.total === 1 ? "lesson" : "lessons"} · {e.pct}%

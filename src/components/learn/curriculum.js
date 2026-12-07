@@ -60,7 +60,7 @@ export function CourseContentPanel({ courseId, courseTitle, sections, currentId,
           aria-valuemax={100}
           aria-label="Course progress"
         >
-          <div className="h-full rounded-full bg-brand-600 transition-all" style={{ width: `${pct}%` }} />
+          <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${pct}%` }} />
         </div>
       </div>
 

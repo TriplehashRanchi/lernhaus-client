@@ -36,7 +36,7 @@ function SetupChecklist({ steps }) {
               <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-semibold text-brand-700">{completed} of {steps.length} done</span>
             </div>
             <div role="progressbar" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={completed} aria-label="Setup progress" className="mt-2.5 h-1.5 max-w-md rounded-full bg-muted">
-              <div className="h-1.5 rounded-full bg-brand-600 transition-all" style={{ width: `${(completed / steps.length) * 100}%` }} />
+              <div className="h-1.5 rounded-full bg-primary transition-all" style={{ width: `${(completed / steps.length) * 100}%` }} />
             </div>
           </div>
           {next?.href && (

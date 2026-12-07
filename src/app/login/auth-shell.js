@@ -1,53 +1,48 @@
+import Image from "next/image";
 import Link from "next/link";
-import { Logo } from "@/components/logo";
-import { BookOpen, IndianRupee, PlayCircle } from "lucide-react";
+import { LogoMark } from "@/components/logo-mark";
+import { site } from "@/lib/site";
 
-const points = [
-  { icon: BookOpen, text: "Build a course and go live in under 30 minutes" },
-  { icon: IndianRupee, text: "Students pay by UPI, cards or net banking, straight to you" },
-  { icon: PlayCircle, text: "Protected video with progress tracking" },
-];
-
-export default function AuthShell({ children }) {
+// The login and sign-up screens: the form on the left; on the right (wide screens) a line about the product over a
+// picture of the dashboard, on a squared cream background.
+export default function AuthShell({ children, footer = true }) {
   return (
-    <div className="grid min-h-screen lg:grid-cols-2">
-      <aside className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-brand-700 to-brand-900 p-12 text-white lg:flex">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-brand-500/30 blur-3xl"
-        />
-        <Link href="/" className="relative">
-          <Logo tone="light" className="text-[28px]" />
-        </Link>
-        <div className="relative max-w-md">
-          <h2 className="text-4xl font-semibold leading-tight tracking-tight">
-            Turn what you know into a course people pay for.
-          </h2>
-          <ul className="mt-8 space-y-4">
-            {points.map(({ icon: Icon, text }) => (
-              <li key={text} className="flex items-start gap-3 text-brand-100">
-                <Icon className="mt-0.5 h-5 w-5 shrink-0 text-highlight" aria-hidden />
-                <span>{text}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <p className="relative text-sm text-brand-100/80">
-          Made for creators, coaches and educators in India.
-        </p>
-      </aside>
-
-      <main className="flex flex-col px-4 py-8 sm:px-8">
-        <Link
-          href="/"
-          className="mb-8 lg:hidden"
-        >
-          <Logo className="text-2xl" />
-        </Link>
-        <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center">
-          {children}
-        </div>
+    <div className="flex min-h-screen">
+      <main className="flex w-full shrink-0 flex-col px-5 py-8 sm:px-12 lg:w-[30rem] lg:px-12">
+        <div className="mx-auto flex w-full max-w-[29.5rem] flex-1 flex-col justify-center py-6">{children}</div>
+        {footer && (
+          <footer className="mx-auto w-full max-w-[29.5rem] text-[13px] text-muted-foreground">
+            <p>
+              {site.name} 2026. All rights reserved.
+            </p>
+            <p className="mt-3 flex flex-wrap gap-x-7 gap-y-1">
+              <Link href="/terms" className="hover:text-foreground">Terms of Service</Link>
+              <Link href="/privacy" className="hover:text-foreground">Privacy Policy</Link>
+              <Link href="/refund" className="hover:text-foreground">Refund Policy</Link>
+            </p>
+          </footer>
+        )}
       </main>
+
+      <aside className="auth-grid relative hidden min-w-0 flex-1 flex-col overflow-hidden lg:flex">
+        <div className="px-10 pt-24 xl:px-32">
+          <h2 className="max-w-3xl text-2xl leading-snug xl:text-[1.7rem]">
+            <span className="font-semibold">Run your whole teaching business from one place.</span> Courses, community, chat and a storefront of your own, with payments in rupees.
+          </h2>
+          <div className="mt-10 flex items-center gap-4">
+            <LogoMark className="h-14 w-14 shrink-0" />
+            <div>
+              <p className="text-sm font-semibold uppercase tracking-wide">{site.name}</p>
+              <p className="text-[15px] text-muted-foreground">Made for creators, coaches and educators</p>
+            </div>
+          </div>
+        </div>
+
+        {/* The picture of the dashboard, in a dark frame that runs off the bottom and right. */}
+        <div aria-hidden className="relative ml-10 mt-12 min-h-80 flex-1 overflow-hidden rounded-tl-[1.25rem] border-l-8 border-t-8 border-slate-900 bg-surface xl:ml-32">
+          <Image src="/auth/dashboard-overview.png" alt="" width={1897} height={902} sizes="1100px" priority className="absolute left-0 top-0 w-full min-w-[56rem] max-w-none rounded-tl-xl" />
+        </div>
+      </aside>
     </div>
   );
 }

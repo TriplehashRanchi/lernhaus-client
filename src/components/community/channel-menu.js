@@ -48,7 +48,7 @@ function useDragClickGuard(isDragging) {
 
 // A small orange number for unread messages.
 function Badge({ n }) {
-  return <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-brand-600 px-1.5 text-xs font-bold text-white">{n > 99 ? "99+" : n}</span>;
+  return <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-bold text-white">{n > 99 ? "99+" : n}</span>;
 }
 
 // One channel: a link, draggable by the creator.
@@ -242,7 +242,7 @@ export function ChannelMenu({ menus, unread = { dm: 0, channels: {} }, meId }) {
 
       <div className={cn("mt-3 md:mt-0", !mobileOpen && "hidden md:block")}>
         {canManage && (
-          <button type="button" onClick={() => setDialog({ kind: "post" })} className="mb-3 flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-brand-600 text-base font-semibold text-white transition hover:bg-brand-700">
+          <button type="button" onClick={() => setDialog({ kind: "post" })} className="mb-3 flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary text-base font-semibold text-white transition hover:bg-brand-700">
             <Plus className="h-5 w-5" aria-hidden /> Create
           </button>
         )}

@@ -21,7 +21,7 @@ export function CompleteButton() {
         className={
           done
             ? "inline-flex h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-green-700 hover:bg-slate-50 disabled:opacity-60"
-            : "inline-flex h-10 items-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
+            : "inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
         }
       >
         {pending ? <Spinner className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" aria-hidden />}
@@ -43,7 +43,7 @@ export function PreviewCompleteButton() {
       type="button"
       disabled
       title="Not saved in preview"
-      className="inline-flex h-10 items-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white disabled:opacity-60"
+      className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-white disabled:opacity-60"
     >
       <CheckCircle2 className="h-4 w-4" aria-hidden />
       Mark as complete

@@ -110,7 +110,7 @@ export function Inbox({ role, items, channelChats = [], active = null, basePath,
             <span className={cn("truncate text-[15px]", item.unread ? "font-medium text-foreground" : "text-slate-600")}>
               {item.last ? (isChannel ? item.last.text : `${item.last.mine ? "You: " : ""}${item.last.text}`) : isChannel ? "No messages yet" : role === "student" ? "Send a message" : ""}
             </span>
-            {item.unread > 0 && <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-brand-600 px-1.5 text-xs font-bold text-white">{item.unread > 99 ? "99+" : item.unread}</span>}
+            {item.unread > 0 && <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-bold text-white">{item.unread > 99 ? "99+" : item.unread}</span>}
           </span>
         </span>
       </>

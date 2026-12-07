@@ -20,7 +20,7 @@ export default function Error({ error, unstable_retry, reset }) {
       <p className="mt-3 text-muted-foreground">This is on our side, not yours. Please try again in a moment.</p>
       {error?.digest && <p className="mt-2 text-xs text-muted-foreground">Reference: {error.digest}</p>}
       <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-        <button type="button" onClick={() => retry?.()} className="rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700">
+        <button type="button" onClick={() => retry?.()} className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700">
           Try again
         </button>
         <Link href="/" className="rounded-lg border border-border px-5 py-2.5 text-sm font-semibold hover:bg-muted">

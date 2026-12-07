@@ -27,7 +27,7 @@ function Switch({ on, onClick, label, disabled }) {
       onClick={onClick}
       className={cn(
         "relative h-7 w-12 shrink-0 rounded-full outline-none transition focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-40",
-        on ? "bg-brand-600" : "bg-slate-300"
+        on ? "bg-primary" : "bg-slate-300"
       )}
     >
       <span className={cn("absolute left-1 top-1 h-5 w-5 rounded-full bg-white transition-transform", on && "translate-x-5")} />
@@ -242,7 +242,7 @@ export function SectionsEditor({ sections, onChange, offers, allSummary, allPane
           type="button"
           onClick={add}
           disabled={groups >= MAX_GROUPS}
-          className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:opacity-50"
+          className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:opacity-50"
         >
           <Plus className="h-4 w-4" aria-hidden />
           Add group

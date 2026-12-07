@@ -6,7 +6,7 @@ export function EmptyBox({ className }) {
       <defs>
         <linearGradient id="cf-cone" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#818cf8" />
-          <stop offset="1" stopColor="#d6420a" />
+          <stop offset="1" stopColor="#f25c1f" />
         </linearGradient>
       </defs>
 

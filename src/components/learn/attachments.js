@@ -50,7 +50,7 @@ export async function LessonAttachments({ lessonId }) {
                 download={f.name}
                 aria-label={`Download ${f.name}`}
                 title="Download"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-600 text-white transition hover:bg-brand-700"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-white transition hover:bg-brand-700"
               >
                 <Download className="h-5 w-5" aria-hidden />
               </a>

@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 
 const field = "h-12 w-full rounded-lg border border-border bg-background px-3.5 text-base outline-none focus:border-ring focus:ring-3 focus:ring-ring/50 aria-invalid:border-destructive";
 const labelClass = "text-[15px] font-medium";
-const primary = "h-12 rounded-xl bg-brand-600 px-6 text-base font-semibold text-white transition hover:bg-brand-700 disabled:bg-slate-200 disabled:text-slate-400";
+const primary = "h-12 rounded-xl bg-primary px-6 text-base font-semibold text-white transition hover:bg-brand-700 disabled:bg-slate-200 disabled:text-slate-400";
 
 function Window({ open, onOpenChange, title, description, children, wide }) {
   return (
@@ -118,11 +118,11 @@ export function GroupDialog({ open, onOpenChange, group }) {
 // ---------------------------------------------------------------- channel
 
 const radio = (on) => cn("flex w-full items-start gap-3 rounded-xl border px-4 py-3 text-left transition", on ? "border-brand-600 bg-brand-50" : "border-border hover:bg-slate-50");
-const dot = (on) => cn("mt-0.5 h-4 w-4 shrink-0 rounded-full border-2", on ? "border-brand-600 bg-brand-600 ring-2 ring-inset ring-white" : "border-slate-400");
+const dot = (on) => cn("mt-0.5 h-4 w-4 shrink-0 rounded-full border-2", on ? "border-brand-600 bg-primary ring-2 ring-inset ring-white" : "border-slate-400");
 
 function Tick({ on }) {
   return (
-    <span className={cn("flex h-5 w-5 shrink-0 items-center justify-center rounded border", on ? "border-brand-600 bg-brand-600 text-white" : "border-slate-300 bg-background")}>
+    <span className={cn("flex h-5 w-5 shrink-0 items-center justify-center rounded border", on ? "border-brand-600 bg-primary text-white" : "border-slate-300 bg-background")}>
       {on && <Check className="h-3.5 w-3.5" aria-hidden />}
     </span>
   );
@@ -204,7 +204,7 @@ function FeatureRow({ title, text, on, onToggle }) {
         aria-checked={on}
         aria-label={`${title} on or off`}
         onClick={onToggle}
-        className={cn("relative h-7 w-12 shrink-0 rounded-full outline-none transition focus-visible:ring-3 focus-visible:ring-ring/50", on ? "bg-brand-600" : "bg-slate-300")}
+        className={cn("relative h-7 w-12 shrink-0 rounded-full outline-none transition focus-visible:ring-3 focus-visible:ring-ring/50", on ? "bg-primary" : "bg-slate-300")}
       >
         <span className={cn("absolute left-1 top-1 h-5 w-5 rounded-full bg-white transition-transform", on && "translate-x-5")} />
       </button>

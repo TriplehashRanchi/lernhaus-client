@@ -70,7 +70,7 @@ function OfferRow({ offer, on, onToggle }) {
         onClick={onToggle}
         className={cn(
           "relative h-7 w-12 shrink-0 rounded-full transition outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-40",
-          on ? "bg-brand-600" : "bg-slate-300"
+          on ? "bg-primary" : "bg-slate-300"
         )}
       >
         <span className={cn("absolute top-1 left-1 h-5 w-5 rounded-full bg-white transition-transform", on && "translate-x-5")} />

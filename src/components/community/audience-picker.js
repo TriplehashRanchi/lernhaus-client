@@ -53,14 +53,14 @@ export function AudiencePicker({ courses, value, onSave, onBack, onClose }) {
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 pb-4">
         <div className="space-y-2">
           <button type="button" onClick={() => setAll(true)} className={choice(all)} aria-pressed={all}>
-            <span className={cn("mt-0.5 h-4 w-4 shrink-0 rounded-full border-2", all ? "border-brand-600 bg-brand-600 ring-2 ring-inset ring-white" : "border-slate-400")} />
+            <span className={cn("mt-0.5 h-4 w-4 shrink-0 rounded-full border-2", all ? "border-brand-600 bg-primary ring-2 ring-inset ring-white" : "border-slate-400")} />
             <span>
               <span className="block text-[15px] font-semibold">Everyone</span>
               <span className="block text-sm text-muted-foreground">All your students, whatever they bought.</span>
             </span>
           </button>
           <button type="button" onClick={() => setAll(false)} className={choice(!all)} aria-pressed={!all}>
-            <span className={cn("mt-0.5 h-4 w-4 shrink-0 rounded-full border-2", !all ? "border-brand-600 bg-brand-600 ring-2 ring-inset ring-white" : "border-slate-400")} />
+            <span className={cn("mt-0.5 h-4 w-4 shrink-0 rounded-full border-2", !all ? "border-brand-600 bg-primary ring-2 ring-inset ring-white" : "border-slate-400")} />
             <span>
               <span className="block text-[15px] font-semibold">Selected courses</span>
               <span className="block text-sm text-muted-foreground">Only students of the courses you tick below.</span>
@@ -79,7 +79,7 @@ export function AudiencePicker({ courses, value, onSave, onBack, onClose }) {
             ) : (
               <>
                 <label className="flex cursor-pointer items-center gap-2 text-[15px]">
-                  <input type="checkbox" checked={everyShownTicked} onChange={toggleShown} className="h-4 w-4 accent-[var(--color-brand-600,#d6420a)]" /> Select all
+                  <input type="checkbox" checked={everyShownTicked} onChange={toggleShown} className="h-4 w-4 accent-[var(--color-brand-600,#f25c1f)]" /> Select all
                 </label>
                 <ul className="space-y-2">
                   {shown.map((c) => (
@@ -91,7 +91,7 @@ export function AudiencePicker({ courses, value, onSave, onBack, onClose }) {
                             {c.status === "PUBLISHED" ? "Published" : "Draft"}
                           </span>
                         </span>
-                        <input type="checkbox" checked={ids.has(c.id)} onChange={() => toggle(c.id)} aria-label={`Show to students of ${c.title}`} className="h-4 w-4 shrink-0 accent-[var(--color-brand-600,#d6420a)]" />
+                        <input type="checkbox" checked={ids.has(c.id)} onChange={() => toggle(c.id)} aria-label={`Show to students of ${c.title}`} className="h-4 w-4 shrink-0 accent-[var(--color-brand-600,#f25c1f)]" />
                       </label>
                     </li>
                   ))}
@@ -108,7 +108,7 @@ export function AudiencePicker({ courses, value, onSave, onBack, onClose }) {
           type="button"
           onClick={() => onSave({ all, ids: [...ids] })}
           disabled={!canSave}
-          className="h-11 rounded-xl bg-brand-600 px-7 text-base font-semibold text-white transition hover:bg-brand-700 disabled:bg-slate-200 disabled:text-slate-400"
+          className="h-11 rounded-xl bg-primary px-7 text-base font-semibold text-white transition hover:bg-brand-700 disabled:bg-slate-200 disabled:text-slate-400"
         >
           Save changes
         </button>

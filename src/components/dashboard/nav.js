@@ -72,7 +72,7 @@ function Group({ item, pathname }) {
                   aria-current={active ? "page" : undefined}
                   className={cn("flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm font-medium transition md:pl-11", active ? current : idle)}
                 >
-                  <span aria-hidden className={cn("h-1.5 w-1.5 rounded-full", active ? "bg-brand-600" : "bg-slate-400")} />
+                  <span aria-hidden className={cn("h-1.5 w-1.5 rounded-full", active ? "bg-primary" : "bg-slate-400")} />
                   {c.label}
                 </Link>
               </li>

@@ -2,14 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Check } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { prefersReducedMotion } from "./motion";
 
 // Four tabs on a card that stays in view while the page scrolls: scrolling moves through the tabs,
 // and the active tab fills up as you go. On smaller or short screens, or with reduced motion, the card scrolls
 // normally and the tabs switch on tap. `tabs` comes from the server: { key, label, icon (element),
-// eyebrow, title, text, points, visual (element) }.
+// title, text, visual (element) }.
 export function TabStage({ tabs }) {
   const stageRef = useRef(null);
   const [active, setActive] = useState(0);
@@ -67,8 +67,11 @@ export function TabStage({ tabs }) {
   return (
     <div ref={stageRef} className="tab-stage relative" style={{ "--runway": `${tabs.length * 60}vh` }}>
       <div className="tab-stage-card mx-auto max-w-7xl px-3 sm:px-6 lg:px-10">
-        <div className="flex h-full flex-col overflow-hidden rounded-[32px] bg-gradient-to-b from-[#fff7ee] to-[var(--sand)] p-4 ring-1 ring-black/5 sm:p-6 md:rounded-[40px] lg:p-10">
-          <div role="tablist" aria-label="What you can run" className="mx-auto grid w-full max-w-3xl grid-cols-2 gap-1.5 rounded-[20px] bg-white/80 p-1.5 shadow-sm ring-1 ring-black/5 sm:grid-cols-4 sm:rounded-full">
+        <div
+          className="flex h-full flex-col overflow-hidden rounded-[32px] p-4 sm:p-6 md:rounded-[40px] lg:p-10"
+          style={{ background: "linear-gradient(90deg, #fff3e4 0%, #fff7ec 22%, #ffe39e 52%, #ffc274 74%, #ffa04d 100%)" }}
+        >
+          <div role="tablist" aria-label="What you can run" className="grid w-full grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
             {tabs.map((t, i) => {
               const on = i === active;
               return (
@@ -81,19 +84,30 @@ export function TabStage({ tabs }) {
                   aria-controls={`panel-${t.key}`}
                   onClick={() => choose(i)}
                   className={cn(
-                    "relative flex items-center justify-center gap-2 overflow-hidden rounded-full px-3 py-2.5 text-sm font-semibold transition-colors",
-                    on ? "text-[var(--ink)]" : "text-slate-500 hover:text-slate-900"
+                    "relative flex h-12 items-center justify-center gap-2.5 rounded-full border-4 border-white text-sm font-semibold transition-colors sm:h-14 sm:text-base",
+                    on ? "bg-[#ffd9ac] text-[var(--ink)]" : "bg-[#f2e8dc] text-slate-500 hover:text-slate-900"
                   )}
                 >
-                  {on && <span aria-hidden className="tab-gradient-flow" />}
-                  <span className="relative flex items-center gap-2 [&>svg]:h-4 [&>svg]:w-4">
+                  <span className="flex items-center gap-2.5 [&>svg]:h-5 [&>svg]:w-5">
                     {t.icon}
                     {t.label}
                   </span>
-                  {on && scrollDriven && (
-                    <span aria-hidden className="absolute bottom-0 left-3 right-3 h-0.5 overflow-hidden rounded-full bg-black/10">
-                      <span className="block h-full origin-left rounded-full bg-[var(--ink)]" style={{ transform: `scaleX(${fill})` }} />
-                    </span>
+                  {/* An orange line that travels round the active tab as you scroll through it. */}
+                  {on && (
+                    <svg aria-hidden className="pointer-events-none absolute -inset-1.5 h-[calc(100%+12px)] w-[calc(100%+12px)] overflow-visible">
+                      <rect
+                        x="1"
+                        y="1"
+                        rx="29"
+                        ry="29"
+                        fill="none"
+                        stroke="var(--brand-500)"
+                        strokeWidth="2"
+                        pathLength="100"
+                        strokeDasharray={`${scrollDriven ? fill * 100 : 100} 100`}
+                        style={{ width: "calc(100% - 2px)", height: "calc(100% - 2px)" }}
+                      />
+                    </svg>
                   )}
                 </button>
               );
@@ -105,32 +119,21 @@ export function TabStage({ tabs }) {
             role="tabpanel"
             id={`panel-${tab.key}`}
             aria-labelledby={`tab-${tab.key}`}
-            className="home-soft-fade mt-6 grid flex-1 items-center gap-8 lg:mt-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14"
+            className="home-soft-fade mt-6 grid flex-1 items-center gap-8 rounded-[28px] bg-white p-5 sm:p-8 lg:mt-8 lg:grid-cols-[0.8fr_1.5fr] lg:gap-10 lg:p-10"
           >
             <div>
-              <p className="text-sm font-semibold uppercase tracking-wider text-brand-600">{tab.eyebrow}</p>
-              <h3 className="mt-3 text-[clamp(24px,calc(18.057px+1.5238vw),40px)] font-bold leading-[1.1] tracking-[-0.02em] text-[var(--ink)]">
+              <h3 className="text-[clamp(28px,calc(20px+1.7vw),46px)] font-bold leading-[1.1] tracking-[-0.02em] text-[var(--ink)]">
                 {tab.title}
               </h3>
-              <p className="mt-4 text-base text-slate-600 sm:text-lg">{tab.text}</p>
-              <ul className="mt-5 space-y-2.5">
-                {tab.points.map((p) => (
-                  <li key={p} className="flex items-center gap-3 text-sm text-slate-800 sm:text-base">
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-600 text-white">
-                      <Check className="h-3 w-3" aria-hidden />
-                    </span>
-                    {p}
-                  </li>
-                ))}
-              </ul>
+              <p className="mt-5 text-base text-slate-500 sm:text-lg">{tab.text}</p>
               <Link
                 href="/demo"
-                className="mt-7 inline-flex h-11 items-center rounded-full bg-[var(--ink)] px-6 text-sm font-semibold text-white transition hover:bg-black"
+                className="mt-8 inline-flex h-14 items-center gap-2 rounded-full bg-[var(--ink)] px-7 text-base font-semibold text-white transition hover:bg-black"
               >
-                See it in the demo school
+                Try the demo school <ArrowRight className="h-4 w-4" aria-hidden />
               </Link>
             </div>
-            <div className="max-lg:mx-auto max-lg:w-full max-lg:max-w-xl">{tab.visual}</div>
+            <div className="min-w-0 max-lg:mx-auto max-lg:w-full max-lg:max-w-xl">{tab.visual}</div>
           </div>
         </div>
       </div>

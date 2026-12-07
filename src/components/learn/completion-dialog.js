@@ -47,7 +47,7 @@ function Confetti() {
 
 const hoursText = (min) => (min >= 60 ? `${Math.floor(min / 60)}h ${min % 60}m` : `${min}m`);
 
-const primary = "flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 text-base font-semibold text-white transition hover:bg-brand-700";
+const primary = "flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary text-base font-semibold text-white transition hover:bg-brand-700";
 const outline = "flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-border bg-background text-base font-semibold text-slate-800 transition hover:bg-muted";
 
 // Shown when a student finishes the last lesson. `info` is null while closed, otherwise

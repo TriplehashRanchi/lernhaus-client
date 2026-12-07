@@ -72,7 +72,7 @@ function OfferCard({ slug, offer }) {
           <span className="text-2xl font-bold tracking-tight">{free ? "Free" : formatInr(offer.priceInr)}</span>
           {showCompare && <span className="text-sm text-muted-foreground line-through">{formatInr(offer.compareAtPriceInr)}</span>}
         </p>
-        <span className="flex h-11 w-full items-center justify-center rounded-lg bg-brand-600 text-[15px] font-semibold text-white transition group-hover:bg-brand-700">
+        <span className="flex h-11 w-full items-center justify-center rounded-lg bg-primary text-[15px] font-semibold text-white transition group-hover:bg-brand-700">
           {free ? "Get access" : "Buy now"}
         </span>
       </div>
@@ -106,11 +106,11 @@ function OfferListItem({ slug, offer }) {
           <span className="text-xl font-bold tracking-tight">{free ? "Free" : formatInr(offer.priceInr)}</span>
           {showCompare && <span className="text-sm text-muted-foreground line-through">{formatInr(offer.compareAtPriceInr)}</span>}
         </p>
-        <span className="mt-3 flex h-10 w-full items-center justify-center rounded-lg bg-brand-600 text-sm font-semibold text-white transition group-hover:bg-brand-700 sm:hidden">
+        <span className="mt-3 flex h-10 w-full items-center justify-center rounded-lg bg-primary text-sm font-semibold text-white transition group-hover:bg-brand-700 sm:hidden">
           {action}
         </span>
       </div>
-      <span className="hidden h-11 shrink-0 items-center justify-center rounded-lg bg-brand-600 px-7 text-[15px] font-semibold text-white transition group-hover:bg-brand-700 sm:flex">
+      <span className="hidden h-11 shrink-0 items-center justify-center rounded-lg bg-primary px-7 text-[15px] font-semibold text-white transition group-hover:bg-brand-700 sm:flex">
         {action}
       </span>
     </Link>
@@ -196,7 +196,7 @@ async function Storefront({ params }) {
                   : `${creator.displayName} has not published anything yet. Check back soon.`}
               </p>
               {viewer.isOwner && (
-                <Link href="/dashboard/offers" className="mt-5 rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700">
+                <Link href="/dashboard/offers" className="mt-5 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700">
                   Go to offers
                 </Link>
               )}

@@ -8,7 +8,7 @@ export function PrintButton({ className = "" }) {
     <button
       type="button"
       onClick={() => window.print()}
-      className={`inline-flex h-11 items-center gap-2 rounded-xl bg-brand-600 px-5 text-base font-semibold text-white hover:bg-brand-700 ${className}`}
+      className={`inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-5 text-base font-semibold text-white hover:bg-brand-700 ${className}`}
     >
       <Download className="h-5 w-5" aria-hidden /> Download PDF
     </button>

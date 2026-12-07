@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Logo } from "@/components/logo";
+import { TextLogo } from "@/components/logo";
 import { Bell, LogOut } from "lucide-react";
 // Filled icons for the tabs (the lucide set only has outlines).
 import { Receipt, SealCheck, Stack, Wallet } from "@phosphor-icons/react";
@@ -52,7 +52,7 @@ export function AdminTopbar({ waiting = {} }) {
     <header className="sticky top-0 z-40 border-b border-border bg-background">
       <div className="flex h-[72px] items-stretch justify-between gap-4 px-4 sm:px-6">
         <Link href="/admin" className="flex items-center">
-          <Logo className="text-[26px]" /> <span className="ml-2 rounded-md bg-brand-50 px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-brand-700">Admin</span>
+          <TextLogo className="h-9" /> <span className="ml-2 rounded-md bg-brand-50 px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-brand-700">Admin</span>
         </Link>
 
         {/* A grid with equal columns: every tab, and so its hover background, is as wide as the widest one. */}

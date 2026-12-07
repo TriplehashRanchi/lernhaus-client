@@ -42,11 +42,11 @@ function AlreadyOwned({ result }) {
         {signedIn ? (
           // A plain link, so the next page is loaded fresh with the session.
           // eslint-disable-next-line @next/next/no-html-link-for-pages
-          <a href="/learn" className="flex h-12 w-full items-center justify-center rounded-lg bg-brand-600 text-base font-semibold text-white hover:bg-brand-700">
+          <a href="/learn" className="flex h-12 w-full items-center justify-center rounded-lg bg-primary text-base font-semibold text-white hover:bg-brand-700">
             Start learning
           </a>
         ) : (
-          <a href={`/login?${new URLSearchParams({ next: "/learn", email: result.email })}`} className="flex h-12 w-full items-center justify-center rounded-lg bg-brand-600 text-base font-semibold text-white hover:bg-brand-700">
+          <a href={`/login?${new URLSearchParams({ next: "/learn", email: result.email })}`} className="flex h-12 w-full items-center justify-center rounded-lg bg-primary text-base font-semibold text-white hover:bg-brand-700">
             Log in to start learning
           </a>
         )}
@@ -126,7 +126,7 @@ export function CheckoutCard({ offerId, title, type, priceInr, compareAtPriceInr
       description: payment.description,
       order_id: payment.orderId,
       prefill: payment.prefill,
-      theme: { color: "#d6420a" },
+      theme: { color: "#f25c1f" },
       handler: (r) =>
         confirm(
           { razorpayOrderId: r.razorpay_order_id, razorpayPaymentId: r.razorpay_payment_id, razorpaySignature: r.razorpay_signature },
@@ -410,7 +410,7 @@ export function CheckoutCard({ offerId, title, type, priceInr, compareAtPriceInr
         <button
           type="submit"
           disabled={busy || !hydrated || Boolean(disabledReason)}
-          className="flex h-14 w-full items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 text-lg font-semibold text-white shadow-sm transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
+          className="flex h-14 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-lg font-semibold text-white shadow-sm transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {busy && <Spinner size={20} label="" className="text-white" />}
           {phase === "redirecting"

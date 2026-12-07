@@ -80,7 +80,7 @@ async function OfferContent({ params }) {
           <Link href={`/c/${creator.slug}`} aria-label={`More from ${creator.displayName}`} className="absolute left-5 top-5 rounded-full outline-none transition hover:opacity-90 focus-visible:ring-3 focus-visible:ring-ring/50">
             <Avatar className="size-11">
               {creator.avatarUrl && <AvatarImage src={creator.avatarUrl} alt="" />}
-              <AvatarFallback className="bg-brand-600 text-sm font-semibold text-white">{initials}</AvatarFallback>
+              <AvatarFallback className="bg-primary text-sm font-semibold text-white">{initials}</AvatarFallback>
             </Avatar>
           </Link>
 
@@ -157,7 +157,7 @@ async function OfferContent({ params }) {
 
       <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-4 border-t border-border bg-background px-4 py-3 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] lg:hidden">
         <span className="text-xl font-semibold">{offer.type === "FREE" ? "Free" : formatInr(offer.priceInr)}</span>
-        <a href="#checkout" className="rounded-lg bg-brand-600 px-6 py-2.5 text-sm font-semibold text-white hover:bg-brand-700">
+        <a href="#checkout" className="rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-white hover:bg-brand-700">
           {offer.type === "FREE" ? "Get access" : "Buy now"}
         </a>
       </div>

@@ -48,7 +48,7 @@ export function StartCards({ link, show }) {
                 An offer is what you sell: a payment page with your price. Link courses to it, and everyone who buys gets access to all of them.
               </p>
               <div className="mt-auto pt-8">
-                <Link href="/dashboard/offers/new" className={`${button} bg-brand-600 text-white hover:bg-brand-700`}>
+                <Link href="/dashboard/offers/new" className={`${button} bg-primary text-white hover:bg-brand-700`}>
                   Start building
                 </Link>
               </div>

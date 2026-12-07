@@ -144,7 +144,7 @@ export function TemplateEditor({ kind, template, creatorName, fromName, creatorE
     router.push("/dashboard/automations");
   }
 
-  const view = (on) => cn("flex h-8 w-9 items-center justify-center rounded-md transition", on ? "bg-brand-600 text-white" : "text-slate-600 hover:bg-muted");
+  const view = (on) => cn("flex h-8 w-9 items-center justify-center rounded-md transition", on ? "bg-primary text-white" : "text-slate-600 hover:bg-muted");
 
   return (
     <div className="flex min-h-screen flex-col bg-surface">

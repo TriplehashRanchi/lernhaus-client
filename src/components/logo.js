@@ -1,7 +1,9 @@
+import Image from "next/image";
+import { LogoMark } from "@/components/logo-mark";
 import { site } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
-// The name as a logo: lower case, the first half dark and the second half in a colour gradient. `tone="light"`
+// The logo: the mark, then the name in lower case, the first half dark and the second half in a colour gradient. `tone="light"`
 // is for a dark background. The size comes from the text size of `className`.
 const FIRST = { dark: "text-slate-800", light: "text-white" };
 const SECOND = {
@@ -9,11 +11,19 @@ const SECOND = {
   light: "from-amber-200 to-orange-300",
 };
 
-export function Logo({ tone = "dark", className }) {
+export function Logo({ tone = "dark", mark = true, className }) {
   return (
-    <span className={cn("inline-block font-semibold lowercase leading-none tracking-normal", className)} style={{ fontFamily: "var(--font-logo), var(--font-sans)" }}>
-      <span className={FIRST[tone]}>{site.wordmark[0]}</span>
-      <span className={cn("bg-gradient-to-r bg-clip-text text-transparent", SECOND[tone])}>{site.wordmark[1]}</span>
+    <span className={cn("inline-flex items-center gap-[0.35em] align-middle font-semibold lowercase leading-none tracking-normal", className)} style={{ fontFamily: "var(--font-logo), var(--font-sans)" }}>
+      {mark && <LogoMark className="h-[1.35em] w-[1.35em] shrink-0" />}
+      <span>
+        <span className={FIRST[tone]}>{site.wordmark[0]}</span>
+        <span className={cn("bg-gradient-to-r bg-clip-text text-transparent", SECOND[tone])}>{site.wordmark[1]}</span>
+      </span>
     </span>
   );
+}
+
+// The text-only logo, as the picture in public/brand: the navbars use this one. Set the height in `className`.
+export function TextLogo({ tone = "dark", className }) {
+  return <Image src={`/brand/text-logo-for-${tone === "light" ? "dark" : "light"}-background.png`} alt={site.name} width={1115} height={213} sizes="220px" priority className={cn("w-auto", className)} />;
 }

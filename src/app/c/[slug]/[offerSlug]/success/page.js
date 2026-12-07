@@ -119,7 +119,7 @@ async function Receipt({ params, searchParams }) {
           {offer._count.items === 0 ? null : signedIn ? (
             // A plain link, so the next page is loaded fresh with the session.
             // eslint-disable-next-line @next/next/no-html-link-for-pages
-            <a href="/learn" className="flex h-14 w-full items-center justify-center rounded-lg bg-brand-600 text-lg font-semibold text-white shadow-sm hover:bg-brand-700">
+            <a href="/learn" className="flex h-14 w-full items-center justify-center rounded-lg bg-primary text-lg font-semibold text-white shadow-sm hover:bg-brand-700">
               Start learning
             </a>
           ) : (
@@ -127,7 +127,7 @@ async function Receipt({ params, searchParams }) {
               <p className="rounded-xl bg-sky-50 px-4 py-3 text-sm text-slate-800">
                 Tap Start learning, then Send code. We email a code to <span className="font-medium">{order.buyerEmail}</span> to confirm it is you. There is no password. Your purchase is already on your account.
               </p>
-              <a href={`/login?${new URLSearchParams({ next: "/learn", email: order.buyerEmail })}`} className="flex h-14 w-full items-center justify-center rounded-lg bg-brand-600 text-lg font-semibold text-white shadow-sm hover:bg-brand-700">
+              <a href={`/login?${new URLSearchParams({ next: "/learn", email: order.buyerEmail })}`} className="flex h-14 w-full items-center justify-center rounded-lg bg-primary text-lg font-semibold text-white shadow-sm hover:bg-brand-700">
                 Start learning
               </a>
             </>

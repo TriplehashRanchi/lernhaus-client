@@ -18,7 +18,7 @@ function Switch({ on, disabled, label, onClick }) {
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className={cn("relative inline-flex h-6 w-11 shrink-0 items-center rounded-full outline-none transition focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60", on ? "bg-brand-600" : "bg-slate-300")}
+      className={cn("relative inline-flex h-6 w-11 shrink-0 items-center rounded-full outline-none transition focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60", on ? "bg-primary" : "bg-slate-300")}
     >
       <span className={cn("inline-block h-5 w-5 rounded-full bg-white shadow transition", on ? "translate-x-5.5" : "translate-x-0.5")} />
     </button>

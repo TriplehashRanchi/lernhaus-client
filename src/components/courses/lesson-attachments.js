@@ -114,7 +114,7 @@ export function LessonAttachments({ lesson }) {
         <label
           htmlFor={inputId}
           className={cn(
-            "inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700",
+            "inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-white hover:bg-brand-700",
             (busy || full) && "pointer-events-none opacity-50"
           )}
         >

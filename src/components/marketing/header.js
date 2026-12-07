@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
-import { Logo } from "@/components/logo";
+import { TextLogo } from "@/components/logo";
 
 const links = [
   { href: "#features", label: "Features" },
@@ -14,7 +14,7 @@ export function MarketingHeader() {
     <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
         <Link href="/">
-          <Logo className="text-2xl" />
+          <TextLogo className="h-8" />
         </Link>
         <nav aria-label="Main" className="hidden items-center gap-7 text-sm md:flex">
           {links.map((l) => (
