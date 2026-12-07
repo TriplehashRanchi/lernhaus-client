@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { TextLogo } from "@/components/logo";
 import { Bell, LogOut } from "lucide-react";
 // Filled icons for the tabs (the lucide set only has outlines).
-import { GraduationCap, Handshake, Medal, Trophy, Users } from "@phosphor-icons/react";
+import { GraduationCap, Handshake, Trophy, Users } from "@phosphor-icons/react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -45,7 +45,6 @@ export function StudentTopbar() {
   const allTabs = [
     { href: "/learn",label: "My courses", icon: GraduationCap, active: pathname.startsWith("/learn") && !onCertificates && !onCommunity && !onAchievements && !onAffiliate },
     { href: "/learn/community", label: "Community", icon: Users, active: onCommunity },
-    { href: "/learn/certificates", label: "Certificates", icon: Medal, active: onCertificates },
     { href: "/learn/achievements", label: "Achievements", icon: Trophy, active: onAchievements },
     ...(user?.isAffiliate ? [{ href: "/learn/affiliate", label: "Affiliate", icon: Handshake, active: onAffiliate }] : []),
   ];

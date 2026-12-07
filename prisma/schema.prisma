@@ -46,6 +46,7 @@ enum LessonType {
   AUDIO
   IMAGE
   PDF
+  ASSIGNMENT
 }
 
 enum VideoProvider {
@@ -96,6 +97,7 @@ model User {
   affiliations           Affiliate[]
   questions              LessonQuestion[]
   lessonComments         LessonComment[]
+  assignmentAttempts AssignmentAttempt[]
   answers                LessonReply[]
   teamMembership         TeamMember?
 }
@@ -258,6 +260,8 @@ model Lesson {
   attachments LessonAttachment[]
   questions   LessonQuestion[]
   comments    LessonComment[]
+  assignment  Assignment?
+  attempts    AssignmentAttempt[]
 
   @@index([moduleId, position])
 }
@@ -1153,5 +1157,45 @@ model LessonComment {
 
   @@index([lessonId, createdAt])
   @@index([parentId, createdAt])
+  @@index([userId])
+}
+
+
+// A quiz-style assignment on a lesson (lib/assignments.js). questions: see lib/assignment-meta.js.
+model Assignment {
+  lessonId     String   @id
+  description  String   @default("") @db.Text
+  passPercent  Int      @default(75)
+  enforcePass  Boolean  @default(false)
+  timeLimitMin Int?
+  allowRetake  Boolean  @default(false)
+  published    Boolean  @default(false)
+  questions    Json     @default("[]")
+  updatedAt    DateTime @default(now()) @updatedAt
+
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+}
+
+// One try by a student. It keeps its own copy of the questions. status: OPEN, REVIEW, PASSED or FAILED.
+model AssignmentAttempt {
+  id           String    @id @default(cuid())
+  lessonId     String
+  userId       String    @db.Uuid
+  status       String    @default("OPEN")
+  questions    Json
+  answers      Json      @default("{}")
+  marks        Json      @default("{}")
+  score        Int       @default(0)
+  total        Int       @default(0)
+  passPercent  Int
+  timeLimitMin Int?
+  feedback     String?   @db.Text
+  startedAt    DateTime  @default(now())
+  submittedAt  DateTime?
+
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([lessonId, userId])
   @@index([userId])
 }

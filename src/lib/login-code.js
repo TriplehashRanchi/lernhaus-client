@@ -43,7 +43,7 @@ export async function requestLoginCode({ email, name, phone, intent, ip }) {
     return { error: "limit" };
   }
 
-  const existing = await db.user.findUnique({ where: { email }, select: { id: true } });
+  const existing = await db.user.findUnique({ where: { email }, select: { id: true, name: true } });
 
   const adminEmail = isAdminEmail(email);
 
@@ -66,7 +66,7 @@ export async function requestLoginCode({ email, name, phone, intent, ip }) {
     return { error: "failed" };
   }
 
-  const sent = await sendEmail({ to: email, ...loginCodeEmail({ code, minutes: CODE_MINUTES }) });
+  const sent = await sendEmail({ to: email, ...loginCodeEmail({ code, minutes: CODE_MINUTES, name: existing?.name }) });
   if (!sent.ok) return { error: "send_failed" };
 
   await db.authEmailLog.create({ data: { email, ip, kind: "code" } });

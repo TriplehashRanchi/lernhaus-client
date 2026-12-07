@@ -8,6 +8,8 @@ import { LessonTabs } from "@/components/learn/lesson-tabs";
 import { LessonAttachments } from "@/components/learn/attachments";
 import { LessonMedia, LessonText, hasVideoBand } from "@/components/learn/lesson-view";
 import { sanitizeRichText } from "@/lib/rich-text";
+import { AssignmentPlayer } from "@/components/assignments/player";
+import { cleanQuestions, totalMarks } from "@/lib/assignment-meta";
 
 // One lesson as a student sees it: the media or text, the tabs under it, and the course contents beside it.
 // `data` is what loadLearning (or loadPreview) returns and `entry` the lesson in data.flat; the page has
@@ -21,6 +23,16 @@ export async function LessonPlayer({ data, entry, hrefBase, preview = false }) {
   const lesson = entry.locked ? null : await db.lesson.findUnique({ where: { id: entry.id } });
   const band = lesson && hasVideoBand(lesson);
   const isText = lesson?.type === "TEXT";
+  const assignment = lesson?.type === "ASSIGNMENT" ? await db.assignment.findUnique({ where: { lessonId: lesson.id } }) : null;
+  // Where "Skip assignment" goes: the next lesson that is open.
+  const next = data.flat.slice(data.flat.findIndex((l) => l.id === entry.id) + 1).find((l) => !l.locked);
+  // The creator's preview shows the draft too, without saying which answers are right.
+  let trial = null;
+  if (preview && assignment) {
+    const questions = cleanQuestions(assignment.questions).map((q) => ({ ...q, options: q.options.map(({ id, text, image }) => ({ id, text, image })) }));
+    const { description, passPercent, timeLimitMin } = assignment;
+    trial = { description, passPercent, timeLimitMin, questions, count: questions.length, total: totalMarks(questions) };
+  }
   const resourceCount = lesson ? await db.lessonAttachment.count({ where: { lessonId: lesson.id } }) : 0;
   // Cleaned again on the way out, like all text written in the editor.
   const description = lesson?.description ? sanitizeRichText(lesson.description) : "";
@@ -35,6 +47,14 @@ export async function LessonPlayer({ data, entry, hrefBase, preview = false }) {
           <Lock className="mx-auto h-6 w-6 text-slate-400" aria-hidden />
           <h2 className="mt-3 text-lg font-semibold text-slate-900">This lesson is not open yet</h2>
           <p className="mt-1 text-sm text-slate-500">{section ? lockText(section.access) : ""}</p>
+        </div>
+      </div>
+    );
+  } else if (assignment) {
+    middle = (
+      <div className="lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+        <div className="mx-auto flex max-w-5xl flex-col justify-center px-4 py-4 sm:px-8 lg:min-h-full">
+          <AssignmentPlayer key={lesson.id} lessonId={lesson.id} title={entry.title} skipHref={next ? `${hrefBase}/${next.id}` : null} preview={trial} />
         </div>
       </div>
     );
@@ -78,7 +98,7 @@ export async function LessonPlayer({ data, entry, hrefBase, preview = false }) {
             description={description ? <div className="rich-text break-words rounded-xl bg-white p-5 text-[15px] leading-relaxed text-slate-800" dangerouslySetInnerHTML={{ __html: description }} /> : null}
             resourceCount={resourceCount}
             resources={resourceCount ? <LessonAttachments lessonId={entry.id} /> : null}
-            action={preview ? <PreviewCompleteButton /> : <CompleteButton />}
+            action={assignment?.published ? null : preview ? <PreviewCompleteButton /> : <CompleteButton />}
             showQna={!preview}
           />
         )}

@@ -1,6 +1,8 @@
+import path from "node:path";
 import nodemailer from "nodemailer";
 import { site } from "@/lib/site";
 import { isDemoEmail } from "@/lib/demo/constants";
+import { LOGO_CID } from "@/lib/email-logo";
 
 // Sends email through any SMTP server, configured with environment variables:
 //   SMTP_HOST, SMTP_PORT (465 = SSL, 587 = STARTTLS), SMTP_USER, SMTP_PASS, SMTP_FROM
@@ -39,6 +41,12 @@ function transportFor(s) {
   return cached.transport;
 }
 
+// The logo file, attached to every email whose HTML shows it.
+const logoFor = (html) =>
+  html?.includes(`cid:${LOGO_CID}`)
+    ? { attachments: [{ filename: "logo.png", path: path.join(process.cwd(), "public", "brand", "text-logo-for-light-background.png"), cid: LOGO_CID }] }
+    : {};
+
 export function emailConfigured() {
   return settings() !== null;
 }
@@ -60,7 +68,7 @@ export async function sendEmail({ to, subject, text, html, fromName, replyTo, he
   }
   try {
     const from = fromName ? { name: fromName, address: addressIn(s.from) } : s.from;
-    await transportFor(s).sendMail({ from, to, subject, text, html, ...(replyTo ? { replyTo } : {}), ...(headers ? { headers } : {}) });
+    await transportFor(s).sendMail({ from, to, subject, text, html, ...(replyTo ? { replyTo } : {}), ...(headers ? { headers } : {}), ...logoFor(html) });
     return { ok: true };
   } catch (e) {
     // Log the reason, never the recipient or the message.

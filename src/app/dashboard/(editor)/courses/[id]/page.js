@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { requireModule } from "@/lib/auth";
 import { syncVideoStatus } from "@/lib/bunny";
 import { countUnreadComments } from "@/lib/comments";
+import { countToReview } from "@/lib/assignments";
 import { countUnanswered } from "@/lib/qna";
 import { CourseEditor } from "@/components/courses/course-editor";
 
@@ -18,7 +19,7 @@ export default async function EditCoursePage({ params }) {
       include: {
         modules: {
           orderBy: { position: "asc" },
-          include: { lessons: { orderBy: { position: "asc" }, include: { attachments: { orderBy: { position: "asc" } } } } },
+          include: { lessons: { orderBy: { position: "asc" }, include: { attachments: { orderBy: { position: "asc" } }, assignment: { select: { published: true, questions: true } } } } },
         },
         offerItems: { select: { offerId: true } },
       },
@@ -30,7 +31,11 @@ export default async function EditCoursePage({ params }) {
     }),
   ]);
   if (!course) notFound();
-  const [unanswered, unreadComments] = await Promise.all([countUnanswered(creator.id, course.id), countUnreadComments(creator.id, course.id)]);
+  const [unanswered, unreadComments, toReview] = await Promise.all([
+    countUnanswered(creator.id, course.id),
+    countUnreadComments(creator.id, course.id),
+    countToReview(creator.id, course.id),
+  ]);
 
   // Uploaded videos that were still processing when the creator left: ask Bunny again.
   const waiting = course.modules
@@ -46,6 +51,7 @@ export default async function EditCoursePage({ params }) {
     <CourseEditor
       unanswered={unanswered}
       unreadComments={unreadComments}
+      toReview={toReview}
       course={{
         id: course.id,
         title: course.title,
@@ -76,6 +82,7 @@ export default async function EditCoursePage({ params }) {
           fileSize: l.fileSize,
           fileMime: l.fileMime,
           isFreePreview: l.isFreePreview,
+          assignment: l.assignment ? { published: l.assignment.published, questions: l.assignment.questions.length } : null,
           attachments: l.attachments.map((x) => ({ id: x.id, name: x.name, size: x.fileSize })),
         })),
       }))}

@@ -82,13 +82,13 @@ export function renderAutomation({ template, vars, from, receipt, unsubscribeUrl
     : `You are receiving this email because of activity on ${escapeHtml(site.name)}.`;
 
   const html = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#f1f5f9;font-family:Segoe UI,Arial,sans-serif;color:#0f172a">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9;padding:24px 12px"><tr><td align="center">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:16px;padding:32px;text-align:left">
-<tr><td style="font-size:18px;font-weight:600;color:${BRAND};padding-bottom:20px">${escapeHtml(header)}</td></tr>
-<tr><td style="font-size:15px;line-height:1.6;word-break:break-word">${inlineStyles(message)}${receiptHtml}${button}</td></tr>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#f8fafc;font-family:Verdana,Segoe UI,Arial,sans-serif;color:#334155">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f8fafc;padding:24px 12px"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;text-align:left">
+<tr><td style="font-size:24px;font-weight:700;color:#0f172a;padding:0 0 28px;word-break:break-word">${escapeHtml(header)}</td></tr>
+<tr><td style="background:#ffffff;padding:32px 24px;font-size:15px;line-height:1.7;word-break:break-word">${inlineStyles(message)}${receiptHtml}${button}</td></tr>
+<tr><td style="padding:20px 24px;font-size:12px;line-height:1.5;color:#8a8a8a">${footer}</td></tr>
 </table>
-<p style="max-width:520px;font-size:12px;line-height:1.5;color:#656565;margin:16px auto 0">${footer}</p>
 </td></tr></table></body></html>`;
 
   const text = [

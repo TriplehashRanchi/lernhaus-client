@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { toast } from "@/components/toast";
 import {
+  ClipboardList,
   FileText,
   Headphones,
   ImageIcon,
@@ -25,6 +26,7 @@ import {
   removeLessonFile,
   saveLesson,
 } from "@/app/dashboard/courses/actions";
+import { createAssignment } from "@/app/assignments/actions";
 import { Field, inputClass } from "@/components/form-field";
 import { RichTextEditor } from "@/components/rich-text-editor";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -45,6 +47,7 @@ const TYPE_ICONS = {
   AUDIO: Headphones,
   IMAGE: ImageIcon,
   PDF: FileText,
+  ASSIGNMENT: ClipboardList,
 };
 
 // The small icon shown next to a chapter title: a plain document until it has content,
@@ -67,6 +70,8 @@ export function hasContent(lesson) {
       return Boolean(lesson.contentHtml?.trim());
     case "LINK":
       return Boolean(lesson.linkUrl);
+    case "ASSIGNMENT":
+      return Boolean(lesson.assignment);
     default:
       return Boolean(lesson.hasFile);
   }
@@ -90,14 +95,13 @@ function FileTile({ color, children }) {
   );
 }
 
-// Only types that work today are offered. Uploading video to our own cloud arrives in M4
-// and quizzes later; their tiles come back when they exist.
 const CHOICES = [
   { id: "VIDEO", label: "Add Video", color: "#e05a7a", icon: <Play className="h-5 w-5 fill-white text-white" /> },
   { id: "AUDIO", label: "Add Audio File", color: "#ff9100", icon: <Headphones className="h-5 w-5 text-white" /> },
   { id: "IMAGE", label: "Add Image", color: "#1782a8", icon: <ImageIcon className="h-5 w-5 text-white" /> },
   { id: "PDF", label: "Add PDF File", color: "#e8272d", icon: <span className="text-[11px] font-extrabold text-white">PDF</span> },
   { id: "LINK", label: "Add Link", color: "#1e90ff", icon: <Link2 className="h-5 w-5 text-white" /> },
+  { id: "ASSIGNMENT", label: "Add Assignment", color: "#7c3aed", icon: <ClipboardList className="h-5 w-5 text-white" /> },
 ];
 
 // Dark label with a little arrow, shown under a tile on hover or keyboard focus.
@@ -336,6 +340,10 @@ function plainText(html) {
 // What the summary card shows for a chapter that already has content.
 function summarize(lesson) {
   switch (lesson.type) {
+    case "ASSIGNMENT": {
+      const { questions, published } = lesson.assignment;
+      return { primary: lesson.title, meta: `Assignment • ${questions} ${questions === 1 ? "question" : "questions"} • ${published ? "Published" : "Draft"}` };
+    }
     case "VIDEO":
       if (lesson.videoProvider === "BUNNY_STREAM") {
         const state = { READY: "Ready", FAILED: "Failed", UPLOADING: "Upload not finished" }[lesson.videoStatus] ?? "Processing";
@@ -367,6 +375,7 @@ const TILES = {
   PDF: { color: "#e8272d", icon: <span className="text-base font-extrabold">PDF</span> },
   LINK: { color: "#0f172a", icon: <Link2 className="h-7 w-7" /> },
   TEXT: { color: "#0f172a", icon: <PenLine className="h-7 w-7" /> },
+  ASSIGNMENT: { color: "#7c3aed", icon: <ClipboardList className="h-7 w-7" /> },
 };
 
 // The small preview on the left of a chapter's content: the picture itself for an image, the video's
@@ -455,6 +464,7 @@ function SummaryCard({ lesson, onEdit }) {
 //   view  - a summary card with a pencil, once the chapter has content
 export function LessonBody({ lesson: stored, onClose }) {
   const router = useRouter();
+  const { id: courseId } = useParams();
   const { run, pending } = useRunner();
   const [sentVideo, setSentVideo] = useState(null); // the id of a video that has just finished uploading
   // Until the page data catches up, a video that was just sent still says "uploading".
@@ -481,6 +491,15 @@ export function LessonBody({ lesson: stored, onClose }) {
     return () => clearInterval(timer);
   }, [processing, id, router]);
 
+  // An assignment has its own full-page editor.
+  async function openAssignment(create) {
+    if (create) {
+      const res = await createAssignment(id).catch(() => null);
+      if (!res?.ok) return void toast.error(res?.error ?? "Network problem. Please try again.");
+    }
+    router.push(`/dashboard/courses/${courseId}/assignment/${id}`);
+  }
+
   // Right after Save the page data is still refreshing; show a short placeholder, not an empty card.
   if (mode === "view" && !saved) {
     return (
@@ -495,6 +514,7 @@ export function LessonBody({ lesson: stored, onClose }) {
         <SummaryCard
           lesson={lesson}
           onEdit={() => {
+            if (lesson.type === "ASSIGNMENT") return void openAssignment(false);
             setType(lesson.type);
             setAskVideo(false);
             setLinkUrl(lesson.linkUrl ?? "");
@@ -512,6 +532,7 @@ export function LessonBody({ lesson: stored, onClose }) {
     return (
       <ContentPicker
         onPick={(kind) => {
+          if (kind === "ASSIGNMENT") return void openAssignment(true);
           setType(kind);
           setAskVideo(kind === "VIDEO");
           setMode("edit");

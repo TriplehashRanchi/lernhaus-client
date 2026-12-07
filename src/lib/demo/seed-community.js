@@ -1,3 +1,4 @@
+import { grade, passes } from "@/lib/assignment-meta";
 import { db } from "@/lib/db";
 import { cleanChannelFields, cleanLink, cleanName } from "@/lib/channels";
 import { textToHtml } from "@/lib/qna";
@@ -164,4 +165,38 @@ export async function seedLessonComments({ content, catalog, enrollments, person
   // Threads first, so every reply finds the comment it belongs to.
   if (rows.length) await db.lessonComment.createMany({ data: rows.filter((r) => !r.parentId) });
   if (rows.some((r) => r.parentId)) await db.lessonComment.createMany({ data: rows.filter((r) => r.parentId) });
+}
+
+// Sample students' hand-ins for the demo's assignments: one still waiting to be marked and one already marked, so the
+// creator's Assignments tab has something to open.
+export async function seedSubmissions({ content, catalog, enrollments, person, now }) {
+  const lessons = new Map();
+  for (const course of catalog.courses) course.lessonTitles.forEach((title, i) => lessons.set(title, { id: course.lessonIds[i], courseId: course.id }));
+  const samples = content.courses.flatMap((c) => c.sections.flatMap((s) => s.lessons)).filter((l) => l.assignment?.submissions?.length);
+  for (const sample of samples) {
+    const lesson = mustFind(lessons, sample.title, "lesson titled");
+    const saved = await db.assignment.findUnique({ where: { lessonId: lesson.id } });
+    const students = enrollments.filter((e) => e.courseId === lesson.courseId).map((e) => e.userId);
+    const used = new Set();
+    for (const s of sample.assignment.submissions) {
+      let userId = person(s.from, "content.js: submissions");
+      if (!students.includes(userId) || used.has(userId)) userId = students.find((id) => !used.has(id));
+      if (!userId) break; // not enough students have this course
+      used.add(userId);
+
+      const answers = {};
+      saved.questions.forEach((q, i) => {
+        answers[q.id] = q.type === "subjective" ? s.answers[i] : s.answers[i].map((n) => q.options[n].id);
+      });
+      const graded = grade(saved.questions, answers);
+      const marked = s.marks !== undefined;
+      if (marked) for (const q of saved.questions) if (q.type === "subjective") graded.marks[q.id] = s.marks;
+      const score = graded.score + (marked ? s.marks : 0);
+      const status = graded.waiting && !marked ? "REVIEW" : passes(score, graded.total, saved.passPercent) ? "PASSED" : "FAILED";
+      const at = ago(now, s.daysAgo * DAY);
+      await db.assignmentAttempt.create({
+        data: { id: makeId(), lessonId: lesson.id, userId, status, questions: saved.questions, answers, marks: graded.marks, score, total: graded.total, passPercent: saved.passPercent, feedback: s.feedback ?? null, startedAt: ago(at, 6 * MINUTE), submittedAt: at },
+      });
+    }
+  }
 }

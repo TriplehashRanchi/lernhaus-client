@@ -50,7 +50,7 @@ export function ConfirmHost() {
     setTimeout(() => (asking = false), 0);
   }
 
-  const { title, message, action = "Delete" } = request ?? {};
+  const { title, message, action = "Delete", danger = true } = request ?? {};
 
   return (
     <AlertDialog.Root open={open} onOpenChange={(next) => !next && answer(false)}>
@@ -73,7 +73,7 @@ export function ConfirmHost() {
             <Button ref={cancelButton} type="button" variant="outline" size="lg" className="h-12 w-full border-slate-300 text-[15px] font-semibold" onClick={() => answer(false)}>
               Cancel
             </Button>
-            <Button type="button" size="lg" className="h-12 w-full bg-[#e9233f] text-[15px] font-semibold text-white hover:bg-[#d01b35]" onClick={() => answer(true)}>
+            <Button type="button" size="lg" className={`h-12 w-full text-[15px] font-semibold text-white ${danger ? "bg-[#e9233f] hover:bg-[#d01b35]" : ""}`} onClick={() => answer(true)}>
               {action}
             </Button>
           </div>

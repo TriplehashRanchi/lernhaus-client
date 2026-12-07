@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Check, ChevronDown, FileText, Headphones, ImageIcon, Link2, Lock, Play } from "lucide-react";
+import { Check, ChevronDown, ClipboardList, FileText, Headphones, ImageIcon, Link2, Lock, Play } from "lucide-react";
 import { formatIst } from "@/lib/drip";
 import { cn } from "@/lib/utils";
 
@@ -10,6 +10,7 @@ export const lessonMeta = {
   AUDIO: { icon: Headphones, label: "Audio" },
   IMAGE: { icon: ImageIcon, label: "Image" },
   PDF: { icon: FileText, label: "PDF" },
+  ASSIGNMENT: { icon: ClipboardList, label: "Assignment" },
 };
 
 // Why a section is closed, in plain words.

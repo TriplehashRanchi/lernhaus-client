@@ -94,7 +94,7 @@ describe("the test copy of the content", () => {
   it("covers every kind of lesson in each published course", () => {
     for (const course of published) {
       const types = new Set(course.sections.flatMap((s) => s.lessons.map((l) => l.type)));
-      expect([...types].sort(), course.title).toEqual(["AUDIO", "IMAGE", "LINK", "PDF", "TEXT", "VIDEO"]);
+      expect([...types].sort(), course.title).toEqual(expect.arrayContaining(["AUDIO", "IMAGE", "LINK", "PDF", "TEXT", "VIDEO"]));
     }
   });
 });

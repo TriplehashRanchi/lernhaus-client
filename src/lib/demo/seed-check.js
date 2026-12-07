@@ -1,4 +1,5 @@
 import { cleanCode } from "@/lib/affiliate-meta";
+import { cleanQuestions, problems } from "@/lib/assignment-meta";
 import { EMAIL_KINDS } from "@/lib/automation-meta";
 import { isDesign, templateSchema } from "@/lib/certificate-text";
 import { cleanChannelFields, cleanLink, cleanName } from "@/lib/channels";
@@ -124,6 +125,12 @@ export function checkContent(content) {
   for (const c of content.lessonComments ?? []) {
     mustHave(lessons, c.lesson, "lesson titled");
     for (const entry of [c, ...(c.replies ?? [])]) person(entry.from, "lessonComments");
+  }
+  for (const l of content.courses.flatMap((c) => c.sections.flatMap((s) => s.lessons))) {
+    if (l.type !== "ASSIGNMENT") continue;
+    const wrong = problems(cleanQuestions(l.assignment?.questions));
+    if (wrong) fail(`assignment "${l.title}": ${wrong}`);
+    for (const s of l.assignment.submissions ?? []) person(s.from, "submissions");
   }
   for (const m of content.gamification?.manualPoints ?? []) person(m.student, "manualPoints");
   for (const kind of content.automations?.enabled ?? []) {

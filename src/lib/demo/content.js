@@ -354,6 +354,47 @@ export const demoContent = {
             { type: "VIDEO", title: "Hard and soft light", media: "hard-soft-light", freePreview: true },
             { type: "IMAGE", title: "Golden hour, side by side", media: "golden-hour" },
             { type: "TEXT", title: "Notes on light", text: LESSON_TEXTS.notesOnLight },
+            {
+              type: "ASSIGNMENT",
+              title: "Quiz: reading the light",
+              // Answers in `submissions` follow the order of the questions: option numbers (from 0), or written text.
+              // A submission with `marks` has had its written answer marked; one without waits for the creator.
+              assignment: {
+                description: "Four quick questions on what you have just learnt. One asks you to write a few lines, and you can try again.",
+                passPercent: 60,
+                questions: [
+                  {
+                    type: "single",
+                    text: "Which of these gives the softest light on a face?",
+                    marks: 1,
+                    options: [{ text: "A bare bulb across the room" }, { text: "A large window with a thin curtain", correct: true }, { text: "The midday sun" }, { text: "A phone torch" }],
+                  },
+                  {
+                    type: "multiple",
+                    text: "What can you expect in the hour before sunset? Pick all that apply.",
+                    marks: 2,
+                    options: [{ text: "Warmer colours", correct: true }, { text: "Longer shadows", correct: true }, { text: "Light from straight overhead" }, { text: "Harsher contrast than at noon" }],
+                  },
+                  {
+                    type: "single",
+                    text: "You want to show the texture of an old wooden door. Where should the light come from?",
+                    marks: 1,
+                    options: [{ text: "From behind the camera" }, { text: "From the side", correct: true }, { text: "From behind the door" }],
+                  },
+                  { type: "subjective", text: "Describe the light where you are sitting right now. Where is it coming from, and is it hard or soft?", marks: 2 },
+                ],
+                submissions: [
+                  { from: "Ananya Iyer", daysAgo: 1, answers: [[1], [0, 1], [1], "A window on my left with a white curtain. The shadow under my hand fades out slowly, so I would call it soft."] },
+                  {
+                    from: "Kabir Mehta",
+                    daysAgo: 3,
+                    answers: [[1], [0, 1], [0], "A single tube light above the desk. The shadows are quite sharp, so it is fairly hard."],
+                    marks: 2,
+                    feedback: "Good observation. Look again at the door question: light from the side is what brings out texture.",
+                  },
+                ],
+              },
+            },
           ],
         },
         {

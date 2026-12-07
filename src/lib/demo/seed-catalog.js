@@ -1,3 +1,4 @@
+import { cleanQuestions } from "@/lib/assignment-meta";
 import { db } from "@/lib/db";
 import { isDesign, templateSchema } from "@/lib/certificate-text";
 import { couponCodeSchema } from "@/lib/coupons";
@@ -11,7 +12,7 @@ import { DAY, ago, later, lessonTextHtml, makeId, mustFind, privateFile, publicP
 // The demo school's shop window: its profile, courses with their lessons, offers, coupons, certificate designs and
 // storefront rows, all from content.js.
 
-export const LESSON_TYPES = ["VIDEO", "TEXT", "LINK", "AUDIO", "IMAGE", "PDF"];
+export const LESSON_TYPES = ["VIDEO", "TEXT", "LINK", "AUDIO", "IMAGE", "PDF", "ASSIGNMENT"];
 const PLACEHOLDER = {
   VIDEO: "video",
   AUDIO: "audio recording",
@@ -48,6 +49,7 @@ function lessonRow(lesson, { moduleId, position }) {
   });
 
   if (lesson.type === "TEXT") return { ...row, type: "TEXT", contentHtml: lessonTextHtml(lesson.text) };
+  if (lesson.type === "ASSIGNMENT") return { ...row, type: "ASSIGNMENT" };
   if (lesson.type === "LINK") return { ...row, type: "LINK", linkUrl: lesson.url ?? null };
   if (lesson.type === "VIDEO") {
     const video = lesson.media ? sampleVideo(lesson.media) : null;
@@ -65,6 +67,7 @@ async function seedCourses({ creatorId, content, createdAt }) {
   const modules = [];
   const lessons = [];
   const attachments = [];
+  const assignments = [];
   for (const c of content.courses) {
     if (!isDripType(c.dripType)) throw new Error(`content.js: course "${c.slug}" has an unknown dripType "${c.dripType}"`);
     if (!["PUBLISHED", "DRAFT"].includes(c.status)) throw new Error(`content.js: course "${c.slug}" must be PUBLISHED or DRAFT`);
@@ -98,6 +101,10 @@ async function seedCourses({ creatorId, content, createdAt }) {
       s.lessons.forEach((l, index) => {
         const lesson = lessonRow(l, { moduleId: moduleRow.id, position: index });
         lessons.push(lesson);
+        if (l.type === "ASSIGNMENT") {
+          const { description = "", passPercent = 75, questions } = l.assignment;
+          assignments.push({ lessonId: lesson.id, description, passPercent, published: true, questions: cleanQuestions(questions), updatedAt: createdAt });
+        }
         section.lessonIds.push(lesson.id);
         shape.lessonIds.push(lesson.id);
         shape.lessonTitles.push(l.title);
@@ -113,6 +120,7 @@ async function seedCourses({ creatorId, content, createdAt }) {
   await db.course.createMany({ data: courses });
   await db.module.createMany({ data: modules });
   await db.lesson.createMany({ data: lessons });
+  if (assignments.length) await db.assignment.createMany({ data: assignments });
   if (attachments.length) await db.lessonAttachment.createMany({ data: attachments });
   return shapes;
 }

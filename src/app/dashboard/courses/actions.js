@@ -632,8 +632,8 @@ export async function createAttachmentUpload(lessonId, { name, size } = {}) {
   const lesson = await ownLesson(creator.id, lessonId);
   if (!lesson) return { error: "This lesson no longer exists." };
   // Resources come after the lesson's main content.
-  const content = await db.lesson.findUnique({ where: { id: lessonId }, select: { videoRef: true, linkUrl: true, filePath: true, contentHtml: true } });
-  const hasContent = Boolean(content?.videoRef || content?.linkUrl || content?.filePath || content?.contentHtml?.trim());
+  const content = await db.lesson.findUnique({ where: { id: lessonId }, select: { videoRef: true, linkUrl: true, filePath: true, contentHtml: true, assignment: { select: { lessonId: true } } } });
+  const hasContent = Boolean(content?.videoRef || content?.linkUrl || content?.filePath || content?.contentHtml?.trim() || content?.assignment);
   if (!hasContent) return { error: "Add the chapter's content first, then upload resources." };
   const problem = checkAttachment({ name, size });
   if (problem) return { error: problem };

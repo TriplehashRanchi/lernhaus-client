@@ -15,6 +15,10 @@ export async function setLessonComplete({ courseId, lessonId, done }) {
   const lesson = data?.flat.find((l) => l.id === String(lessonId ?? ""));
   if (!lesson) return { error: "This lesson was not found." };
   if (lesson.locked) return { error: "This lesson is not open yet." };
+  // A published assignment is completed by handing it in (lib/assignments.js), not by hand.
+  if (lesson.type === "ASSIGNMENT" && (await db.assignment.findUnique({ where: { lessonId: lesson.id }, select: { published: true } }))?.published) {
+    return { error: "Finish the assignment to complete this lesson." };
+  }
 
   if (done) {
     await db.lessonProgress.upsert({
