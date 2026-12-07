@@ -15,6 +15,21 @@ function StatCard({ label }) {
   );
 }
 
+// One of the "start here" cards under the figures.
+function StartCard() {
+  return (
+    <div className="flex flex-col rounded-xl bg-card p-6">
+      <div className="flex items-center gap-3.5">
+        <Skeleton className="size-12 shrink-0 rounded-full" />
+        <Skeleton className="h-6 w-48 max-w-full" />
+      </div>
+      <Skeleton className="mt-5 h-4 w-full" />
+      <Skeleton className="mt-2.5 h-4 w-2/3" />
+      <Skeleton className="mt-8 h-11 w-36 rounded-lg" />
+    </div>
+  );
+}
+
 function Panel({ title, description, className, children }) {
   return (
     <div className={`flex flex-col rounded-xl bg-card p-5 text-sm ${className ?? ""}`}>
@@ -44,6 +59,19 @@ export default function Loading() {
         <StatCard label="Sales" />
         <StatCard label="New students" />
         <StatCard label="Completion rate" />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <StartCard />
+        <StartCard />
+      </div>
+
+      <div>
+        <h2 className="mb-3 text-xl font-semibold tracking-tight">Create digital products</h2>
+        <div className="grid gap-4 lg:grid-cols-2">
+          <StartCard />
+          <StartCard />
+        </div>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">

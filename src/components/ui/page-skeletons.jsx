@@ -8,10 +8,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 export function Busy({ className, children, label = "Loading" }) {
   return (
     <div role="status" aria-busy="true" className={className}>
+      {/* The children stay direct children, so the spacing classes in `className` reach them. */}
       <span className="sr-only">{label}</span>
-      <div aria-hidden className="contents">
-        {children}
-      </div>
+      {children}
     </div>
   );
 }
