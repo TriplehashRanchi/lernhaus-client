@@ -90,3 +90,10 @@ export function formatIst(date) {
   return new Date(date)
     .toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true });
 }
+
+// Why a section is closed, in plain words.
+export function lockText(access) {
+  if (access.unlockAt) return `Opens on ${formatIst(access.unlockAt)} (IST)`;
+  if (access.byCompletion) return "Finish the previous section to open this one";
+  return "Not open yet";
+}

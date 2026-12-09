@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Check, ChevronDown, ChevronRight, ClipboardList, FileText, Headphones, ImageIcon, Link2, Lock, Play } from "lucide-react";
-import { formatIst } from "@/lib/drip";
+import { lockText } from "@/lib/drip";
 import { cn } from "@/lib/utils";
 
 export const lessonMeta = {
@@ -13,12 +13,7 @@ export const lessonMeta = {
   ASSIGNMENT: { icon: ClipboardList, label: "Assignment" },
 };
 
-// Why a section is closed, in plain words.
-export function lockText(access) {
-  if (access.unlockAt) return `Opens on ${formatIst(access.unlockAt)} (IST)`;
-  if (access.byCompletion) return "Finish the previous section to open this one";
-  return "Not open yet";
-}
+export { lockText };
 
 function minutes(sec) {
   return sec ? `${Math.max(1, Math.round(sec / 60))} min` : null;

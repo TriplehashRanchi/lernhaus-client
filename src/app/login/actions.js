@@ -6,10 +6,9 @@ import { createClient } from "@/lib/supabase/server";
 import { safeNext, syncUser } from "@/lib/auth";
 import { schoolFor } from "@/lib/team";
 import { emailConfigured } from "@/lib/email";
-import { MAX_WRONG_CODES, noteWrongCode, requestLoginCode, wrongCodeCount } from "@/lib/login-code";
+import { requestLoginCode, verifyEmailCode } from "@/lib/login-code";
 import { emailSchema, nameSchema, phoneSchema } from "@/lib/validation";
 import { isAdminEmail } from "@/lib/admin-emails";
-import { CODE_LENGTH } from "@/lib/code-length";
 
 async function clientIp() {
   const h = await headers();
@@ -66,36 +65,13 @@ async function defaultDestination(userId, email) {
 
 // Step 2: check the code. On success this browser is signed in.
 export async function verifyCode({ email, code, next }) {
-  const mail = emailSchema.safeParse(email);
-  const token = String(code ?? "").replace(/\s+/g, "");
-  if (!mail.success || token.length !== CODE_LENGTH || !/^\d+$/.test(token)) {
-    return { error: "invalid", message: `Enter the ${CODE_LENGTH}-digit code from the email.` };
-  }
   const ip = await clientIp();
 
   try {
-    if ((await wrongCodeCount(mail.data)) >= MAX_WRONG_CODES) {
-      return { error: "locked", message: "Too many wrong codes. Request a new code and try again." };
-    }
+    const checked = await verifyEmailCode(await createClient(), { email, code, ip });
+    if (!checked.ok) return { error: checked.error, message: checked.message };
 
-    const supabase = await createClient();
-    let result = await supabase.auth.verifyOtp({ email: mail.data, token, type: "email" });
-    // A brand-new account's first code is a signup confirmation on some project settings.
-    if (result.error) result = await supabase.auth.verifyOtp({ email: mail.data, token, type: "signup" });
-    if (result.error) result = await supabase.auth.verifyOtp({ email: mail.data, token, type: "magiclink" });
-
-    if (result.error || !result.data?.user) {
-      await noteWrongCode({ email: mail.data, ip });
-      const limited = result.error?.status === 429;
-      return {
-        error: limited ? "rate" : "wrong",
-        message: limited
-          ? "Too many attempts. Please wait a few minutes and try again."
-          : "That code is wrong or has expired. Check the code, or request a new one.",
-      };
-    }
-
-    const user = await syncUser(result.data.user);
+    const user = await syncUser(checked.authUser);
     const requested = next ? safeNext(next, "") : "";
     return { ok: true, next: requested || (await defaultDestination(user.id, user.email)) };
   } catch (e) {

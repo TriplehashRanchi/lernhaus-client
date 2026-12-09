@@ -3,6 +3,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail } from "@/lib/email";
 import { loginCodeEmail } from "@/lib/email-templates";
 import { isAdminEmail } from "@/lib/admin-emails";
+import { CODE_LENGTH } from "@/lib/code-length";
+import { emailSchema } from "@/lib/validation";
 
 // Passwordless sign-in. Supabase makes the one-time code (via the admin API, so Supabase sends
 // nothing itself); we email it through our own SMTP and Supabase checks it later. The code
@@ -87,4 +89,33 @@ export async function wrongCodeCount(email) {
 
 export function noteWrongCode({ email, ip }) {
   return db.authEmailLog.create({ data: { email, ip, kind: "verify_fail" } });
+}
+
+// Checks the code the person typed with the given Supabase client (the website passes one that keeps the session in
+// cookies, the phone app one that hands the session back). Wrong tries are counted per email.
+// Returns { ok: true, authUser, session } or { error: "invalid" | "locked" | "rate" | "wrong", message }.
+export async function verifyEmailCode(supabase, { email, code, ip }) {
+  const mail = emailSchema.safeParse(email);
+  const token = String(code ?? "").replace(/\s+/g, "");
+  if (!mail.success || token.length !== CODE_LENGTH || !/^\d+$/.test(token)) {
+    return { error: "invalid", message: `Enter the ${CODE_LENGTH}-digit code from the email.` };
+  }
+  if ((await wrongCodeCount(mail.data)) >= MAX_WRONG_CODES) {
+    return { error: "locked", message: "Too many wrong codes. Request a new code and try again." };
+  }
+
+  let result = await supabase.auth.verifyOtp({ email: mail.data, token, type: "email" });
+  // A brand-new account's first code is a signup confirmation on some project settings.
+  if (result.error) result = await supabase.auth.verifyOtp({ email: mail.data, token, type: "signup" });
+  if (result.error) result = await supabase.auth.verifyOtp({ email: mail.data, token, type: "magiclink" });
+
+  if (result.error || !result.data?.user) {
+    await noteWrongCode({ email: mail.data, ip });
+    const limited = result.error?.status === 429;
+    return {
+      error: limited ? "rate" : "wrong",
+      message: limited ? "Too many attempts. Please wait a few minutes and try again." : "That code is wrong or has expired. Check the code, or request a new one.",
+    };
+  }
+  return { ok: true, authUser: result.data.user, session: result.data.session };
 }
