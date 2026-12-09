@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { TextLogo } from "@/components/logo";
 import { Bell, LogOut } from "lucide-react";
 // Filled icons for the tabs (the lucide set only has outlines).
-import { GraduationCap, Handshake, Trophy, Users } from "@phosphor-icons/react";
+import { GraduationCap, Handshake, Storefront, Users } from "@phosphor-icons/react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -30,10 +30,57 @@ function initials(name) {
 const roundButton =
   "flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 text-slate-700 outline-none transition hover:bg-slate-200/60 focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:bg-slate-200";
 
+// The avatar and its menu (name, e-mail, Logout), shared by the student top bar and the lesson page's bar.
+export function AccountMenu() {
+  const { user } = useAuth();
+  const { name, email, avatarUrl } = user ?? {};
+  return (
+    <>
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        aria-label="Account menu"
+        className="rounded-full outline-none transition hover:opacity-90 focus-visible:ring-3 focus-visible:ring-ring/50"
+      >
+        <Avatar className="size-11">
+          {avatarUrl && <AvatarImage src={avatarUrl} alt="" />}
+          <AvatarFallback className="bg-brand-100 text-sm font-semibold text-brand-700">{initials(name)}</AvatarFallback>
+        </Avatar>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-80 p-3">
+        <div className="flex items-center gap-4 px-2 py-3">
+          <Avatar className="size-14">
+            {avatarUrl && <AvatarImage src={avatarUrl} alt="" />}
+            <AvatarFallback className="bg-brand-100 text-lg font-semibold text-brand-700">{initials(name)}</AvatarFallback>
+          </Avatar>
+          <div className="min-w-0">
+            <p className="truncate text-xl font-semibold">{name}</p>
+            <p className="truncate text-sm text-muted-foreground">{email}</p>
+          </div>
+        </div>
+        <DropdownMenuSeparator className="my-2" />
+        <DropdownMenuItem
+          variant="destructive"
+          className="gap-4 rounded-xl bg-red-50 px-3 py-2.5 text-base font-medium text-red-600 focus:bg-red-100"
+          onClick={() => document.getElementById("signout-form")?.requestSubmit()}
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-600">
+            <LogOut className="h-5 w-5" aria-hidden />
+          </span>
+          Logout
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+      <form id="signout-form" action="/auth/signout" method="post" hidden />
+    </>
+  );
+}
+
+// A lesson page has its own top bar (see LessonTopbar), so the student bar stays out of it.
+export const isLessonPath = (pathname) => /^\/learn\/[^/]+\/[^/]+/.test(pathname) && !pathname.startsWith("/learn/community");
+
 export function StudentTopbar() {
   const pathname = usePathname();
   const { user } = useAuth();
-  const { name, email, avatarUrl } = user ?? {};
 
   // A course page and a lesson page both belong to "My courses".
   const onCertificates = pathname.startsWith("/learn/certificates");
@@ -45,10 +92,12 @@ export function StudentTopbar() {
   const allTabs = [
     { href: "/learn",label: "My courses", icon: GraduationCap, active: pathname.startsWith("/learn") && !onCertificates && !onCommunity && !onAchievements && !onAffiliate },
     { href: "/learn/community", label: "Community", icon: Users, active: onCommunity },
-    { href: "/learn/achievements", label: "Achievements", icon: Trophy, active: onAchievements },
+    ...(user?.storefrontSlug ? [{ href: `/c/${user.storefrontSlug}`, label: "Storefront", icon: Storefront, active: false }] : []),
     ...(user?.isAffiliate ? [{ href: "/learn/affiliate", label: "Affiliate", icon: Handshake, active: onAffiliate }] : []),
   ];
   const tabs = user?.affiliateOnly ? allTabs.filter((t) => t.href === home) : allTabs;
+
+  if (isLessonPath(pathname)) return null;
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background">
@@ -88,43 +137,9 @@ export function StudentTopbar() {
             </DropdownMenuContent>
           </DropdownMenu>
 
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              aria-label="Account menu"
-              className="rounded-full outline-none transition hover:opacity-90 focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              <Avatar className="size-11">
-                {avatarUrl && <AvatarImage src={avatarUrl} alt="" />}
-                <AvatarFallback className="bg-brand-100 text-sm font-semibold text-brand-700">{initials(name)}</AvatarFallback>
-              </Avatar>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-80 p-3">
-              <div className="flex items-center gap-4 px-2 py-3">
-                <Avatar className="size-14">
-                  {avatarUrl && <AvatarImage src={avatarUrl} alt="" />}
-                  <AvatarFallback className="bg-brand-100 text-lg font-semibold text-brand-700">{initials(name)}</AvatarFallback>
-                </Avatar>
-                <div className="min-w-0">
-                  <p className="truncate text-xl font-semibold">{name}</p>
-                  <p className="truncate text-sm text-muted-foreground">{email}</p>
-                </div>
-              </div>
-              <DropdownMenuSeparator className="my-2" />
-              <DropdownMenuItem
-                variant="destructive"
-                className="gap-4 rounded-xl bg-red-50 px-3 py-2.5 text-base font-medium text-red-600 focus:bg-red-100"
-                onClick={() => document.getElementById("signout-form")?.requestSubmit()}
-              >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-600">
-                  <LogOut className="h-5 w-5" aria-hidden />
-                </span>
-                Logout
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <AccountMenu />
         </div>
       </div>
-      <form id="signout-form" action="/auth/signout" method="post" hidden />
     </header>
   );
 }

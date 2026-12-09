@@ -28,24 +28,28 @@ export default function Loading() {
         </div>
       </section>
 
-      <div className="course-content-grid mt-8 grid items-start gap-6">
-        <section className="min-w-0">
-          <h2 className="mb-4 flex items-center gap-2.5 text-2xl font-bold tracking-tight text-slate-900">
-            <Skeleton className="size-5 rounded-full" /> Course content
-          </h2>
-          <div className="space-y-3">
-            <LearnSectionCard lessons={4} />
-            <LearnSectionCard lessons={3} />
-            <LearnSectionCard lessons={3} />
+      <div className="mt-8 space-y-6">
+        <section className="rounded-2xl bg-white p-5 sm:p-8">
+          <Skeleton className="h-7 w-32" />
+          <Skeleton className="mt-3 h-4 w-72 max-w-full" />
+          <div className="mt-6 space-y-3.5">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="flex items-center gap-4 rounded-lg border border-slate-200 bg-white px-4 py-4">
+                <Skeleton className="size-5" />
+                <Skeleton className="h-5 w-1/3" />
+                <Skeleton className="ml-auto hidden h-4 w-32 sm:block" />
+              </div>
+            ))}
           </div>
         </section>
-        <aside className="hidden space-y-3 rounded-2xl border border-slate-200 bg-white p-5 lg:block">
+        <aside className="rounded-2xl bg-white p-5 sm:p-8">
           <Skeleton className="h-6 w-48" />
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-4 w-5/6" />
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-4 w-2/3" />
+          <div className="mt-4 space-y-2.5">
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-5/6" />
+            <Skeleton className="h-4 w-2/3" />
+          </div>
         </aside>
       </div>
     </Busy>

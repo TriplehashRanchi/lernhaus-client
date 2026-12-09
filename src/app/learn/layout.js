@@ -2,10 +2,17 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { isAffiliateOnly, requireLearner } from "@/lib/auth";
 import { isAffiliate } from "@/lib/affiliates";
+import { db } from "@/lib/db";
 import { AuthProvider } from "@/components/auth-provider";
 import { StudentTopbar } from "@/components/learn/topbar";
 import { LearnFrameSkeleton } from "@/components/ui/page-skeletons";
 import { LearnRouteSkeleton } from "@/components/skeletons/route/learn-route";
+
+// The storefront of the school the student joined most recently, for the Storefront tab.
+async function storefrontSlug(userId) {
+  const latest = await db.enrollment.findFirst({ where: { userId }, orderBy: { createdAt: "desc" }, select: { course: { select: { creator: { select: { slug: true } } } } } });
+  return latest?.course.creator.slug ?? null;
+}
 
 // The student area has the same frame as the creator dashboard: a top bar on every page here.
 // The pages inside check the session again for themselves.
@@ -20,6 +27,7 @@ async function Frame({ children }) {
     role: user.role,
     isAffiliate: await isAffiliate(user.id),
     affiliateOnly: await isAffiliateOnly(user.id),
+    storefrontSlug: await storefrontSlug(user.id),
   };
   return (
     <AuthProvider initialUser={authUser}>

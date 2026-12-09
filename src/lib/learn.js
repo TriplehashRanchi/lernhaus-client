@@ -9,7 +9,7 @@ const courseInclude = {
     include: {
       lessons: {
         orderBy: { position: "asc" },
-        select: { id: true, title: true, type: true, durationSec: true },
+        select: { id: true, title: true, type: true, durationSec: true, _count: { select: { attachments: true } } },
       },
     },
   },

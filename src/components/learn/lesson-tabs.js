@@ -7,15 +7,15 @@ import { cn } from "@/lib/utils";
 
 // The bar under a lesson (title, tabs, the complete button) and what the chosen tab shows below it.
 // `description` and `resources` are made on the server (the text is cleaned and the download links are
-// signed there). The tabs always show (QnA not in the creator's preview). Comments sit under the
+// signed there). The tabs always show (the comments are not in the creator's preview). Comments sit under the
 // description, so the page opens there unless only the resources have something.
-export function LessonTabs({ lessonId, title, description, resourceCount, resources, action, showQna = true }) {
+export function LessonTabs({ lessonId, title, description, resourceCount, resources, action, showComments = true }) {
   const [tab, setTab] = useState(!description && resourceCount ? "resources" : "description");
   const bar = useRef(null);
   const tabs = [
     { id: "description", label: "Description" },
     { id: "resources", label: resourceCount ? `Resources (${resourceCount})` : "Resources" },
-    ...(showQna ? [{ id: "qna", label: "QnA" }] : []),
+    { id: "qna", label: "QnA" },
   ];
 
   function show(id) {
@@ -56,12 +56,12 @@ export function LessonTabs({ lessonId, title, description, resourceCount, resour
           {tab === "description" && (
             <>
               {description ?? <p className="py-6 text-center text-sm text-slate-500">No description for this chapter yet.</p>}
-              {/* Not in the creator's preview, like QnA. */}
-              {showQna && <LessonComments key={lessonId} lessonId={lessonId} />}
+              {/* Not in the creator's preview. */}
+              {showComments && <LessonComments key={lessonId} lessonId={lessonId} />}
             </>
           )}
           {tab === "resources" && (resources ?? <p className="py-6 text-center text-sm text-slate-500">No resources for this chapter yet.</p>)}
-          {showQna && tab === "qna" && <LessonQnA lessonId={lessonId} />}
+          {tab === "qna" && <LessonQnA lessonId={lessonId} />}
         </div>
       </div>
     </>

@@ -351,31 +351,27 @@ export function PreviewOverviewSkeleton() {
             </div>
           </div>
         </div>
-        <div className="course-content-grid mt-8 grid items-start gap-6">
-          <section className="min-w-0">
-            <h2 className="mb-4 flex items-center gap-2.5 text-2xl font-bold tracking-tight text-slate-900">
-              <Skeleton className="size-5 rounded-full" /> Course content
-            </h2>
-            <div className="space-y-3">
+        <div className="mt-8 space-y-6">
+          <section className="rounded-2xl bg-white p-5 sm:p-8">
+            <Skeleton className="h-7 w-32" />
+            <Skeleton className="mt-3 h-4 w-72 max-w-full" />
+            <div className="mt-6 space-y-3.5">
               {[0, 1, 2, 3].map((i) => (
-                <div key={i} className="flex items-center gap-3.5 rounded-xl border border-slate-200 bg-white px-4 py-3.5">
-                  <Skeleton className="size-7 rounded-full" />
-                  <div className="flex-1 space-y-1.5">
-                    <Skeleton className="h-4 w-1/2" />
-                    <Skeleton className="h-3 w-24" />
-                  </div>
+                <div key={i} className="flex items-center gap-4 rounded-lg border border-slate-200 bg-white px-4 py-4">
                   <Skeleton className="size-5" />
+                  <Skeleton className="h-5 w-1/3" />
+                  <Skeleton className="ml-auto hidden h-4 w-32 sm:block" />
                 </div>
               ))}
             </div>
           </section>
-          <aside className="rounded-2xl border border-border bg-background p-6">
-            <h2 className="text-xl font-bold tracking-tight text-slate-900">About this course</h2>
+          <aside className="rounded-2xl bg-white p-5 sm:p-8">
+            <Skeleton className="h-6 w-48" />
             <div className="mt-4 space-y-2.5">
-              <Skeleton className="h-3.5 w-full" />
-              <Skeleton className="h-3.5 w-full" />
-              <Skeleton className="h-3.5 w-11/12" />
-              <Skeleton className="h-3.5 w-2/3" />
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-5/6" />
+              <Skeleton className="h-4 w-2/3" />
             </div>
           </aside>
         </div>

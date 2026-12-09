@@ -5,7 +5,7 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Brand tokens: change the whole app by editing this block only (orange, v97).
+ * Brand tokens: change the whole app by editing this block only (orange, v103).
  * The shadcn/ui tokens below are mapped onto these.
  */
 :root {

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Award, Clock, ImageIcon, Layers, PlayCircle, Trophy } from "lucide-react";
+import { ArrowRight, Award, Clock, ImageIcon, Layers, Trophy } from "lucide-react";
 import { isRichEmpty, sanitizeRichText } from "@/lib/rich-text";
 import { AboutCourse } from "@/components/learn/about-course";
 import { Curriculum } from "@/components/learn/curriculum";
@@ -103,14 +103,8 @@ export function CourseOverview({ data, certificate, hrefBase, preview = false })
         </section>
       )}
 
-      <div className={`course-content-grid mt-8 grid items-start gap-6 ${hasAbout ? "" : "no-about"}`}>
-        <section aria-label="Course content" className="min-w-0">
-          <h2 className="mb-4 flex items-center gap-2.5 text-2xl font-bold tracking-tight text-slate-900">
-            <PlayCircle className="h-5 w-5 text-brand-600" aria-hidden /> Course content
-          </h2>
-          <Curriculum courseId={course.id} sections={sections} hrefBase={hrefBase} />
-        </section>
-
+      <div className="mt-8 space-y-6">
+        <Curriculum courseId={course.id} sections={sections} openId={next?.id} hrefBase={hrefBase} />
         {hasAbout && <AboutCourse html={sanitizeRichText(course.description)} />}
       </div>
     </div>

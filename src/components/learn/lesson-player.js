@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { CourseContentPanel, lockText } from "@/components/learn/curriculum";
 import { CompleteButton, PreviewCompleteButton } from "@/components/learn/complete-button";
 import { LessonAside } from "@/components/learn/lesson-aside";
+import { LessonTopbar } from "@/components/learn/lesson-topbar";
 import { LessonProgressProvider } from "@/components/learn/lesson-progress";
 import { LessonTabs } from "@/components/learn/lesson-tabs";
 import { LessonAttachments } from "@/components/learn/attachments";
@@ -14,7 +15,7 @@ import { cleanQuestions, totalMarks } from "@/lib/assignment-meta";
 // One lesson as a student sees it: the media or text, the tabs under it, and the course contents beside it.
 // `data` is what loadLearning (or loadPreview) returns and `entry` the lesson in data.flat; the page has
 // already checked who may open it. Lesson links start with `hrefBase`. In the creator's `preview` nothing is
-// saved: the complete button is greyed out and there is no QnA tab.
+// saved: the complete button is greyed out. The QnA tab shows, so the creator sees the real questions.
 export async function LessonPlayer({ data, entry, hrefBase, preview = false }) {
   const { course, sections } = data;
   const section = sections.find((s) => s.id === entry.sectionId);
@@ -82,7 +83,7 @@ export async function LessonPlayer({ data, entry, hrefBase, preview = false }) {
     );
   }
 
-  const page = (
+  const body = (
     <div className="flex flex-1 flex-col bg-surface lg:fixed lg:inset-x-0 lg:bottom-0 lg:top-[73px] lg:flex-none lg:flex-row lg:overflow-hidden">
       {/* Scrolls down to the tabs without showing a scrollbar between the lesson and the course list. */}
       <main className="flex min-w-0 flex-1 flex-col [scrollbar-width:none] lg:min-h-0 lg:overflow-y-auto [&::-webkit-scrollbar]:hidden">
@@ -99,7 +100,7 @@ export async function LessonPlayer({ data, entry, hrefBase, preview = false }) {
             resourceCount={resourceCount}
             resources={resourceCount ? <LessonAttachments lessonId={entry.id} /> : null}
             action={assignment?.published ? null : preview ? <PreviewCompleteButton /> : <CompleteButton />}
-            showQna={!preview}
+            showComments={!preview}
           />
         )}
       </main>
@@ -108,6 +109,16 @@ export async function LessonPlayer({ data, entry, hrefBase, preview = false }) {
         <CourseContentPanel courseId={course.id} courseTitle={course.title} sections={sections} currentId={entry.id} doneCount={data.doneCount} total={data.total} hrefBase={hrefBase} />
       </LessonAside>
     </div>
+  );
+
+  // The creator's preview sits under its own bar. A student's lesson page has this bar, on top of the page.
+  const page = preview ? (
+    body
+  ) : (
+    <>
+      <LessonTopbar backHref={hrefBase} courseTitle={course.title} done={data.doneCount} total={data.total} />
+      {body}
+    </>
   );
 
   // Nothing is saved in a preview, so there is no progress to hold (a video that ends does nothing).

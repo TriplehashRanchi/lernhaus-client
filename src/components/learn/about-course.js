@@ -35,7 +35,7 @@ export function AboutCourse({ html }) {
   }
 
   return (
-    <aside ref={card} aria-label="About this course" className="scroll-mt-24 rounded-2xl border border-border bg-background p-6">
+    <aside ref={card} aria-label="About this course" className="scroll-mt-24 rounded-2xl bg-background p-5 sm:p-8">
       <h2 className="text-xl font-bold tracking-tight text-slate-900">About this course</h2>
       <div id="about-course-text" className={cn("relative mt-4", clipped && "overflow-clip")} style={clipped ? { maxHeight: SHORT } : undefined}>
         <div ref={text} className="rich-text about-course break-words text-[15px] leading-relaxed text-slate-700" dangerouslySetInnerHTML={{ __html: html }} />

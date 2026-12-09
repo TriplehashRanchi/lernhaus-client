@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { requireLearner } from "@/lib/auth";
 import { loadLearning } from "@/lib/learn";
 import { LessonPlayer } from "@/components/learn/lesson-player";
+import { TopbarSkeleton } from "@/components/ui/page-skeletons";
 import LessonLoading from "./loading";
 
 // The title and the page both need this; cache() makes them share one load per request.
@@ -32,7 +33,14 @@ async function Player({ params }) {
 
 export default function LessonPage({ params }) {
   return (
-    <Suspense fallback={<LessonLoading />}>
+    <Suspense
+      fallback={
+        <>
+          <TopbarSkeleton />
+          <LessonLoading />
+        </>
+      }
+    >
       <Player params={params} />
     </Suspense>
   );

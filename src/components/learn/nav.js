@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Search } from "lucide-react";
 // Filled icons, the same set as the creator dashboard's menu.
-import { ChatsCircle, GraduationCap, Handshake, Medal, Trophy } from "@phosphor-icons/react";
+import { ChatsCircle, GraduationCap, Handshake, Medal, Storefront, Trophy } from "@phosphor-icons/react";
 import { useAuth } from "@/components/auth-provider";
 import { cn } from "@/lib/utils";
 
@@ -35,6 +35,7 @@ export function StudentNav() {
     { href: "/learn/community", label: "Community", icon: ChatsCircle },
     { href: "/learn/certificates", label: "Certificates", icon: Medal },
     { href: "/learn/achievements", label: "Achievements", icon: Trophy },
+    ...(user?.storefrontSlug ? [{ href: `/c/${user.storefrontSlug}`, label: "Storefront", icon: Storefront }] : []),
     ...(user?.isAffiliate ? [{ href: "/learn/affiliate", label: "Affiliate", icon: Handshake }] : []),
   ];
   // An affiliate with no course gets only the Affiliate item.

@@ -60,7 +60,7 @@ export function LessonAside({ children }) {
       </button>
       <aside id="lesson-contents" aria-label="Course contents" className="border-t border-slate-200 bg-white lg:h-full lg:overflow-y-auto lg:overflow-x-hidden lg:border-l lg:border-t-0">
         {/* A fixed width on large screens, so the text does not re-wrap while the panel slides. */}
-        <div className="p-4 lg:w-[min(28rem,30vw)]">{children}</div>
+        <div className="py-4 lg:w-[min(28rem,30vw)]">{children}</div>
       </aside>
     </div>
   );
