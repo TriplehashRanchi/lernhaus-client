@@ -13,6 +13,8 @@ const eslintConfig = defineConfig([
     // Local side builds and previews (see next.config.mjs NEXT_DIST_DIR).
     ".next-build/**",
     ".next-preview/**",
+    // The student mobile app is its own Expo project (mobile/).
+    "mobile/**",
   ]),
 ]);
 

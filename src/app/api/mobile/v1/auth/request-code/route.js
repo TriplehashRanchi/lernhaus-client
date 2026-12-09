@@ -1,5 +1,6 @@
 import { emailSchema } from "@/lib/validation";
 import { emailConfigured } from "@/lib/email";
+import { CODE_LENGTH } from "@/lib/code-length";
 import { requestLoginCode } from "@/lib/login-code";
 import { fail, ipOf, json, readJson } from "@/lib/mobile-api";
 
@@ -16,7 +17,7 @@ export async function POST(request) {
     if (result.error === "wait") return fail(`Please wait ${result.waitSeconds} seconds before asking for another code.`, 429, { code: "wait", retryAfter: result.waitSeconds });
     if (result.error === "limit") return fail("Too many codes were requested. Please try again later.", 429, { code: "rate" });
     if (result.error) return fail("We could not send the code. Please try again.", 502, { code: "failed" });
-    return json({ ok: true, resendIn: result.resendIn });
+    return json({ ok: true, resendIn: result.resendIn, codeLength: CODE_LENGTH });
   } catch (error) {
     console.error("mobile request-code failed", error);
     return fail("We could not send the code. Please try again.", 500, { code: "failed" });

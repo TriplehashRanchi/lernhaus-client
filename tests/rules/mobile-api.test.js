@@ -219,7 +219,7 @@ describe("a lesson", () => {
     const { course, later } = await makeCourse(creator, { dripType: "NO_DRIP" });
     await enrol(a.user, course);
     const body = await (await lessonGET(req(`/lessons/${later.id}`, a.token), ctx(later.id))).json();
-    expect(body.content).toEqual({ kind: "video", provider: "BUNNY_STREAM", embedUrl: "https://player.example.test/secret-video-id?token=x", notice: null });
+    expect(body.content).toMatchObject({ kind: "video", provider: "BUNNY_STREAM", embedUrl: "https://player.example.test/secret-video-id?token=x", notice: null });
   });
 
   it("answers 404 to a student who does not have the course", async () => {

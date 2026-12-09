@@ -88,7 +88,8 @@ const signed = async (path, name) => {
 // What the lesson shows, by type. The links work for an hour.
 async function content(lesson) {
   if (lesson.type === "VIDEO") {
-    const video = { kind: "video", provider: lesson.videoProvider ?? null, embedUrl: null, notice: null };
+    // `origin` is the site address the video host expects as the page that shows the player (its allowed-domain list).
+    const video = { kind: "video", provider: lesson.videoProvider ?? null, embedUrl: null, notice: null, origin: process.env.NEXT_PUBLIC_APP_URL ?? null };
     if (lesson.videoProvider === "BUNNY_STREAM" && lesson.videoRef) {
       let status = lesson.videoStatus;
       if (status !== "READY") status = await syncVideoStatus(lesson.id, lesson.videoRef);
