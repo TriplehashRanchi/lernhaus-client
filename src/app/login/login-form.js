@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ArrowLeft, Mail } from "lucide-react";
 import { LogoMark } from "@/components/logo-mark";
-import { site } from "@/lib/site";
+import { isAcademy, site } from "@/lib/site";
 import { Spinner } from "@/components/ui/spinner";
 import { createClient } from "@/lib/supabase/client";
 import { IndiaFlag } from "@/components/icons/india-flag";
@@ -382,12 +382,15 @@ export default function LoginForm({ next, mode, defaultEmail = "" }) {
         )}
       </form>
 
-      <p className="mt-5 text-center text-sm text-muted-foreground">
-        {c.swap.text}{" "}
-        <Link href={swapHref} className="font-medium text-brand-600 hover:text-brand-700">
-          {c.swap.label}
-        </Link>
-      </p>
+      {/* An academy's students get their account when they buy, so it has no sign-up page to link to. */}
+      {!isAcademy() && (
+        <p className="mt-5 text-center text-sm text-muted-foreground">
+          {c.swap.text}{" "}
+          <Link href={swapHref} className="font-medium text-brand-600 hover:text-brand-700">
+            {c.swap.label}
+          </Link>
+        </p>
+      )}
       {overlay}
     </div>
   );
