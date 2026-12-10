@@ -4,8 +4,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin";
 import { resetDemo } from "@/lib/demo/reset";
-import { refundOrder } from "@/lib/fulfil";
-import { orderMode, refundRazorpayPayment } from "@/lib/razorpay";
+import { refundPaid } from "@/lib/refunds";
 
 // Every action here starts with requireAdmin(): the page being hidden is not the protection, this
 // check on the server is.
@@ -91,27 +90,13 @@ export async function rejectPayout(payoutId, reason) {
 
 // -------------------------------------------------------------------- refunds
 
-// Refunds a paid order in full through Razorpay, then updates our records straight away: the order
-// becomes Refunded, the buyer loses the access that order gave, and the creator's share is taken
-// back. Razorpay's refund.processed webhook arrives later and finds nothing left to do.
+// Refunds a paid order in full (see refundPaid in src/lib/refunds.js).
 export async function refundPaidOrder(orderId) {
   await requireAdmin();
   const order = await db.order.findUnique({ where: { id: String(orderId ?? "") } });
-  if (!order) return { error: "Order not found." };
-  if (order.status !== "PAID" || order.amountInr <= 0 || !order.razorpayPaymentId) return { error: "Only a paid order can be refunded." };
-  try {
-    await refundRazorpayPayment(order.razorpayPaymentId, { notes: { orderId: order.id, reason: "Refund by platform admin" }, mode: orderMode(order) });
-  } catch (e) {
-    const code = e?.error?.description ?? e?.message ?? "";
-    console.error("refund failed", code);
-    // "already refunded" means Razorpay has done it; carry on and update our side.
-    if (!/refund/i.test(String(code)) || !/already|fully/i.test(String(code))) {
-      return { error: `Razorpay could not refund this payment${code ? `: ${code}` : "."}` };
-    }
-  }
-  await refundOrder({ paymentId: order.razorpayPaymentId });
-  refresh();
-  return { ok: true };
+  const result = await refundPaid(order, { reason: "Refund by platform admin" });
+  if (result.ok) refresh();
+  return result;
 }
 
 // ---------------------------------------------------------------- demo school

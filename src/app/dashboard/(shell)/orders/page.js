@@ -7,6 +7,8 @@ import { formatDateTime } from "@/lib/dates";
 import { EmptyState } from "@/components/empty-state";
 import { Pager } from "@/components/dashboard/pager";
 import { cn } from "@/lib/utils";
+import { isAcademy } from "@/lib/site";
+import { OwnerRefundButton } from "@/components/dashboard/refund-button";
 
 export const metadata = { title: "Orders" };
 
@@ -58,7 +60,9 @@ function whereFor(filter) {
 const one = (v) => (typeof v === "string" ? v : "");
 
 export default async function OrdersPage({ searchParams }) {
-  const { creator } = await requireModule("orders", "/dashboard/orders");
+  const { creator, member } = await requireModule("orders", "/dashboard/orders");
+  // On an academy the owner refunds from here (the money is in their own Razorpay account).
+  const canRefund = isAcademy() && !member;
   const sp = await searchParams;
 
   const q = one(sp.q).trim().slice(0, 100);
@@ -254,6 +258,7 @@ export default async function OrdersPage({ searchParams }) {
                       </td>
                       <td className="px-4 py-4 align-middle">
                         <span className={cn("inline-block rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wide", s.cls)}>{s.label}</span>
+                        {canRefund && stateOf(o) === "paid" && o.razorpayPaymentId && <OwnerRefundButton orderId={o.id} label={formatInr(o.amountInr)} />}
                       </td>
                     </tr>
                   );
