@@ -1,7 +1,7 @@
 # Onboarding a white-label academy
 
-The checklist for setting up a new customer's academy. Why it works this way is in
-`docs/superpowers/specs/2026-12-10-white-label-design.md`. Values in `<angle brackets>` are per customer.
+The checklist for setting up a new customer's academy. Read the [team guide](README.md) first: it explains
+how customers, deployments and updates work. Values in `<angle brackets>` are per customer.
 
 Each customer gets their own Coolify project with their own app and database, built from `main`. We keep
 Bunny, Cloudflare R2 and AWS SES in our own accounts and invoice the customer for what they use.
@@ -48,31 +48,40 @@ Bunny, Cloudflare R2 and AWS SES in our own accounts and invoice the customer fo
 
 ### Supabase (database, sign-in, live updates)
 
-- [ ] New resource > Service > Supabase, in project `<id>`.
-- [ ] Edit Compose File: keep `db`, `auth`, `realtime` and the gateway (`supabase-envoy`, or `kong` on older
-      templates). Remove `storage`, `imgproxy`, `functions`, `studio`, `meta`, `rest`, `analytics`, `vector`
-      and their `depends_on` entries. Pin every image to the tag the template shipped with.
-- [ ] Never add a public `ports:` mapping to the database. The app reaches it over the project network.
-- [ ] Auth settings (environment of the `auth` service; check names against the template's `.env`):
-  - site URL and redirect allow-list = `https://<academy-domain>` (and `/auth/callback`)
-  - email sign-in on; email OTP length `6` (must equal `NEXT_PUBLIC_LOGIN_CODE_LENGTH`), expiry `600` s
-  - Google sign-in off (`NEXT_PUBLIC_GOOGLE_AUTH=false` in the app)
-- [ ] Gateway URL on `https://api.<academy-domain>` (or Coolify's URL for it): that is
-      `NEXT_PUBLIC_SUPABASE_URL`. Anon key and service role key from the service's variables.
-- [ ] Note the database's internal address for `DATABASE_URL` / `DIRECT_URL`.
+- [ ] New project `<id>` (Coolify > Projects > + Add), environment `production`.
+- [ ] In it: + New > Service > Supabase. Don't start it yet.
+- [ ] Edit Compose File: replace everything with [supabase-compose.yml](supabase-compose.yml) (our trimmed
+      version: gateway, database, sign-in, live updates; 4 containers instead of 14). Save.
+- [ ] Turn on **Connect to Predefined Network** on the service. The app then reaches the database at
+      `supabase-db-<service id>` (the id is in the service's address bar).
+- [ ] Never add a public `ports:` mapping to the database.
+- [ ] Environment Variables of the service: `GOTRUE_SITE_URL` = `https://<academy-domain>`,
+      `ADDITIONAL_REDIRECT_URLS` = `https://<academy-domain>/**`. (Email OTP length 6 and expiry 600 s, phone and
+      Google sign-in off, are already in the compose file.) Leave the leftover variables of the removed parts
+      alone.
+- [ ] Start it. All four parts should show healthy.
+- [ ] The gateway's address (the `supabase-kong` part; later `https://api.<academy-domain>`) is
+      `NEXT_PUBLIC_SUPABASE_URL`.
+- [ ] From the service's Environment Variables, copy for the app: `SERVICE_SUPABASEANON_KEY`,
+      `SERVICE_SUPABASESERVICE_KEY`, `SERVICE_PASSWORD_POSTGRES`.
 
 ### The app
 
-- [ ] New resource > Application > this repo, branch `main`, build pack Nixpacks (or Dockerfile), port 3000.
-- [ ] Domain `https://<academy-domain>`.
-- [ ] Environment (build and runtime):
+- [ ] + New > Application > Private repository (GitHub App) > `TriplehashRanchi/lernhaus-client`, branch
+      `main`, build pack **Railpack**, port 3000.
+- [ ] Domain `https://<academy-domain>` (Coolify's generated address is fine for testing).
+- [ ] **Post-deployment command:** `npx prisma migrate deploy`. (Not the pre-deployment command: Coolify runs
+      that in the old container, so it would run last version's migrations, and skips it on a first deploy.)
+- [ ] Environment Variables, each ticked as a build variable too:
 
 | Setting | Value |
 |---|---|
 | `NEXT_PUBLIC_CUSTOMER` | `<id>` (build time) |
 | `ACADEMY_OWNER_EMAIL` | the owner's email |
-| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | from the Supabase service |
-| `DATABASE_URL`, `DIRECT_URL` | internal database address |
+| `NEXT_PUBLIC_SUPABASE_URL` | the gateway's address |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | `SERVICE_SUPABASEANON_KEY` |
+| `SUPABASE_SERVICE_ROLE_KEY` | `SERVICE_SUPABASESERVICE_KEY` |
+| `DATABASE_URL`, `DIRECT_URL` | both `postgresql://postgres:<SERVICE_PASSWORD_POSTGRES>@supabase-db-<service id>:5432/postgres` |
 | `ENCRYPTION_KEY` | `openssl rand -hex 32` (new per customer) |
 | `R2_*` | our account, this customer's buckets |
 | `BUNNY_STREAM_*` | this customer's library |
@@ -85,8 +94,9 @@ Bunny, Cloudflare R2 and AWS SES in our own accounts and invoice the customer fo
 | `ADMIN_EMAILS` | our own support email |
 | `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_ENVIRONMENT` | optional, environment `<id>` |
 
-- [ ] Pre-deploy command: `npx prisma migrate deploy`.
-- [ ] Deploy.
+- [ ] Deploy. The log should end with the post-deployment command and no "failed". The home page shows the
+      login page with their logo.
+- [ ] Add the customer to the table in [README.md](README.md#our-customers).
 
 ### Scheduled tasks (on the app)
 
@@ -103,8 +113,12 @@ Bunny, Cloudflare R2 and AWS SES in our own accounts and invoice the customer fo
 
 ## 5. Domain
 
-- [ ] Customer adds DNS: `<academy-domain>` (and `api.<academy-domain>`) → our Coolify server's IP.
-- [ ] HTTPS certificate issued (Coolify does this once DNS points at the server).
+- [ ] Customer adds DNS: `<academy-domain>` (and `api.<academy-domain>`) → our Coolify server's IP
+      (`187.127.142.231`).
+- [ ] Set the domains in Coolify: the app → `https://<academy-domain>`, the Supabase `supabase-kong` part →
+      `https://api.<academy-domain>`. HTTPS certificates are issued once DNS points at the server.
+- [ ] Update `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SITE_URL` (app) and
+      `GOTRUE_SITE_URL`, `ADDITIONAL_REDIRECT_URLS` (Supabase service). Restart the service, **Redeploy** the app.
 
 ## 6. Razorpay
 

@@ -3,7 +3,7 @@
 What keeps the platform safe once real people and real money are involved.
 
 This page is about AcademyPilot itself (on Vercel). White-label academies run on Coolify, one project per
-customer: see [white-label/onboarding.md](white-label/onboarding.md).
+customer: see the team guide, [white-label/README.md](white-label/README.md).
 
 ## Hosting (Vercel)
 

@@ -10,4 +10,5 @@ Coolify or Vercel environment, at build time) picks which one a deployment is.
 - Register the folder in `customers/index.js`.
 
 Code never checks which customer it runs for. It checks `isAcademy()` or `hasFeature("name")` from
-`src/lib/site.js`. See `docs/superpowers/specs/2026-12-10-white-label-design.md`.
+`src/lib/site.js`. How the team changes a customer, adds one, deploys and ships updates:
+`docs/white-label/README.md`.

@@ -1,5 +1,8 @@
 # White-label academies — design
 
+> Some details changed while building (settings are `customers/<id>/brand.js`, the mode is set there, and an
+> academy home page is its login page). How it works today: `docs/white-label/README.md`.
+
 Date: 2026-12-10
 
 ## Why
