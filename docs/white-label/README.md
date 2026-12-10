@@ -94,7 +94,8 @@ Follow [onboarding.md](onboarding.md) top to bottom. In short:
    `customers/index.js`, test, merge.
 3. In Coolify: new project, Supabase service from our compose file, the app from `main`, environment
    variables, domain.
-4. Bunny library, R2 buckets, SES domain (our accounts).
+4. In our accounts: a Bunny video library, two R2 buckets with a CORS rule and an API token, and their
+   domain in SES (onboarding.md sections 2 and 3 have every click).
 5. Deploy, test a purchase and a refund with test keys, hand over, then switch to live keys after
    Razorpay approves them.
 

@@ -25,24 +25,113 @@ Bunny, Cloudflare R2 and AWS SES in our own accounts and invoice the customer fo
 
 ## 2. Video and files (our accounts)
 
-- [ ] **Bunny:** Stream > Add library `<id>`. Note the library id, API key and token authentication key
-      (turn token authentication on).
-- [ ] **R2:** buckets `<id>-public` and `<id>-private`. Public bucket: connect a public URL (custom domain
-      or r2.dev). API token with Object Read & Write on both.
-- [ ] **R2 CORS** on `<id>-private`: allow `PUT`, `GET`, `HEAD` with header `content-type` from
-      `https://<academy-domain>`.
+Both run in **our** Bunny and Cloudflare accounts, one library and one pair of buckets per customer, so
+their usage is counted separately and we can invoice them. Never put two customers in the same library or
+bucket. Name everything after the customer folder `<id>`.
+
+### Bunny Stream (lesson videos)
+
+How the app uses it: the creator's browser uploads videos straight to Bunny; students watch in Bunny's
+player through a link that expires after a few hours, made only after checking they have access. Three
+settings: `BUNNY_STREAM_LIBRARY_ID`, `BUNNY_STREAM_API_KEY`, `BUNNY_STREAM_TOKEN_KEY` (`src/lib/bunny.js`).
+
+- [ ] dash.bunny.net > **Stream** > **+ Add Video Library**.
+  - Name: `<id>` (e.g. `astrohealer`).
+  - Replication regions: the main region **Asia (Singapore)** is enough for Indian students; add more only if
+    the customer has many students abroad (each region costs storage).
+- [ ] Open the library > **API**: copy
+  - **Video Library ID** → `BUNNY_STREAM_LIBRARY_ID`
+  - **API Key** → `BUNNY_STREAM_API_KEY` (server only; it can delete videos, so never share it)
+- [ ] Library > **Security**:
+  - Turn on **Embed view token authentication**, then copy the **Token authentication key** →
+    `BUNNY_STREAM_TOKEN_KEY`. Without it anyone with a video link can watch it.
+  - **Allowed referrers:** add `<academy-domain>` (and while testing, the Coolify test address). Leave it
+    empty only if videos stop playing and you are still finding out why.
+  - Leave **Direct play** and **MP4 fallback** off, so videos cannot be downloaded.
+- [ ] Library > **Player**: set the player's primary colour to the customer's brand colour (`colors.600`) and
+      turn off the parts they don't want (e.g. download button stays off).
+- [ ] Library > **Encoding**: keep the defaults (240p to 1080p). 4K only if the customer pays for it.
+- [ ] After the app is deployed: create a test course with a short video lesson. The upload should finish,
+      show "processing", then play on the student page. Delete the test video afterwards.
+- Usage for invoicing: the library's **Statistics** page (storage, bandwidth, minutes watched).
+
+### Cloudflare R2 (lesson files and pictures)
+
+How the app uses it (`src/lib/r2.js`):
+- **Private bucket:** lesson PDFs, audio and images. Only reachable through links that expire, made after the
+  access check. Browsers upload to it directly with a one-file link, so it needs a CORS rule.
+- **Public bucket:** course covers, profile photos and pictures inside lesson text, served from a public
+  address (`R2_PUBLIC_URL`).
+
+- [ ] dash.cloudflare.com > **R2 Object Storage** > **Create bucket** `<id>-private`. Location: Automatic (or
+      Asia-Pacific). Default storage class. Leave public access **off**.
+- [ ] Create bucket `<id>-public`. Then its **Settings** > **Public access**:
+  - Best: **Custom Domains** > connect `files.<their-domain>` (needs their DNS, so you can do this at step 5),
+  - or for now: **R2.dev subdomain** > Allow. Copy the address (e.g. `https://pub-xxxx.r2.dev`).
+  - That address, without a trailing `/`, is `R2_PUBLIC_URL`.
+- [ ] `<id>-private` > **Settings** > **CORS Policy** > Add, with the academy's address (and the test address
+      while testing):
+
+  ```json
+  [
+    {
+      "AllowedOrigins": ["https://<academy-domain>"],
+      "AllowedMethods": ["PUT", "GET", "HEAD"],
+      "AllowedHeaders": ["content-type"],
+      "MaxAgeSeconds": 3600
+    }
+  ]
+  ```
+
+- [ ] R2 > **Manage R2 API Tokens** > **Create API token**:
+  - Name `<id>-app`, permission **Object Read & Write**, **apply to specific buckets only**: `<id>-private` and
+    `<id>-public`. No expiry.
+  - Copy **Access Key ID** → `R2_ACCESS_KEY_ID`, **Secret Access Key** → `R2_SECRET_ACCESS_KEY` (shown once).
+  - Our **Account ID** (R2 overview page, right side) → `R2_ACCOUNT_ID`.
+- [ ] App settings: `R2_PRIVATE_BUCKET=<id>-private`, `R2_PUBLIC_BUCKET=<id>-public`, `R2_PUBLIC_URL`.
+      `R2_PUBLIC_URL` is read when the app is built (pictures are only shown from that address), so after
+      changing it **Redeploy**, not just Restart.
+- [ ] After the app is deployed: upload a course cover (public bucket) and a PDF to a lesson (private bucket).
+      Both should show; the PDF link should stop working after a while.
+- Usage for invoicing: R2 > the bucket > **Metrics** (storage and operations).
 
 ## 3. Email (our AWS SES, not Plunk)
 
-- [ ] SES (region `ap-south-1`): Verified identities > create identity, domain `<their-domain>`, Easy DKIM.
-- [ ] Give the customer the records to add: 3 DKIM CNAMEs, custom MAIL FROM (`mail.<their-domain>`: MX + SPF
-      TXT), and a DMARC TXT (`_dmarc`, start with `v=DMARC1; p=none;`).
-- [ ] Configuration set `<id>` (bounces and complaints per customer).
-- [ ] SMTP credentials (one IAM SMTP user for the academies is fine).
-- [ ] App settings: `SMTP_HOST=email-smtp.ap-south-1.amazonaws.com`, `SMTP_PORT=587`, `SMTP_USER`, `SMTP_PASS`,
-      `SMTP_FROM="<Name> <no-reply@<their-domain>>"`. In the school's Settings > Emails set reply-to to
-      their support email.
-- Supabase sends no email: the app sends sign-in codes itself.
+The app sends every email itself over SMTP (sign-in codes, receipts, course emails): `SMTP_*` in the app.
+Supabase sends no email. We send through **our AWS SES account directly** (the same account Hashboard's
+Plunk uses, but not through Plunk), from the **customer's own domain**, so students see mail from
+`no-reply@<their-domain>`.
+
+Use the SES region our account already sends from (the region Plunk's identities are in). Everything below
+is in that region.
+
+- [ ] AWS console > **Amazon SES** > **Identities** > **Create identity**:
+  - Identity type **Domain**, domain `<their-domain>`.
+  - Tick **Use a custom MAIL FROM domain**: `mail.<their-domain>`, behaviour on MX failure: use default.
+  - DKIM: **Easy DKIM**, RSA 2048, DKIM signatures on.
+  - Default configuration set: `<id>` (create it first: **Configuration sets** > Create, name `<id>`; it
+    keeps bounces and complaints per customer).
+- [ ] Send the customer the DNS records SES shows (Identity > **Publish DNS records**):
+  - 3 DKIM **CNAME** records,
+  - for `mail.<their-domain>`: one **MX** and one **TXT** (SPF) record,
+  - a DMARC **TXT** record at `_dmarc.<their-domain>`: `v=DMARC1; p=none;` to start.
+  - If their domain already has an SPF or DMARC record, they edit it rather than adding a second one.
+- [ ] Wait until the identity shows **Verified** (minutes to a few hours after their DNS change).
+- [ ] SMTP login: we keep **one** SMTP user for all academies (SES > **SMTP settings** > Create SMTP
+      credentials, once, IAM user `academies-smtp`). Its username and password go in every academy. If it
+      does not exist yet, create it and store the password in our password manager (shown once).
+- [ ] App settings:
+  - `SMTP_HOST` = the SMTP endpoint on SES > SMTP settings (e.g. `email-smtp.ap-south-1.amazonaws.com`)
+  - `SMTP_PORT=587`, `SMTP_USER`, `SMTP_PASS` from the SMTP user
+  - `SMTP_FROM="<Their name> <no-reply@<their-domain>>"`
+- [ ] After the school exists: dashboard > Settings > Emails, set **reply-to** to their support email, so
+      replies go to them, not to `no-reply`.
+- [ ] Test: sign in on the academy; the code email should arrive within a minute, not in spam. In Gmail,
+      "Show original" should say SPF, DKIM and DMARC **PASS**.
+- **Before their domain is verified** (e.g. a test deployment), SES refuses mail from their domain. Use a
+  domain of ours that is already verified in `SMTP_FROM` for testing, and switch to theirs once verified.
+- Usage for invoicing: the number of emails per academy is on the configuration set's metrics (and in the
+  app's own email log).
 
 ## 4. Coolify project `<id>`
 
@@ -83,9 +172,9 @@ Bunny, Cloudflare R2 and AWS SES in our own accounts and invoice the customer fo
 | `SUPABASE_SERVICE_ROLE_KEY` | `SERVICE_SUPABASESERVICE_KEY` |
 | `DATABASE_URL`, `DIRECT_URL` | both `postgresql://postgres:<SERVICE_PASSWORD_POSTGRES>@supabase-db-<service id>:5432/postgres` |
 | `ENCRYPTION_KEY` | `openssl rand -hex 32` (new per customer) |
-| `R2_*` | our account, this customer's buckets |
-| `BUNNY_STREAM_*` | this customer's library |
-| `SMTP_*` | section 3 |
+| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_PRIVATE_BUCKET`, `R2_PUBLIC_BUCKET`, `R2_PUBLIC_URL` | section 2, R2 |
+| `BUNNY_STREAM_LIBRARY_ID`, `BUNNY_STREAM_API_KEY`, `BUNNY_STREAM_TOKEN_KEY` | section 2, Bunny |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | section 3 |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | the customer's **test** keys first |
 | `CRON_SECRET` | `openssl rand -hex 32` |
 | `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SITE_URL` | `https://<academy-domain>` |
