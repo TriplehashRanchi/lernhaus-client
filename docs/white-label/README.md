@@ -39,6 +39,8 @@ two differ, this page is right).
 | Their pictures (logo, icons, login picture) | `public/customers/<id>/` |
 | The list of customers the code knows about | `customers/index.js` |
 | Their keys and settings that change per deployment | Coolify > their project > the app > Environment Variables |
+| What every setting means, and which to copy, change or make new | [environment.md](environment.md) |
+| Step-by-step setup of a new customer (Bunny, R2, SES, Supabase, app) | [onboarding.md](onboarding.md) |
 | Their database and sign-in | Coolify > their project > the Supabase service |
 | The Supabase setup we use (paste into a new service) | [supabase-compose.yml](supabase-compose.yml) |
 | What academy mode changes in the code | `src/lib/site.js`, `src/lib/academy.js`, `src/components/public/academy-home.js` |

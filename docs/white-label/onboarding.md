@@ -161,7 +161,8 @@ is in that region.
 - [ ] Domain `https://<academy-domain>` (Coolify's generated address is fine for testing).
 - [ ] **Post-deployment command:** `npx prisma migrate deploy`. (Not the pre-deployment command: Coolify runs
       that in the old container, so it would run last version's migrations, and skips it on a first deploy.)
-- [ ] Environment Variables, each ticked as a build variable too:
+- [ ] Environment Variables, each ticked as a build variable too. Every setting, where its value comes from,
+      and which ones to copy, change or make new: [environment.md](environment.md). Summary:
 
 | Setting | Value |
 |---|---|
@@ -176,7 +177,7 @@ is in that region.
 | `BUNNY_STREAM_LIBRARY_ID`, `BUNNY_STREAM_API_KEY`, `BUNNY_STREAM_TOKEN_KEY` | section 2, Bunny |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | section 3 |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | the customer's **test** keys first |
-| `CRON_SECRET` | `openssl rand -hex 32` |
+| `CRON_SECRET` | `openssl rand -hex 24` |
 | `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SITE_URL` | `https://<academy-domain>` |
 | `NEXT_PUBLIC_LOGIN_CODE_LENGTH` | `6` |
 | `NEXT_PUBLIC_GOOGLE_AUTH` | `false` |
@@ -189,8 +190,13 @@ is in that region.
 
 ### Scheduled tasks (on the app)
 
-- [ ] Every 10 minutes: `curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://<academy-domain>/api/cron/reconcile-orders`
-- [ ] Every 15 minutes: the same for `/api/cron/automations`
+Coolify > the app > Scheduled Tasks > Add. The command runs inside the app's container (which may not have
+curl), so it uses node:
+
+- [ ] Name `reconcile-orders`, frequency `*/10 * * * *`, command:
+      `node -e "fetch('http://localhost:3000/api/cron/reconcile-orders',{headers:{authorization:'Bearer '+process.env.CRON_SECRET}}).then(r=>{console.log(r.status);process.exit(r.ok?0:1)})"`
+- [ ] Name `automations`, frequency `*/15 * * * *`, the same command with `/api/cron/automations`.
+- [ ] Run each once by hand: the log should show `200`.
 - (Not `demo-reset`: academies have no demo.)
 
 ### Backups
