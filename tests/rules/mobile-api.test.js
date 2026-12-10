@@ -289,15 +289,15 @@ describe("marking a lesson complete", () => {
 });
 
 describe("signing in from the app", () => {
-  it("emails a code to an account that exists, and says nothing different for one that does not", async () => {
+  it("emails a code to an account that exists, and tells an unknown email there is no account", async () => {
     const { user } = await student();
     const known = await requestCodePOST(req("/auth/request-code", null, { method: "POST", body: { email: user.email } }));
     expect(known.status).toBe(200);
     expect(sendEmail).toHaveBeenCalledTimes(1);
 
     const unknown = await requestCodePOST(req("/auth/request-code", null, { method: "POST", body: { email: "nobody@example.test" } }));
-    expect(unknown.status).toBe(200);
-    expect(await unknown.json()).toMatchObject({ ok: true });
+    expect(unknown.status).toBe(404);
+    expect(await unknown.json()).toMatchObject({ code: "no_account" });
     expect(sendEmail).toHaveBeenCalledTimes(1);
   });
 

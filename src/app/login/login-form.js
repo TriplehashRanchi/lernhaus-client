@@ -11,6 +11,7 @@ import { IndiaFlag } from "@/components/icons/india-flag";
 import { requestCode, verifyCode } from "./actions";
 import { emailSchema, nameSchema, phoneSchema } from "@/lib/validation";
 import { CODE_LENGTH } from "@/lib/code-length";
+import { noAccountMessage } from "@/lib/no-account";
 
 const googleEnabled = process.env.NEXT_PUBLIC_GOOGLE_AUTH === "true";
 
@@ -125,6 +126,11 @@ export default function LoginForm({ next, mode, defaultEmail = "" }) {
       setStep("code");
       setTimeout(() => codeRef.current?.focus(), 50);
       return true;
+    }
+    if (res?.error === "no_account") {
+      setErrors({ email: noAccountMessage() });
+      setStep("details");
+      return false;
     }
     setFormError(REQUEST_ERRORS[res?.error] ?? REQUEST_ERRORS.failed);
     return false;

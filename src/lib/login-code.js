@@ -22,8 +22,7 @@ const ago = (ms) => new Date(Date.now() - ms);
 
 // Asks for a sign-in code to be emailed.
 //   intent "login":  only for emails that already have an account. For any other email nothing
-//                    is sent, but the answer looks the same, so the page cannot be used to find
-//                    out who has an account. The exceptions are an email listed in ADMIN_EMAILS and
+//                    is sent and the answer is { error: "no_account" }. The exceptions are an email listed in ADMIN_EMAILS and
 //                    an academy's ACADEMY_OWNER_EMAIL: we set those, so their account is created on
 //                    the first login and they do not have to sign up.
 //   intent "signup": creates the account if it does not exist yet (name and phone are stored on
@@ -50,11 +49,12 @@ export async function requestLoginCode({ email, name, phone, intent, ip }) {
 
   const adminEmail = isAdminEmail(email);
 
-  // Unknown email on the login screen: say nothing, send nothing (but still count it). The academy's
-  // owner is the exception, like an admin: we set that email, and their first login creates the account.
+  // Unknown email on the login screen: send nothing and say so, so the person can fix a typo or use the email
+  // they bought with (it is still counted, so the limits stop anyone testing many emails). The academy's owner
+  // is the exception, like an admin: we set that email, and their first login creates the account.
   if (intent === "login" && !existing && !adminEmail && !isAcademyOwnerEmail(email)) {
     await db.authEmailLog.create({ data: { email, ip, kind: "code" } });
-    return { ok: true, resendIn: RESEND_SECONDS };
+    return { error: "no_account" };
   }
 
   const admin = createAdminClient();

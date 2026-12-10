@@ -144,9 +144,9 @@ describe("the owner's first login", () => {
     expect(sent.map((m) => m.to)).toEqual([OWNER]);
   });
 
-  it("still sends nothing to an unknown email, so the page cannot tell who has an account", async () => {
+  it("tells an unknown email there is no account, and sends nothing", async () => {
     sent.length = 0;
-    expect(await requestLoginCode({ email: "stranger@example.test", intent: "login", ip: "1.1.1.1" })).toMatchObject({ ok: true });
+    expect(await requestLoginCode({ email: "stranger@example.test", intent: "login", ip: "1.1.1.1" })).toEqual({ error: "no_account" });
     expect(sent).toEqual([]);
   });
 
