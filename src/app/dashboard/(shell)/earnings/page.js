@@ -8,6 +8,8 @@ import { commissionPercent, creatorBalance, holdDays, minPayoutPaise } from "@/l
 import { Pager } from "@/components/dashboard/pager";
 import { RequestPayoutButton } from "@/components/earnings/request-payout";
 import { cn } from "@/lib/utils";
+import { notFound } from "next/navigation";
+import { isAcademy } from "@/lib/site";
 
 export const metadata = { title: "Earnings" };
 
@@ -32,6 +34,8 @@ function Stat({ label, value, hint }) {
 }
 
 export default async function EarningsPage({ searchParams }) {
+  // Payouts exist only on the marketplace: an academy is paid straight into its own gateway.
+  if (isAcademy()) notFound();
   const { creator } = await requireModule("earnings", "/dashboard/earnings");
   const sp = await searchParams;
   const page = Math.max(1, parseInt(one(sp.page), 10) || 1);

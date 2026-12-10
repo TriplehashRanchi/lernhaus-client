@@ -1,0 +1,97 @@
+import { randomUUID } from "node:crypto";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+// An academy has one school. Only the owner (ACADEMY_OWNER_EMAIL) may set it up, once; everyone else
+// who signs up is a student.
+
+const state = vi.hoisted(() => ({ academy: true, authUser: null }));
+vi.mock("@/lib/site", async (importOriginal) => {
+  const original = await importOriginal();
+  return { ...original, site: { ...original.site, school: { slug: "the-school" } }, isAcademy: () => state.academy };
+});
+vi.mock("next/server", async (original) => ({ ...(await original()), connection: async () => {} }));
+vi.mock("next/navigation", () => ({
+  redirect: vi.fn((to) => {
+    throw new Error(`NEXT_REDIRECT ${to}`);
+  }),
+}));
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: async () => ({ auth: { getUser: async () => ({ data: { user: state.authUser } }) } }),
+}));
+vi.mock("@/lib/storage", () => ({ readImage: async () => ({ empty: true }), uploadPublicImage: vi.fn() }));
+
+import { db } from "@/lib/db";
+import { canCreateSchool } from "@/lib/academy";
+import { requireCreator } from "@/lib/auth";
+import { createCreatorProfile } from "@/app/onboarding/actions";
+import { makeCreator, resetDb } from "../helpers/factory.js";
+
+const OWNER = "owner@school.example.test";
+
+beforeEach(async () => {
+  await resetDb();
+  state.academy = true;
+  state.authUser = null;
+  process.env.ACADEMY_OWNER_EMAIL = OWNER;
+});
+afterAll(() => db.$disconnect());
+
+async function signIn(email) {
+  const user = await db.user.create({ data: { id: randomUUID(), email, name: "Someone" } });
+  state.authUser = { id: user.id, email, user_metadata: {} };
+  return user;
+}
+
+const form = (fields) => {
+  const data = new FormData();
+  for (const [key, value] of Object.entries(fields)) data.set(key, value);
+  return data;
+};
+
+describe("who may create the academy's school", () => {
+  it("only the owner, with case and spaces ignored, while there is no school", async () => {
+    expect(await canCreateSchool(" Owner@School.example.test ")).toBe(true);
+    expect(await canCreateSchool("student@example.test")).toBe(false);
+    await makeCreator();
+    expect(await canCreateSchool(OWNER)).toBe(false);
+  });
+
+  it("anyone on the marketplace", async () => {
+    state.academy = false;
+    await makeCreator();
+    expect(await canCreateSchool("student@example.test")).toBe(true);
+  });
+
+  it("no one when the owner email is not set", async () => {
+    delete process.env.ACADEMY_OWNER_EMAIL;
+    expect(await canCreateSchool("")).toBe(false);
+  });
+});
+
+describe("academy sign-in routing", () => {
+  it("sends a signed-in student without a school to My courses, not creator setup", async () => {
+    await signIn("student@example.test");
+    await expect(requireCreator("/dashboard")).rejects.toThrow("NEXT_REDIRECT /learn");
+  });
+
+  it("sends the owner to set up the school", async () => {
+    await signIn(OWNER);
+    await expect(requireCreator("/dashboard")).rejects.toThrow("NEXT_REDIRECT /onboarding");
+  });
+
+  it("a student cannot create a school", async () => {
+    await signIn("student@example.test");
+    const result = await createCreatorProfile(null, form({ displayName: "My School", slug: "my-school", bio: "" }));
+    expect(result.errors.form).toBe("This academy already has an owner.");
+    expect(await db.creator.count()).toBe(0);
+  });
+
+  it("the owner creates the school on the academy's own link, whatever was typed", async () => {
+    await signIn(OWNER);
+    await expect(createCreatorProfile(null, form({ displayName: "My School", slug: "something-else", bio: "" }))).rejects.toThrow(
+      "NEXT_REDIRECT /dashboard"
+    );
+    const [school] = await db.creator.findMany();
+    expect(school.slug).toBe("the-school");
+  });
+});

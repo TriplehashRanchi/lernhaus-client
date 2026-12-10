@@ -7,6 +7,8 @@ import { revealPayoutAccount } from "@/lib/payout-reveal";
 import { PayoutDecision } from "@/components/admin/admin-actions";
 import { DemoBadge } from "@/components/admin/demo-badge";
 import { cn } from "@/lib/utils";
+import { notFound } from "next/navigation";
+import { isAcademy } from "@/lib/site";
 
 export const metadata = { title: "Payouts · Admin" };
 
@@ -22,6 +24,8 @@ function Detail({ label, value }) {
 }
 
 export default async function AdminPayouts() {
+  // Payouts exist only on the marketplace: an academy is paid straight into its own gateway.
+  if (isAcademy()) notFound();
   await requireAdmin("/admin/payouts");
 
   const [waiting, done] = await Promise.all([

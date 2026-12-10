@@ -1,5 +1,6 @@
 "use server";
 
+import { isAcademy } from "@/lib/site";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { syncUser } from "@/lib/auth";
@@ -14,6 +15,7 @@ const FAILED = { error: "Could not open the demo. Please try again." };
 // two fixed demo addresses (never taken from the request), and only an account that already exists is used.
 // Never throws: problems come back as { error }; success redirects.
 export async function enterDemo(as) {
+  if (isAcademy()) return { error: "There is no demo here." };
   const creator = as === "creator";
   if (!creator && as !== "student") return FAILED;
   const email = creator ? DEMO_CREATOR_EMAIL : DEMO_STUDENT_EMAIL;

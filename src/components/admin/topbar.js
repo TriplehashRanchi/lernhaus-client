@@ -15,15 +15,18 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/components/auth-provider";
+import { isAcademy } from "@/lib/site";
 
 // The same bar as the creator dashboard: tall bar, icon tabs with an underline, round grey buttons
 // and an account menu. The bell lists the work waiting for the admin.
-const tabs = [
+const allTabs = [
   { href: "/admin", label: "Overview", icon: Stack, exact: true },
-  { href: "/admin/payouts", label: "Payouts", icon: Wallet },
-  { href: "/admin/creators", label: "Payout details", icon: SealCheck },
+  { href: "/admin/payouts", label: "Payouts", icon: Wallet, payouts: true },
+  { href: "/admin/creators", label: "Payout details", icon: SealCheck, payouts: true },
   { href: "/admin/orders", label: "Orders", icon: Receipt },
 ];
+// Payouts exist only on the marketplace.
+const tabs = isAcademy() ? allTabs.filter((t) => !t.payouts) : allTabs;
 
 const roundButton =
   "relative flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 text-slate-700 outline-none transition hover:bg-slate-200/60 focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:bg-slate-200";

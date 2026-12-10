@@ -6,6 +6,7 @@ import { accountStatusLabel } from "@/lib/payout-details";
 import { hasModule } from "@/lib/team";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
+import { isAcademy } from "@/lib/site";
 
 export const metadata = { title: "Settings" };
 
@@ -71,7 +72,7 @@ export default async function SettingsPage() {
             description={member ? `The name, page link, bio and photo of ${creator.displayName}` : "Update your name, page link, bio and photo"}
           />
         )}
-        {!member && (
+        {!member && !isAcademy() && (
           <SettingsLink
             href="/dashboard/settings/payout"
             icon={Wallet}

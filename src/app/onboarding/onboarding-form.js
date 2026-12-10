@@ -7,6 +7,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { slugify } from "@/lib/slug";
+import { isAcademy, site } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { createCreatorProfile } from "./actions";
 
@@ -153,7 +154,10 @@ export default function OnboardingForm({ defaultName = "" }) {
         </Field>
       </section>
 
-      {/* Link */}
+      {/* Link. An academy's one school has its link fixed in the customer folder. */}
+      {isAcademy() ? (
+        <input type="hidden" name="slug" value={site.school.slug} />
+      ) : (
       <section aria-label="Page link" className={cn(card, "space-y-4 p-6")}>
         <div>
           <h2 className="text-lg font-semibold">Your page link</h2>
@@ -189,6 +193,7 @@ export default function OnboardingForm({ defaultName = "" }) {
           </span>
         </p>
       </section>
+      )}
 
       {errors.form && (
         <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">

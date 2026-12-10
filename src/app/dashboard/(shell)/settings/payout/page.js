@@ -2,10 +2,14 @@ import { db } from "@/lib/db";
 import { requireOwner } from "@/lib/auth";
 import { PayoutSection } from "@/components/settings/payout-section";
 import { SettingsHeader } from "@/components/settings/settings-shell";
+import { notFound } from "next/navigation";
+import { isAcademy } from "@/lib/site";
 
 export const metadata = { title: "Payment details" };
 
 export default async function PayoutSettingsPage() {
+  // Payouts exist only on the marketplace: an academy is paid straight into its own gateway.
+  if (isAcademy()) notFound();
   const { creator } = await requireOwner("/dashboard/settings/payout");
   const [account, openPayouts] = await Promise.all([
     db.payoutAccount.findUnique({ where: { creatorId: creator.id } }),

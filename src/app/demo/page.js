@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { demoCreator } from "@/lib/demo/accounts";
-import { site } from "@/lib/site";
+import { notFound } from "next/navigation";
+import { isAcademy, site } from "@/lib/site";
 import { LogoMark } from "@/components/logo-mark";
 import { CenteredCardSkeleton } from "@/components/ui/page-skeletons";
 import { DemoButtons } from "./demo-buttons";
@@ -44,6 +45,8 @@ async function DemoContent() {
 }
 
 export default function DemoPage() {
+  // The shared demo school belongs to the marketplace only.
+  if (isAcademy()) notFound();
   return (
     <Suspense fallback={<CenteredCardSkeleton />}>
       <DemoContent />

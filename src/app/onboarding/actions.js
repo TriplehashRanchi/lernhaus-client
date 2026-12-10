@@ -7,6 +7,8 @@ import { mySchool, requireUser } from "@/lib/auth";
 import { isAdminEmail } from "@/lib/admin-emails";
 import { isDemoEmail } from "@/lib/demo/constants";
 import { slugSchema } from "@/lib/slug";
+import { canCreateSchool } from "@/lib/academy";
+import { site, isAcademy } from "@/lib/site";
 import { readImage, uploadPublicImage } from "@/lib/storage";
 
 const profileSchema = z.object({
@@ -28,9 +30,11 @@ export async function createCreatorProfile(_prev, formData) {
 
   const values = {
     displayName: String(formData.get("displayName") ?? ""),
-    slug: String(formData.get("slug") ?? ""),
+    // An academy's one school always lives at the link set in its customer folder.
+    slug: isAcademy() ? site.school.slug : String(formData.get("slug") ?? ""),
     bio: String(formData.get("bio") ?? ""),
   };
+  if (!(await canCreateSchool(user.email))) return { errors: { form: "This academy already has an owner." }, values };
 
   const parsed = profileSchema.safeParse(values);
   const errors = {};

@@ -7,6 +7,8 @@ import { revealPayoutAccount } from "@/lib/payout-reveal";
 import { AccountDecision } from "@/components/admin/admin-actions";
 import { DemoBadge } from "@/components/admin/demo-badge";
 import { cn } from "@/lib/utils";
+import { notFound } from "next/navigation";
+import { isAcademy } from "@/lib/site";
 
 export const metadata = { title: "Payout details · Admin" };
 
@@ -31,6 +33,8 @@ function Detail({ label, value }) {
 }
 
 export default async function AdminCreators({ searchParams }) {
+  // Payouts exist only on the marketplace: an academy is paid straight into its own gateway.
+  if (isAcademy()) notFound();
   await requireAdmin("/admin/creators");
   const sp = await searchParams;
   const showAll = sp?.show === "all";

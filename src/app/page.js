@@ -9,7 +9,8 @@ import { Faq } from "@/components/marketing/home/faq";
 import { GrowthApp, PaymentsApp } from "@/components/marketing/home/business-apps";
 import { SplitHeading } from "@/components/marketing/home/motion";
 import { commissionPercent, holdDays, minPayoutPaise } from "@/lib/payments";
-import { site } from "@/lib/site";
+import { isAcademy, site } from "@/lib/site";
+import { AcademyHome, academyHomeMetadata } from "@/components/public/academy-home";
 
 const TABS = [
   {
@@ -46,7 +47,13 @@ const TABS = [
   },
 ];
 
+// An academy (white-label) shows its school; the marketplace shows this page.
+export async function generateMetadata() {
+  return isAcademy() ? academyHomeMetadata() : {};
+}
+
 export default function Home() {
+  if (isAcademy()) return <AcademyHome />;
   const commission = commissionPercent();
   const numbers = { commission, holdDays: holdDays(), minPayout: Math.round(minPayoutPaise() / 100) };
 

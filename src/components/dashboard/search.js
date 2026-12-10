@@ -6,9 +6,10 @@ import { Search } from "lucide-react";
 import { searchDashboard } from "@/app/dashboard/search-actions";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
+import { isAcademy } from "@/lib/site";
 
 // Pages that can be jumped to by name. module = the team permission needed; owner = owner only.
-const PAGES = [
+const ALL_PAGES = [
   { title: "Get started", href: "/dashboard" },
   { title: "Offers", href: "/dashboard/offers", module: "offers" },
   { title: "Courses", href: "/dashboard/courses", module: "courses" },
@@ -24,13 +25,15 @@ const PAGES = [
   { title: "Affiliates", href: "/dashboard/affiliates", module: "affiliates" },
   { title: "Students", href: "/dashboard/students", module: "students" },
   { title: "Orders", href: "/dashboard/orders", module: "orders" },
-  { title: "Earnings", href: "/dashboard/earnings", module: "earnings" },
+  { title: "Earnings", href: "/dashboard/earnings", module: "earnings", payouts: true },
   { title: "Settings", href: "/dashboard/settings" },
   { title: "Profile", href: "/dashboard/settings/profile" },
-  { title: "Payment details", href: "/dashboard/settings/payout", owner: true },
+  { title: "Payment details", href: "/dashboard/settings/payout", owner: true, payouts: true },
   { title: "Team", href: "/dashboard/settings/team", owner: true },
   { title: "Update number or email", href: "/dashboard/settings/account" },
 ];
+// Earnings and payout details exist only on the marketplace.
+const PAGES = isAcademy() ? ALL_PAGES.filter((p) => !p.payouts) : ALL_PAGES;
 
 // allowed: the modules a team member may use, or null for everything.
 export function DashboardSearch({ allowed = null, isOwner = true }) {

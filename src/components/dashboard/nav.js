@@ -8,8 +8,10 @@ import { ChevronDown } from "lucide-react";
 import { BookOpen, Gear, Handshake, Lightning, Medal, Receipt, RocketLaunch, Tag, Ticket, Trophy, Users, UsersThree, Wallet } from "@phosphor-icons/react";
 import { StoreIcon } from "@/components/dashboard/store-icon";
 import { cn } from "@/lib/utils";
+import { isAcademy } from "@/lib/site";
 
-const items = [
+// payouts: only on the marketplace; an academy is paid straight into its own gateway.
+const all = [
   { href: "/dashboard", label: "Get started", icon: RocketLaunch, exact: true },
   { href: "/dashboard/offers", label: "Offers", icon: Tag, module: "offers" },
   { href: "/dashboard/courses", label: "Courses", icon: BookOpen, module: "courses" },
@@ -37,9 +39,11 @@ const items = [
   },
   { href: "/dashboard/students", label: "Students", icon: UsersThree, module: "students" },
   { href: "/dashboard/orders", label: "Orders", icon: Receipt, module: "orders" },
-  { href: "/dashboard/earnings", label: "Earnings", icon: Wallet, module: "earnings" },
+  { href: "/dashboard/earnings", label: "Earnings", icon: Wallet, module: "earnings", payouts: true },
   { href: "/dashboard/settings", label: "Settings", icon: Gear },
 ];
+
+const items = isAcademy() ? all.filter((item) => !item.payouts) : all;
 
 const row = "flex shrink-0 items-center gap-4 rounded-xl px-2.5 py-2.5 text-base font-medium transition";
 const idle = "text-[#656565] hover:bg-muted hover:text-slate-900";

@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { nameSchema, phoneSchema } from "@/lib/validation";
 import { isAdminEmail } from "@/lib/admin-emails";
 import { hasModule, schoolFor } from "@/lib/team";
+import { canCreateSchool } from "@/lib/academy";
 
 // Only allow same-site relative paths to avoid open redirects.
 export function safeNext(next, fallback = "/dashboard") {
@@ -58,6 +59,8 @@ export async function requireCreator(path = "/dashboard") {
   if (isAdminEmail(user.email)) redirect(HOME.admin);
   const school = await mySchool(user.id, user.email);
   if (!school) {
+    // On an academy only the owner may set up the school; everyone else is a student.
+    if (!(await canCreateSchool(user.email))) redirect("/learn");
     // A student who found the dashboard goes to their courses; someone new goes to creator setup.
     const courses = await db.enrollment.count({ where: { userId: user.id } });
     if (courses > 0) redirect("/learn");
