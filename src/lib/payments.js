@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { isAcademy } from "@/lib/site";
 
 // Platform payments. Buyers pay the platform's Razorpay account. For every paid order the platform
 // keeps a commission and records the rest as the creator's earnings in a ledger. Earnings become
@@ -10,7 +11,8 @@ function number(value, fallback, { min, max }) {
 }
 
 // Percent of each sale the platform keeps. Settable with PLATFORM_COMMISSION_PERCENT.
-export const commissionPercent = () => number(process.env.PLATFORM_COMMISSION_PERCENT, 5, { min: 0, max: 90 });
+// An academy is paid straight into its own gateway, so the platform keeps nothing there.
+export const commissionPercent = () => (isAcademy() ? 0 : number(process.env.PLATFORM_COMMISSION_PERCENT, 5, { min: 0, max: 90 }));
 // Days before a sale's earnings can be withdrawn. Settable with PAYOUT_HOLD_DAYS.
 export const holdDays = () => number(process.env.PAYOUT_HOLD_DAYS, 7, { min: 0, max: 90 });
 // The smallest payout a creator can request, in paise. Settable with MIN_PAYOUT_INR (rupees).
