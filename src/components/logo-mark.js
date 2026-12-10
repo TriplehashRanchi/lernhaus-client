@@ -1,7 +1,7 @@
 import { useId } from "react";
 
 // The AcademyPilot mark: a folded arrow pointing up (an "A", and a plane taking off) on an orange square.
-// The same drawing is the browser tab icon (src/app/icon.svg): change both together.
+// The same drawing is the browser tab icon (public/customers/academypilot/icon.svg): change both together.
 export function LogoMark({ className }) {
   const gradient = useId();
   return (

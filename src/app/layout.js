@@ -24,6 +24,7 @@ const logoFont = Poppins({
 export const metadata = {
   title: { default: site.name, template: `%s · ${site.name}` },
   description: site.tagline,
+  icons: { icon: site.assets.icon },
 };
 
 export default function RootLayout({ children }) {

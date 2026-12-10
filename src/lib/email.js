@@ -44,7 +44,7 @@ function transportFor(s) {
 // The logo file, attached to every email whose HTML shows it.
 const logoFor = (html) =>
   html?.includes(`cid:${LOGO_CID}`)
-    ? { attachments: [{ filename: "logo.png", path: path.join(process.cwd(), "public", "brand", "text-logo-for-light-background.png"), cid: LOGO_CID }] }
+    ? { attachments: [{ filename: "logo.png", path: path.join(process.cwd(), "public", site.assets.emailLogo.file), cid: LOGO_CID }] }
     : {};
 
 export function emailConfigured() {
