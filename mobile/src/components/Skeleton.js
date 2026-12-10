@@ -163,3 +163,26 @@ const styles = StyleSheet.create({
   lesson: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 14, borderTopWidth: 1, borderTopColor: colors.border },
   question: { backgroundColor: "#fff", padding: 16, gap: 10, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border },
 });
+
+// The community feed: a few post cards.
+export function FeedSkeleton() {
+  return (
+    <View style={{ padding: 12, gap: 12 }}>
+      {[0, 1, 2].map((i) => (
+        <View key={i} style={[styles.card, { padding: 14, gap: 12 }]}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <Skeleton style={{ width: 40, height: 40, borderRadius: 20 }} />
+            <View style={{ gap: 6 }}>
+              <Skeleton style={line(120, 13)} />
+              <Skeleton style={line(60, 11)} />
+            </View>
+          </View>
+          <Skeleton style={line("95%")} />
+          <Skeleton style={line("80%")} />
+          {i === 0 ? <Skeleton style={{ aspectRatio: 4 / 3, borderRadius: 12 }} /> : null}
+          <Skeleton style={line(140, 12)} />
+        </View>
+      ))}
+    </View>
+  );
+}

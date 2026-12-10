@@ -1,33 +1,154 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "@/components/Text";
 import { Image } from "expo-image";
+import { Ionicons } from "@expo/vector-icons";
+import * as Clipboard from "expo-clipboard";
+import * as WebBrowser from "expo-web-browser";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
+import Svg, { Circle } from "react-native-svg";
 import { Button } from "@/components/Button";
 import { Html } from "@/components/Html";
 import { TopBar } from "@/components/TopBar";
 import { api } from "@/lib/api";
+import { SITE_URL } from "@/lib/config";
 import { TYPE_LABEL, duration } from "@/lib/format";
 import { CourseSkeleton } from "@/components/Skeleton";
 import { colors } from "@/theme";
 
-function Lesson({ lesson, onOpen }) {
-  const meta = [TYPE_LABEL[lesson.type] ?? "Lesson", duration(lesson.durationSec)].filter(Boolean).join(" · ");
+// The website's lesson type icons, as the nearest built-in ones.
+const TYPE_ICON = { VIDEO: "play", TEXT: "document-text", LINK: "link", AUDIO: "headset", IMAGE: "image", PDF: "document-text", ASSIGNMENT: "clipboard", QUIZ: "clipboard" };
+
+// The whole course's length, e.g. "2h 5m" or "45 min".
+function totalTime(sec) {
+  const m = Math.round((sec ?? 0) / 60);
+  if (m < 1) return null;
+  return m < 60 ? `${m} min` : `${Math.floor(m / 60)}h ${m % 60}m`;
+}
+
+// A small ring that fills as the section's lessons are done; a full green one with a tick when all are.
+function Ring({ done, total, locked }) {
+  const size = 34;
+  const stroke = 3;
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const all = total > 0 && done === total;
+  if (locked) {
+    return (
+      <View style={[styles.ring, { backgroundColor: "#f1f5f9" }]}>
+        <Ionicons name="lock-closed" size={14} color="#94a3b8" />
+      </View>
+    );
+  }
+  if (all) {
+    return (
+      <View style={[styles.ring, { backgroundColor: colors.success }]}>
+        <Ionicons name="checkmark" size={18} color="#fff" />
+      </View>
+    );
+  }
   return (
-    <Pressable disabled={lesson.locked} onPress={onOpen} style={({ pressed }) => [styles.lesson, pressed && { backgroundColor: colors.surface }]}>
-      <View style={[styles.dot, lesson.done && styles.dotDone]}>{lesson.done ? <Text style={styles.tick}>✓</Text> : null}</View>
-      <View style={{ flex: 1, opacity: lesson.locked ? 0.5 : 1 }}>
-        <Text style={styles.lessonTitle} numberOfLines={2}>
+    <View style={styles.ring}>
+      <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke="#e2e8f0" strokeWidth={stroke} fill="none" />
+        {done > 0 ? (
+          <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.brand600} strokeWidth={stroke} fill="none" strokeLinecap="round" strokeDasharray={`${(c * done) / total} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+        ) : null}
+      </Svg>
+      <Text style={styles.ringText}>{done}</Text>
+    </View>
+  );
+}
+
+function Lesson({ lesson, onOpen, last }) {
+  const meta = [TYPE_LABEL[lesson.type] ?? "Lesson", duration(lesson.durationSec), lesson.resources ? `${lesson.resources} resource${lesson.resources === 1 ? "" : "s"}` : null].filter(Boolean).join(" · ");
+  return (
+    <Pressable disabled={lesson.locked} onPress={onOpen} style={({ pressed }) => [styles.lesson, !last && styles.lessonLine, pressed && { backgroundColor: colors.surface }]} accessibilityRole="button" accessibilityLabel={lesson.title}>
+      <View style={[styles.check, lesson.done && styles.checkDone]}>
+        {lesson.done ? <Ionicons name="checkmark" size={13} color="#fff" /> : lesson.locked ? <Ionicons name="lock-closed" size={11} color="#94a3b8" /> : null}
+      </View>
+      <View style={[styles.typeIcon, lesson.locked && { backgroundColor: "#f1f5f9" }]}>
+        <Ionicons name={TYPE_ICON[lesson.type] ?? "document-text"} size={15} color={lesson.locked ? "#94a3b8" : colors.brand600} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={[styles.lessonTitle, lesson.locked && { color: "#94a3b8" }]} numberOfLines={2}>
           {lesson.title}
         </Text>
-        <Text style={styles.lessonMeta}>
-          {meta}
-          {lesson.resources ? ` · ${lesson.resources} resource${lesson.resources === 1 ? "" : "s"}` : ""}
-        </Text>
+        <Text style={styles.lessonMeta}>{meta}</Text>
       </View>
-      {lesson.locked ? <Text style={styles.lock}>🔒</Text> : null}
     </Pressable>
+  );
+}
+
+// "Your certificate is ready" (as on the website, once every lesson is done): open it, or copy its link.
+function CertificateCard({ certificate }) {
+  const [copied, setCopied] = useState(false);
+  const timer = useRef(null);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const url = `${SITE_URL}${certificate.path}`;
+  async function copy() {
+    await Clipboard.setStringAsync(url);
+    setCopied(true);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setCopied(false), 2000);
+  }
+  return (
+    <View style={styles.cert}>
+      <View style={styles.certHead}>
+        <View style={styles.certIcon}>
+          <Ionicons name="ribbon-outline" size={22} color="#fff" />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.certTitle}>Your certificate is ready</Text>
+          <Text style={styles.certText}>Download it, or share the link to show you finished this course.</Text>
+        </View>
+      </View>
+      <View style={styles.certActions}>
+        <Pressable onPress={() => WebBrowser.openBrowserAsync(url).catch(() => {})} style={({ pressed }) => [styles.certMain, pressed && { opacity: 0.85 }]} accessibilityRole="button">
+          <Text style={styles.certMainText}>View and download</Text>
+        </Pressable>
+        <Pressable onPress={copy} style={({ pressed }) => [styles.certCopy, pressed && { opacity: 0.8 }]} accessibilityRole="button" accessibilityLabel="Copy link">
+          <Ionicons name={copied ? "checkmark" : "link"} size={16} color={copied ? "#15803d" : colors.text} />
+          <Text style={[styles.certCopyText, copied && { color: "#15803d" }]}>{copied ? "Copied" : "Copy link"}</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+const SHORT = 320; // shown before "Read more"
+const SPARE = 64; // a text only a little longer than that is simply shown whole
+
+// "About this course": a long text shows its beginning and "Read more", like the website.
+function About({ html }) {
+  const [height, setHeight] = useState(0);
+  const [open, setOpen] = useState(false);
+  const long = height > SHORT + SPARE;
+  const clipped = long && !open;
+  return (
+    <View style={styles.about}>
+      <Text style={styles.heading}>About this course</Text>
+      <View style={styles.divider} />
+      <View style={clipped && { maxHeight: SHORT, overflow: "hidden" }}>
+        <View onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
+          <Html html={html} />
+        </View>
+        {clipped ? (
+          <View style={styles.fade} pointerEvents="none">
+            {[0.15, 0.35, 0.55, 0.75, 0.92].map((o) => (
+              <View key={o} style={{ flex: 1, backgroundColor: `rgba(255,255,255,${o})` }} />
+            ))}
+          </View>
+        ) : null}
+      </View>
+      {long ? (
+        <Pressable onPress={() => setOpen((v) => !v)} style={styles.more} hitSlop={6} accessibilityRole="button" accessibilityState={{ expanded: open }}>
+          <Text style={styles.moreText}>{open ? "Show less" : "Read more"}</Text>
+          <Ionicons name={open ? "chevron-up" : "chevron-down"} size={16} color={colors.brand700} />
+        </Pressable>
+      ) : null}
+    </View>
   );
 }
 
@@ -36,6 +157,8 @@ export default function Course() {
   const router = useRouter();
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
+  // Which sections are open. Until the student taps one, the section with the next lesson (or else the first) is open.
+  const [openIds, setOpenIds] = useState(null);
 
   const load = useCallback(async () => {
     const result = await api.course(String(id));
@@ -53,10 +176,20 @@ export default function Course() {
   );
 
   const open = (lessonId) => router.push(`/lesson/${lessonId}`);
+  const startId = data ? (data.sections.find((s) => s.lessons.some((l) => l.id === data.nextLessonId)) ?? data.sections[0])?.id : null;
+  const isOpen = (sectionId) => (openIds ? openIds.has(sectionId) : sectionId === startId);
+  const toggle = (sectionId) =>
+    setOpenIds((prev) => {
+      const next = new Set(prev ?? (startId ? [startId] : []));
+      if (next.has(sectionId)) next.delete(sectionId);
+      else next.add(sectionId);
+      return next;
+    });
+  const finished = data && data.progress.total > 0 && data.progress.done === data.progress.total;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }} edges={["top", "bottom"]}>
-      <TopBar title={data?.course.title ?? "Course"} />
+      <TopBar title="Course overview" />
       {!data && !error ? (
         <View style={{ flex: 1, overflow: "hidden" }}><CourseSkeleton /></View>
       ) : !data ? (
@@ -88,30 +221,52 @@ export default function Course() {
             ) : null}
           </View>
 
-          <Text style={styles.heading}>Course content</Text>
-          {data.sections.map((s) => (
-            <View key={s.id} style={styles.section}>
-              <View style={styles.sectionHead}>
-                <Text style={styles.sectionTitle} numberOfLines={2}>
-                  {s.title}
-                </Text>
-                <Text style={styles.sectionCount}>
-                  {s.done}/{s.lessons.length}
-                </Text>
-              </View>
-              {s.locked ? <Text style={styles.lockText}>🔒 {s.lockText}</Text> : null}
-              {s.lessons.map((l) => (
-                <Lesson key={l.id} lesson={l} onOpen={() => open(l.id)} />
-              ))}
-            </View>
-          ))}
+          {/* The certificate stays valid, but the card is only shown while every lesson is complete (as on the website). */}
+          {data.certificate && finished ? <CertificateCard certificate={data.certificate} /> : null}
 
-          {data.course.description ? (
-            <View style={styles.about}>
-              <Text style={styles.heading2}>About this course</Text>
-              <Html html={data.course.description} />
-            </View>
-          ) : null}
+          <View style={styles.contentHead}>
+            <Text style={styles.heading}>Course content</Text>
+            <Text style={styles.summary}>
+              {[
+                `${data.sections.length} ${data.sections.length === 1 ? "section" : "sections"}`,
+                `${data.progress.total} ${data.progress.total === 1 ? "lesson" : "lessons"}`,
+                totalTime(data.sections.flatMap((s) => s.lessons).reduce((n, l) => n + (l.durationSec ?? 0), 0)),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </Text>
+          </View>
+          <View style={styles.list}>
+            {data.sections.map((s, i) => {
+              const expanded = isOpen(s.id);
+              return (
+                <View key={s.id} style={i > 0 && styles.sectionLine}>
+                  <Pressable onPress={() => toggle(s.id)} style={({ pressed }) => [styles.sectionHead, pressed && { backgroundColor: colors.surface }]} accessibilityRole="button" accessibilityState={{ expanded }}>
+                    <Ring done={s.done} total={s.lessons.length} locked={s.locked} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.sectionTitle} numberOfLines={2}>
+                        {s.title}
+                      </Text>
+                      <Text style={styles.sectionSub} numberOfLines={2}>
+                        {s.locked ? s.lockText : `${s.done} of ${s.lessons.length} done`}
+                      </Text>
+                    </View>
+                    <Ionicons name={expanded ? "chevron-up" : "chevron-down"} size={20} color="#94a3b8" />
+                  </Pressable>
+                  {expanded ? (
+                    <View style={styles.lessons}>
+                      {s.lessons.map((l, j) => (
+                        <Lesson key={l.id} lesson={l} last={j === s.lessons.length - 1} onOpen={() => open(l.id)} />
+                      ))}
+                      {s.lessons.length === 0 ? <Text style={styles.empty}>No lessons yet.</Text> : null}
+                    </View>
+                  ) : null}
+                </View>
+              );
+            })}
+          </View>
+
+          {data.course.description ? <About html={data.course.description} /> : null}
         </ScrollView>
       )}
     </SafeAreaView>
@@ -129,19 +284,38 @@ const styles = StyleSheet.create({
   track: { height: 6, borderRadius: 3, backgroundColor: colors.border, overflow: "hidden", marginTop: 14 },
   fill: { height: 6, backgroundColor: colors.brand600, borderRadius: 3 },
   percent: { fontSize: 12, color: colors.muted, marginTop: 6 },
-  heading: { fontSize: 18, fontWeight: "700", color: colors.text, paddingHorizontal: 16, paddingTop: 20, paddingBottom: 8 },
-  section: { backgroundColor: "#fff", borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border, marginBottom: -1 },
-  sectionHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, paddingHorizontal: 16, paddingVertical: 14, backgroundColor: colors.surface },
-  sectionTitle: { flex: 1, fontSize: 15, fontWeight: "600", color: colors.text },
-  sectionCount: { fontSize: 13, color: colors.muted },
-  lockText: { fontSize: 13, color: colors.muted, paddingHorizontal: 16, paddingVertical: 8 },
-  lesson: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 14, borderTopWidth: 1, borderTopColor: colors.border },
-  dot: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: colors.border, alignItems: "center", justifyContent: "center" },
-  dotDone: { backgroundColor: colors.success, borderColor: colors.success },
-  tick: { color: "#fff", fontSize: 13, fontWeight: "700", lineHeight: 16 },
+  contentHead: { paddingHorizontal: 16, paddingTop: 24, paddingBottom: 10 },
+  heading: { fontSize: 18, fontWeight: "700", color: colors.text },
+  summary: { fontSize: 13, color: "#64748b", marginTop: 3 },
+  list: { backgroundColor: "#fff", borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border },
+  sectionLine: { borderTopWidth: 1, borderTopColor: colors.border },
+  sectionHead: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 14 },
+  ring: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center" },
+  ringText: { fontSize: 12, fontWeight: "700", color: "#334155" },
+  sectionTitle: { fontSize: 15.5, fontWeight: "600", color: colors.text, lineHeight: 21 },
+  sectionSub: { fontSize: 12.5, color: "#64748b", marginTop: 2 },
+  lessons: { backgroundColor: "#fcfcfd", borderTopWidth: 1, borderTopColor: "#f1f5f9" },
+  lesson: { flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 24, paddingRight: 16, paddingVertical: 12 },
+  lessonLine: { borderBottomWidth: 1, borderBottomColor: "#f1f5f9" },
+  check: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: "#cbd5e1", alignItems: "center", justifyContent: "center" },
+  checkDone: { backgroundColor: colors.success, borderColor: colors.success },
+  typeIcon: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
   lessonTitle: { fontSize: 15, color: colors.text, lineHeight: 20 },
-  lessonMeta: { fontSize: 12, color: colors.muted, marginTop: 2 },
-  lock: { fontSize: 14 },
-  about: { backgroundColor: "#fff", marginTop: 20, padding: 16, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border },
-  heading2: { fontSize: 18, fontWeight: "700", color: colors.text, marginBottom: 8 },
+  lessonMeta: { fontSize: 12.5, color: "#64748b", marginTop: 2 },
+  empty: { fontSize: 14, color: "#64748b", paddingHorizontal: 24, paddingVertical: 14 },
+  about: { backgroundColor: "#fff", marginTop: 24, paddingHorizontal: 16, paddingTop: 18, paddingBottom: 16, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border },
+  divider: { height: 1, backgroundColor: "#f1f5f9", marginTop: 12, marginBottom: 12 },
+  fade: { position: "absolute", left: 0, right: 0, bottom: 0, height: 80 },
+  more: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", marginTop: 12 },
+  moreText: { fontSize: 15, fontWeight: "600", color: colors.brand700 },
+  cert: { backgroundColor: colors.brand50, marginTop: 16, marginHorizontal: 16, padding: 16, borderRadius: 8, borderWidth: 1, borderColor: colors.brand100, gap: 14 },
+  certHead: { flexDirection: "row", alignItems: "center", gap: 12 },
+  certIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.brand600, alignItems: "center", justifyContent: "center" },
+  certTitle: { fontSize: 16, fontWeight: "700", color: colors.text },
+  certText: { fontSize: 13.5, color: "#475569", marginTop: 2, lineHeight: 19 },
+  certActions: { flexDirection: "row", gap: 8 },
+  certMain: { flex: 1, height: 42, borderRadius: 21, backgroundColor: colors.brand600, alignItems: "center", justifyContent: "center" },
+  certMainText: { fontSize: 14.5, fontWeight: "600", color: "#fff" },
+  certCopy: { flexDirection: "row", alignItems: "center", gap: 6, height: 42, paddingHorizontal: 16, borderRadius: 21, borderWidth: 1, borderColor: colors.border, backgroundColor: "#fff" },
+  certCopyText: { fontSize: 14, fontWeight: "600", color: colors.text },
 });

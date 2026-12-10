@@ -7,6 +7,7 @@ import { displayName } from "@/lib/lesson-attachments";
 import { signedDownloadUrl } from "@/lib/r2";
 import { BODY_MAX, PAGE, attachmentKind, checkChatFile, chatContentType } from "@/lib/chat-constants";
 import { roomTopic, userTopic } from "@/lib/realtime";
+import { notBlocked } from "@/lib/blocks";
 
 // Chat: the live group chat of a channel, and private conversations between a creator and a student. Everything takes
 // explicit user ids and checks access itself, so the server actions stay thin and the rules can be tested without a
@@ -112,16 +113,18 @@ export async function loadMessages({ scope, id, userId, before, after, take = PA
   const room = await openRoom({ scope, id, userId });
   if (!room) return null;
   const base = whereRoom(scope, id);
+  // Messages by people this viewer blocked are left out (the mark lookups below still use the whole room).
+  const shown = { ...base, ...(await notBlocked(userId)) };
   const mark = async (messageId) => (messageId ? (await db.chatMessage.findFirst({ where: { id: String(messageId), ...base }, select: { createdAt: true } }))?.createdAt : null);
 
   let rows;
   let hasMore = false;
   if (after) {
     const at = await mark(after);
-    rows = await db.chatMessage.findMany({ where: { ...base, ...(at ? { createdAt: { gt: at } } : {}) }, orderBy: [{ createdAt: "asc" }, { id: "asc" }], take: 100, include });
+    rows = await db.chatMessage.findMany({ where: { ...shown, ...(at ? { createdAt: { gt: at } } : {}) }, orderBy: [{ createdAt: "asc" }, { id: "asc" }], take: 100, include });
   } else {
     const at = await mark(before);
-    const found = await db.chatMessage.findMany({ where: { ...base, ...(at ? { createdAt: { lt: at } } : {}) }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: take + 1, include });
+    const found = await db.chatMessage.findMany({ where: { ...shown, ...(at ? { createdAt: { lt: at } } : {}) }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: take + 1, include });
     hasMore = found.length > take;
     rows = found.slice(0, take).reverse();
   }

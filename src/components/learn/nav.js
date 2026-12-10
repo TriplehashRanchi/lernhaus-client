@@ -45,7 +45,8 @@ export function StudentNav() {
       {items.map(({ href, label, icon: Icon }) => {
         // A course page and a lesson page both belong to "My courses".
         const special = items.find((i) => i.href !== "/learn" && pathname.startsWith(i.href));
-        const active = href === "/learn" ? !special && pathname.startsWith("/learn") : special?.href === href;
+        // My account belongs to none of them.
+        const active = href === "/learn" ? !special && pathname.startsWith("/learn") && !pathname.startsWith("/learn/account") : special?.href === href;
         return (
           <Link
             key={href}

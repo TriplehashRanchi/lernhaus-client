@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { MoreHorizontal, SendHorizontal, Trash2 } from "lucide-react";
+import { Ban, Flag, MoreHorizontal, SendHorizontal, Trash2 } from "lucide-react";
 import { toast } from "@/components/toast";
 import { listComments, postComment, removeComment } from "@/app/community/actions";
 import { useAuth } from "@/components/auth-provider";
@@ -10,6 +10,8 @@ import { Linkify } from "@/components/community/linkify";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { COMMENT_MAX, timeAgo } from "@/lib/community-text";
 import { askConfirm } from "@/components/confirm";
+import { useCommunity } from "@/components/community/community-data";
+import { ReportDialog, confirmBlock } from "@/components/moderation/report-dialog";
 
 function initials(name) {
   return (name || "?")
@@ -34,6 +36,8 @@ function Face({ name, url, size = "size-9" }) {
 //   onCount(n): tells the post card the new number of comments
 export function CommentThread({ postId, commentsOff, onCount }) {
   const { user: me } = useAuth();
+  const { canManage } = useCommunity();
+  const [reporting, setReporting] = useState(null); // { kind, targetId } while the report window is open
   const [items, setItems] = useState(null); // null while loading the first page
   const [hasMore, setHasMore] = useState(false);
   const [text, setText] = useState("");
@@ -163,15 +167,31 @@ export function CommentThread({ postId, commentsOff, onCount }) {
                       <Linkify text={c.body} />
                     </p>
                   </div>
-                  {c.canDelete && (
+                  {(c.canDelete || (!canManage && !c.mine)) && (
                     <DropdownMenu>
                       <DropdownMenuTrigger aria-label="Comment options" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-600 outline-none transition hover:bg-slate-100/70 focus-visible:ring-3 focus-visible:ring-ring/50">
                         <MoreHorizontal className="h-5 w-5" aria-hidden />
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent align="start" className="w-44 p-1.5">
-                        <DropdownMenuItem variant="destructive" className="gap-3 rounded-lg px-3 py-2 text-[15px]" onClick={() => remove(c)}>
-                          <Trash2 className="h-4 w-4" aria-hidden /> Delete
-                        </DropdownMenuItem>
+                      <DropdownMenuContent align="start" className="w-48 p-1.5">
+                        {c.canDelete && (
+                          <DropdownMenuItem variant="destructive" className="gap-3 rounded-lg px-3 py-2 text-[15px]" onClick={() => remove(c)}>
+                            <Trash2 className="h-4 w-4" aria-hidden /> Delete
+                          </DropdownMenuItem>
+                        )}
+                        {!canManage && !c.mine && (
+                          <DropdownMenuItem className="gap-3 rounded-lg px-3 py-2 text-[15px]" onClick={() => setReporting({ kind: "COMMENT", targetId: c.id })}>
+                            <Flag className="h-4 w-4" aria-hidden /> Report comment
+                          </DropdownMenuItem>
+                        )}
+                        {!canManage && !c.mine && !c.byCreator && (
+                          <DropdownMenuItem
+                            variant="destructive"
+                            className="gap-3 rounded-lg px-3 py-2 text-[15px]"
+                            onClick={() => confirmBlock({ id: c.authorId, name: c.authorName }, () => setItems((x) => x.filter((i) => i.authorId !== c.authorId)))}
+                          >
+                            <Ban className="h-4 w-4" aria-hidden /> Block {c.authorName?.split(" ")[0] || "person"}
+                          </DropdownMenuItem>
+                        )}
                       </DropdownMenuContent>
                     </DropdownMenu>
                   )}
@@ -185,6 +205,7 @@ export function CommentThread({ postId, commentsOff, onCount }) {
           {items.length === 0 && !error && <li className="text-sm text-muted-foreground">No comments yet. Be the first to comment.</li>}
         </ul>
       )}
+      <ReportDialog target={reporting} onClose={() => setReporting(null)} />
       {hasMore && (
         <button type="button" onClick={more} disabled={busy} className="mt-3 text-sm font-semibold text-brand-600 hover:underline disabled:opacity-50">
           Show more comments

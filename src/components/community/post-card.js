@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "@/components/toast";
-import { Clock, Copy, Eye, Heart, Link2, MessageCircle, MessageSquareOff, MoreHorizontal, Pencil, Pin, PinOff, Repeat2, Trash2, Users, ExternalLink } from "lucide-react";
+import { Clock, Copy, Eye, Flag, Heart, Link2, MessageCircle, MessageSquareOff, MoreHorizontal, Pencil, Pin, PinOff, Repeat2, Trash2, Users, ExternalLink } from "lucide-react";
 import { likePost, recordPostView } from "@/app/community/actions";
 import { pinPost, removePost, turnCommentsOff } from "@/app/dashboard/community/actions";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -17,6 +17,7 @@ import { formatDateTime } from "@/lib/dates";
 import { timeAgo } from "@/lib/community-text";
 import { cn } from "@/lib/utils";
 import { askConfirm } from "@/components/confirm";
+import { ReportDialog } from "@/components/moderation/report-dialog";
 
 function initials(name) {
   return (name || "?")
@@ -61,6 +62,7 @@ export function PostCard({ post: initial, role, onEdit, onRepost, single = false
   const [post, setPost] = useState(initial);
   const [open, setOpen] = useState(single);
   const [pending, setPending] = useState(false);
+  const [reporting, setReporting] = useState(null); // { kind, targetId } while the report window is open
   const cardRef = useRef(null);
   const seen = useRef(false);
   const isCreator = role === "creator";
@@ -202,7 +204,20 @@ export function PostCard({ post: initial, role, onEdit, onRepost, single = false
             </DropdownMenuContent>
           </DropdownMenu>
         )}
+        {!isCreator && (
+          <DropdownMenu>
+            <DropdownMenuTrigger aria-label="Post options" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-600 outline-none transition hover:bg-slate-100/70 focus-visible:ring-3 focus-visible:ring-ring/50">
+              <MoreHorizontal className="h-5 w-5" aria-hidden />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-52 p-2">
+              <DropdownMenuItem className="gap-3 rounded-lg px-3 py-2.5 text-[15px]" onClick={() => setReporting({ kind: "POST", targetId: post.id })}>
+                <Flag className="h-5 w-5" aria-hidden /> Report post
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
       </div>
+      {!isCreator && <ReportDialog target={reporting} onClose={() => setReporting(null)} />}
 
       <div className="px-4 pb-1 sm:px-5">
         {post.body && <ExpandableText text={post.body} className="mt-3 whitespace-pre-wrap break-words text-base leading-relaxed" />}

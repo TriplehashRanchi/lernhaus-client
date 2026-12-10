@@ -1,5 +1,6 @@
 import { staffRole, teamMemberName, teamUserIds } from "@/lib/team";
 import { db } from "@/lib/db";
+import { notBlocked } from "@/lib/blocks";
 import { studentDisplayName } from "@/lib/certificates";
 import { channelAccessFilter, loadChannel } from "@/lib/channels";
 
@@ -176,8 +177,9 @@ export async function loadComments({ postId, userId, skip = 0, take = COMMENTS_P
   if (!role || (role === "student" && post.publishAt > now)) return null;
   if (role === "student" && !(await studentSees(postId, userId))) return null;
 
+  // Comments by people this viewer blocked are left out.
   const rows = await db.postComment.findMany({
-    where: { postId },
+    where: { postId, ...(await notBlocked(userId)) },
     orderBy: { createdAt: "asc" },
     skip,
     take: take + 1,
@@ -191,6 +193,8 @@ export async function loadComments({ postId, userId, skip = 0, take = COMMENTS_P
       const byTeam = !byOwner && teamIds.has(c.userId);
       return {
         id: c.id,
+        authorId: c.userId,
+        mine: c.userId === userId,
         body: c.body,
         createdAt: c.createdAt,
         byCreator: byOwner || byTeam,

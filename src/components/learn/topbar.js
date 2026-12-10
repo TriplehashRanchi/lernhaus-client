@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { TextLogo } from "@/components/logo";
-import { Bell, LogOut } from "lucide-react";
+import { Bell, LogOut, UserCircle } from "lucide-react";
 // Filled icons for the tabs (the lucide set only has outlines).
 import { GraduationCap, Handshake, Storefront, Users } from "@phosphor-icons/react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -34,6 +34,7 @@ const roundButton =
 export function AccountMenu() {
   const { user } = useAuth();
   const { name, email, avatarUrl } = user ?? {};
+  const router = useRouter();
   return (
     <>
     <DropdownMenu>
@@ -58,6 +59,12 @@ export function AccountMenu() {
           </div>
         </div>
         <DropdownMenuSeparator className="my-2" />
+        <DropdownMenuItem className="mb-1.5 gap-4 rounded-xl px-3 py-2.5 text-base font-medium text-slate-700" onClick={() => router.push("/learn/account")}>
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600">
+            <UserCircle className="h-5 w-5" aria-hidden />
+          </span>
+          My account
+        </DropdownMenuItem>
         <DropdownMenuItem
           variant="destructive"
           className="gap-4 rounded-xl bg-red-50 px-3 py-2.5 text-base font-medium text-red-600 focus:bg-red-100"
@@ -76,7 +83,9 @@ export function AccountMenu() {
 }
 
 // A lesson page has its own top bar (see LessonTopbar), so the student bar stays out of it.
-export const isLessonPath = (pathname) => /^\/learn\/[^/]+\/[^/]+/.test(pathname) && !pathname.startsWith("/learn/community");
+// (My account's pages, /learn/account/..., are not lessons.)
+export const isLessonPath = (pathname) =>
+  /^\/learn\/[^/]+\/[^/]+/.test(pathname) && !pathname.startsWith("/learn/community") && !pathname.startsWith("/learn/account/");
 
 export function StudentTopbar() {
   const pathname = usePathname();
@@ -87,10 +96,11 @@ export function StudentTopbar() {
   const onCommunity = pathname.startsWith("/learn/community");
   const onAchievements = pathname.startsWith("/learn/achievements");
   const onAffiliate = pathname.startsWith("/learn/affiliate");
+  const onAccount = pathname.startsWith("/learn/account");
   // An affiliate with no course gets only the Affiliate tab.
   const home = user?.affiliateOnly ? "/learn/affiliate" : "/learn";
   const allTabs = [
-    { href: "/learn",label: "My courses", icon: GraduationCap, active: pathname.startsWith("/learn") && !onCertificates && !onCommunity && !onAchievements && !onAffiliate },
+    { href: "/learn",label: "My courses", icon: GraduationCap, active: pathname.startsWith("/learn") && !onCertificates && !onCommunity && !onAchievements && !onAffiliate && !onAccount },
     { href: "/learn/community", label: "Community", icon: Users, active: onCommunity },
     ...(user?.storefrontSlug ? [{ href: `/c/${user.storefrontSlug}`, label: "Storefront", icon: Storefront, active: false }] : []),
     ...(user?.isAffiliate ? [{ href: "/learn/affiliate", label: "Affiliate", icon: Handshake, active: onAffiliate }] : []),
