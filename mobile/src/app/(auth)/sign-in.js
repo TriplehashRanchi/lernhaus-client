@@ -1,21 +1,25 @@
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { Image } from "expo-image";
+import { StyleSheet, View } from "react-native";
+import { Text, TextInput } from "@/components/Text";
+import { Ionicons } from "@expo/vector-icons";
+import * as WebBrowser from "expo-web-browser";
 import { useRouter } from "expo-router";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { AuthShell } from "@/components/AuthShell";
 import { Button } from "@/components/Button";
 import { api } from "@/lib/api";
+import { SITE_URL } from "@/lib/config";
 import { colors } from "@/theme";
 
 export default function SignIn() {
   const router = useRouter();
   const [email, setEmail] = useState("");
+  const [focused, setFocused] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   async function submit() {
     const value = email.trim().toLowerCase();
-    if (!value.includes("@")) return setError("Enter the email address you used to buy your course.");
+    if (!value.includes("@")) return setError("Enter a valid email address.");
     setBusy(true);
     setError("");
     const result = await api.requestCode(value);
@@ -28,41 +32,67 @@ export default function SignIn() {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <ScrollView contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled">
-          <Image source={require("../../../assets/logo.png")} style={styles.logo} contentFit="contain" />
-          <Text style={styles.title}>Sign in</Text>
-          <Text style={styles.sub}>Enter your email and we&apos;ll send you a code. No password needed.</Text>
-          <TextInput
-            value={email}
-            onChangeText={setEmail}
-            placeholder="you@example.com"
-            placeholderTextColor={colors.muted}
-            autoCapitalize="none"
-            autoCorrect={false}
-            autoComplete="email"
-            keyboardType="email-address"
-            textContentType="emailAddress"
-            returnKeyType="go"
-            onSubmitEditing={submit}
-            style={styles.input}
-          />
-          {error ? <Text style={styles.error}>{error}</Text> : null}
-          <View style={{ marginTop: 16 }}>
-            <Button title="Send code" onPress={submit} loading={busy} />
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+    <AuthShell
+      title="Login to AcademyPilot"
+      subtitle="Welcome back! Please enter your details."
+      footer={
+        <Text family="jakarta" style={styles.legal}>
+          By continuing, you agree to our{" "}
+          <Text family="jakarta" style={styles.legalLink} onPress={() => WebBrowser.openBrowserAsync(`${SITE_URL}/terms`)}>
+            Terms of Service
+          </Text>{" "}
+          and{" "}
+          <Text family="jakarta" style={styles.legalLink} onPress={() => WebBrowser.openBrowserAsync(`${SITE_URL}/privacy`)}>
+            Privacy Policy
+          </Text>
+          .
+        </Text>
+      }
+    >
+      <Text family="jakarta" style={styles.label}>Email address</Text>
+      <View style={[styles.field, focused && styles.fieldFocused, !!error && styles.fieldError]}>
+        <TextInput family="jakarta"
+          value={email}
+          onChangeText={(t) => {
+            setEmail(t);
+            if (error) setError("");
+          }}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          placeholder="you@example.com"
+          placeholderTextColor="#94a3b8"
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="email"
+          keyboardType="email-address"
+          textContentType="emailAddress"
+          returnKeyType="go"
+          onSubmitEditing={submit}
+          style={styles.input}
+        />
+      </View>
+      {error ? (
+        <View style={styles.errorRow}>
+          <Ionicons name="alert-circle" size={16} color={colors.danger} />
+          <Text family="jakarta" style={styles.error}>{error}</Text>
+        </View>
+      ) : null}
+
+      <View style={{ marginTop: 20 }}>
+        <Button family="jakarta" title="Request OTP" onPress={submit} loading={busy} />
+      </View>
+    </AuthShell>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { flexGrow: 1, justifyContent: "center", padding: 24 },
-  logo: { width: 180, height: 34, marginBottom: 32 },
-  title: { fontSize: 28, fontWeight: "700", color: colors.text },
-  sub: { fontSize: 15, color: colors.muted, marginTop: 6, marginBottom: 24, lineHeight: 21 },
-  input: { height: 52, borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 14, fontSize: 16, color: colors.text, backgroundColor: colors.surface },
-  error: { color: colors.danger, fontSize: 14, marginTop: 10 },
+  label: { fontSize: 13, fontWeight: "600", color: colors.text, marginTop: 28, marginBottom: 8 },
+  field: { flexDirection: "row", alignItems: "center", height: 52, borderWidth: 1, borderColor: "#cbd5e1", borderRadius: 8, paddingHorizontal: 14, backgroundColor: "#fff" },
+  fieldFocused: { borderColor: colors.brand600, borderWidth: 2, paddingHorizontal: 13 },
+  fieldError: { borderColor: colors.danger },
+  input: { flex: 1, fontSize: 16, color: colors.text, height: "100%" },
+  errorRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 10 },
+  legal: { fontSize: 14, lineHeight: 21, color: "#1e293b", textAlign: "center" },
+  legalLink: { color: colors.brand600, fontWeight: "600" },
+  error: { color: colors.danger, fontSize: 13, flex: 1 },
 });

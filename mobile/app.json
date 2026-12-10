@@ -29,7 +29,15 @@
       "expo-secure-store",
       "expo-image",
       "expo-web-browser",
-      ["expo-splash-screen", { "backgroundColor": "#ffffff", "image": "./assets/logo.png", "imageWidth": 200 }]
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#ffffff",
+          "image": "./assets/logo.png",
+          "imageWidth": 200
+        }
+      ],
+      "expo-font"
     ]
   }
 }

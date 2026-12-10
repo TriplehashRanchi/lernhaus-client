@@ -105,5 +105,8 @@ export const api = {
   courses: () => authed("/courses"),
   course: (id) => authed(`/courses/${encodeURIComponent(id)}`),
   lesson: (id) => authed(`/lessons/${encodeURIComponent(id)}`),
+  quiz: (lessonId) => authed(`/lessons/${encodeURIComponent(lessonId)}/assignment`),
+  startQuiz: (lessonId) => authed(`/lessons/${encodeURIComponent(lessonId)}/assignment/start`, { method: "POST", body: {} }),
+  submitQuiz: (lessonId, attemptId, answers) => authed(`/lessons/${encodeURIComponent(lessonId)}/assignment/submit`, { method: "POST", body: { attemptId, answers } }),
   complete: (id, done = true) => authed(`/lessons/${encodeURIComponent(id)}/complete`, { method: "POST", body: { done } }),
 };

@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Text } from "@/components/Text";
 import { Image } from "expo-image";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -8,6 +9,7 @@ import { Html } from "@/components/Html";
 import { TopBar } from "@/components/TopBar";
 import { api } from "@/lib/api";
 import { TYPE_LABEL, duration } from "@/lib/format";
+import { CourseSkeleton } from "@/components/Skeleton";
 import { colors } from "@/theme";
 
 function Lesson({ lesson, onOpen }) {
@@ -56,9 +58,7 @@ export default function Course() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }} edges={["top", "bottom"]}>
       <TopBar title={data?.course.title ?? "Course"} />
       {!data && !error ? (
-        <View style={styles.center}>
-          <ActivityIndicator color={colors.brand600} size="large" />
-        </View>
+        <View style={{ flex: 1, overflow: "hidden" }}><CourseSkeleton /></View>
       ) : !data ? (
         <View style={styles.center}>
           <Text style={styles.message}>{error}</Text>

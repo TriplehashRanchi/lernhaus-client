@@ -8,7 +8,7 @@ export const colors = {
   surface: "#f8fafc",
   card: "#ffffff",
   text: "#0f172a",
-  muted: "#64748b",
+  muted: "#1e293b", // the lighter text colour: the same dark slate as the sign-in subheading
   border: "#e2e8f0",
   danger: "#dc2626",
   success: "#16a34a",

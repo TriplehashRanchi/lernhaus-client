@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Text } from "@/components/Text";
 import { Image } from "expo-image";
 import * as WebBrowser from "expo-web-browser";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 import { Button } from "@/components/Button";
@@ -11,6 +12,7 @@ import { TopBar } from "@/components/TopBar";
 import { api } from "@/lib/api";
 import { SITE_URL } from "@/lib/config";
 import { fileSize } from "@/lib/format";
+import { LessonSkeleton } from "@/components/Skeleton";
 import { colors } from "@/theme";
 
 const openUrl = (url) => url && WebBrowser.openBrowserAsync(url);
@@ -29,7 +31,7 @@ function Notice({ text }) {
 }
 
 // What the lesson shows, by its type.
-function Content({ lesson }) {
+function Content({ lesson, onQuiz }) {
   const c = lesson.content;
   if (!c) return null;
   if (c.kind === "video") {
@@ -72,8 +74,8 @@ function Content({ lesson }) {
   if (c.kind === "assignment") {
     return (
       <View style={styles.pad}>
-        <Notice text={c.published ? "Assignments are handed in on the website." : "This assignment is not open yet."} />
-        {c.published ? <View style={{ marginTop: 12 }}><Button title="Open on the website" onPress={() => openUrl(`${SITE_URL}/learn/${lesson.courseId}/${lesson.id}`)} /></View> : null}
+        <Notice text={c.published ? "This lesson is a quiz. Complete it to finish the lesson." : "This quiz is not open yet."} />
+        {c.published ? <View style={{ marginTop: 12 }}><Button title="Open quiz" onPress={onQuiz} /></View> : null}
       </View>
     );
   }
@@ -93,6 +95,7 @@ export default function Lesson() {
   const [lesson, setLesson] = useState(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const seen = useRef(false);
 
   const load = useCallback(async () => {
     setLesson(null);
@@ -105,6 +108,17 @@ export default function Lesson() {
   useEffect(() => {
     load();
   }, [load]);
+
+  // Coming back from the quiz: pick up that the lesson is now complete, without a spinner.
+  useFocusEffect(
+    useCallback(() => {
+      if (!seen.current) {
+        seen.current = true;
+        return;
+      }
+      api.lesson(String(id)).then((r) => r.ok && setLesson(r.data));
+    }, [id])
+  );
 
   async function toggle() {
     setSaving(true);
@@ -121,9 +135,7 @@ export default function Lesson() {
     <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }} edges={["top", "bottom"]}>
       <TopBar title={lesson?.title ?? "Lesson"} subtitle={lesson?.courseTitle} onBack={() => (router.canGoBack() ? router.back() : router.replace("/"))} />
       {!lesson && !error ? (
-        <View style={styles.center}>
-          <ActivityIndicator color={colors.brand600} size="large" />
-        </View>
+        <View style={{ flex: 1, overflow: "hidden" }}><LessonSkeleton /></View>
       ) : !lesson ? (
         <View style={styles.center}>
           <Text style={styles.small}>{error}</Text>
@@ -140,7 +152,7 @@ export default function Lesson() {
       ) : (
         <>
           <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
-            <Content lesson={lesson} />
+            <Content lesson={lesson} onQuiz={() => router.push(`/quiz/${lesson.id}`)} />
             <View style={styles.pad}>
               <Text style={styles.title}>{lesson.title}</Text>
               {lesson.description ? <Html html={lesson.description} /> : null}
@@ -161,7 +173,11 @@ export default function Lesson() {
             ) : null}
           </ScrollView>
           <View style={styles.footer}>
-            <Button title={lesson.done ? "Completed ✓ (tap to undo)" : "Mark as complete"} variant={lesson.done ? "soft" : "solid"} onPress={toggle} loading={saving} />
+            {lesson.type === "ASSIGNMENT" ? (
+              lesson.done ? <Text style={styles.small}>Completed ✓</Text> : null
+            ) : (
+              <Button title={lesson.done ? "Completed ✓ (tap to undo)" : "Mark as complete"} variant={lesson.done ? "soft" : "solid"} onPress={toggle} loading={saving} />
+            )}
             <View style={styles.nav}>
               <View style={{ flex: 1 }}>
                 {lesson.previousLessonId ? <Button title="Previous" variant="soft" onPress={() => go(lesson.previousLessonId)} /> : null}

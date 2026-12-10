@@ -1,7 +1,9 @@
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { Text } from "@/components/Text";
 import { Redirect, Stack } from "expo-router";
 import { Button } from "@/components/Button";
 import { useAuth } from "@/lib/auth";
+import { AppStartSkeleton } from "@/components/Skeleton";
 import { colors } from "@/theme";
 
 // Everything behind the sign-in. While the saved session is being checked there is a spinner; with no session, the
@@ -10,9 +12,7 @@ export default function AppLayout() {
   const { status, retry } = useAuth();
   if (status === "loading") {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator color={colors.brand600} size="large" />
-      </View>
+      <AppStartSkeleton />
     );
   }
   if (status === "offline") {

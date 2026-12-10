@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
+import { Alert, FlatList, Pressable, RefreshControl, StyleSheet, View } from "react-native";
+import { Text } from "@/components/Text";
 import { Image } from "expo-image";
 import * as WebBrowser from "expo-web-browser";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -9,6 +10,7 @@ import { CourseCard } from "@/components/CourseCard";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { SITE_URL } from "@/lib/config";
+import { CoursesListSkeleton } from "@/components/Skeleton";
 import { colors } from "@/theme";
 
 const openSite = () => WebBrowser.openBrowserAsync(SITE_URL);
@@ -60,9 +62,7 @@ export default function MyCourses() {
       </View>
 
       {courses === null && !error ? (
-        <View style={styles.center}>
-          <ActivityIndicator color={colors.brand600} size="large" />
-        </View>
+        <CoursesListSkeleton />
       ) : courses === null ? (
         <View style={styles.center}>
           <Text style={styles.emptyText}>{error}</Text>

@@ -6,6 +6,9 @@ import { GET as meGET } from "@/app/api/mobile/v1/me/route";
 import { GET as coursesGET } from "@/app/api/mobile/v1/courses/route";
 import { GET as courseGET } from "@/app/api/mobile/v1/courses/[id]/route";
 import { GET as lessonGET } from "@/app/api/mobile/v1/lessons/[id]/route";
+import { GET as quizGET } from "@/app/api/mobile/v1/lessons/[id]/assignment/route";
+import { POST as quizStartPOST } from "@/app/api/mobile/v1/lessons/[id]/assignment/start/route";
+import { POST as quizSubmitPOST } from "@/app/api/mobile/v1/lessons/[id]/assignment/submit/route";
 import { POST as completePOST } from "@/app/api/mobile/v1/lessons/[id]/complete/route";
 import { POST as requestCodePOST } from "@/app/api/mobile/v1/auth/request-code/route";
 import { POST as verifyPOST } from "@/app/api/mobile/v1/auth/verify/route";
@@ -350,5 +353,54 @@ describe("signing in from the app", () => {
     const { token } = await student();
     expect((await logoutPOST(req("/auth/logout", token, { method: "POST" }))).status).toBe(200);
     expect(signedOut).toEqual([token]);
+  });
+});
+
+describe('a quiz (assignment) lesson', () => {
+  // A published quiz in the first section: one single-choice question (right answer b) and one written question.
+  async function makeQuiz(creator, enrolled) {
+    const { course, read } = await makeCourse(creator);
+    const lesson = await db.lesson.create({ data: { moduleId: read.moduleId, title: 'Quiz', type: 'ASSIGNMENT', position: 5 } });
+    const questions = [
+      { id: 'q1', type: 'single', text: 'Pick b', image: '', marks: 2, options: [{ id: 'a', text: 'A', image: '', correct: false }, { id: 'b', text: 'B', image: '', correct: true }] },
+    ];
+    await db.assignment.create({ data: { lessonId: lesson.id, published: true, passPercent: 50, questions } });
+    if (enrolled) await enrol(enrolled, course);
+    return lesson;
+  }
+
+  it('needs a token, and is closed to a student without the course', async () => {
+    const { creator } = await makeCreator();
+    const a = await student();
+    const b = await student();
+    const lesson = await makeQuiz(creator, a.user);
+    expect((await quizGET(req('/lessons/x/assignment'), ctx(lesson.id))).status).toBe(401);
+    expect((await quizGET(req('/lessons/x/assignment', b.token), ctx(lesson.id))).status).toBe(404);
+    expect((await quizStartPOST(req('/x', b.token, { method: 'POST' }), ctx(lesson.id))).status).toBe(400);
+  });
+
+  it('starts an attempt without the right answers, then grades it and completes the lesson', async () => {
+    const { creator } = await makeCreator();
+    const a = await student();
+    const lesson = await makeQuiz(creator, a.user);
+    const start = await (await quizStartPOST(req('/x', a.token, { method: 'POST' }), ctx(lesson.id))).json();
+    expect(start.open.questions).toHaveLength(1);
+    expect(JSON.stringify(start.open)).not.toContain('correct');
+    const done = await quizSubmitPOST(req('/x', a.token, { method: 'POST', body: { attemptId: start.open.id, answers: { q1: ['b'] } } }), ctx(lesson.id));
+    expect(done.status).toBe(200);
+    const result = (await done.json()).result;
+    expect(result).toMatchObject({ status: 'PASSED', score: 2, total: 2 });
+    expect(await db.lessonProgress.count({ where: { userId: a.user.id, lessonId: lesson.id } })).toBe(1);
+  });
+
+  it("does not let a student hand in another student's attempt", async () => {
+    const { creator } = await makeCreator();
+    const a = await student();
+    const b = await student();
+    const lesson = await makeQuiz(creator, a.user);
+    const start = await (await quizStartPOST(req('/x', a.token, { method: 'POST' }), ctx(lesson.id))).json();
+    const stolen = await quizSubmitPOST(req('/x', b.token, { method: 'POST', body: { attemptId: start.open.id, answers: { q1: ['b'] } } }), ctx(lesson.id));
+    expect(stolen.status).toBe(404);
+    expect(await db.assignmentAttempt.findUnique({ where: { id: start.open.id } })).toMatchObject({ status: 'OPEN' });
   });
 });

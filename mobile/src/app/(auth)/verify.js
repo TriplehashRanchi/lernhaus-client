@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Text, TextInput } from "@/components/Text";
+import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { AuthShell } from "@/components/AuthShell";
 import { Button } from "@/components/Button";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -14,10 +16,12 @@ export default function Verify() {
   const email = String(params.email ?? "");
   const length = Number(params.codeLength) || 6;
   const [code, setCode] = useState("");
+  const [focused, setFocused] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [wait, setWait] = useState(Number(params.resendIn) || 60);
   const sending = useRef(false);
+  const input = useRef(null);
 
   useEffect(() => {
     if (wait <= 0) return;
@@ -35,6 +39,7 @@ export default function Verify() {
     setBusy(false);
     if (!result.ok) {
       setCode("");
+      input.current?.focus();
       return setError(result.data?.error ?? "That code didn't work. Please try again.");
     }
     signedIn(result.data.user);
@@ -43,6 +48,7 @@ export default function Verify() {
   function change(text) {
     const digits = text.replace(/\D/g, "").slice(0, length);
     setCode(digits);
+    if (error) setError("");
     if (digits.length === length) submit(digits);
   }
 
@@ -54,47 +60,69 @@ export default function Verify() {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }}>
-      <ScrollView contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled">
-        <Text style={styles.title}>Enter your code</Text>
-        <Text style={styles.sub}>
-          We sent a {length}-digit code to <Text style={{ fontWeight: "600", color: colors.text }}>{email}</Text>.
-        </Text>
-        <TextInput
+    <AuthShell
+      title="Enter your code"
+      subtitle={`We sent a ${length}-digit code to ${email}. It expires in a few minutes.`}
+      onBack={() => router.back()}
+    >
+      <Pressable onPress={() => input.current?.focus()} style={styles.boxes} accessibilityLabel="Code">
+        {Array.from({ length }, (_, i) => {
+          const active = focused && i === Math.min(code.length, length - 1) && !busy;
+          return (
+            <View key={i} style={[styles.box, code[i] && styles.boxFilled, active && styles.boxActive, !!error && styles.boxError]}>
+              <Text family="jakarta" style={styles.digit}>{code[i] ?? ""}</Text>
+            </View>
+          );
+        })}
+        <TextInput family="jakarta"
+          ref={input}
           value={code}
           onChangeText={change}
-          placeholder={"•".repeat(length)}
-          placeholderTextColor={colors.border}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           keyboardType="number-pad"
           textContentType="oneTimeCode"
           autoComplete="one-time-code"
           maxLength={length}
           autoFocus
-          style={styles.input}
+          caretHidden
+          style={styles.hidden}
         />
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-        <View style={{ marginTop: 16 }}>
-          <Button title="Verify" onPress={() => submit(code)} loading={busy} disabled={code.length !== length} />
+      </Pressable>
+
+      {error ? (
+        <View style={styles.errorRow}>
+          <Ionicons name="alert-circle" size={16} color={colors.danger} />
+          <Text family="jakarta" style={styles.error}>{error}</Text>
         </View>
-        <View style={styles.links}>
-          <Pressable onPress={resend} disabled={wait > 0}>
-            <Text style={[styles.link, wait > 0 && { color: colors.muted }]}>{wait > 0 ? `Resend code in ${wait}s` : "Resend code"}</Text>
-          </Pressable>
-          <Pressable onPress={() => router.back()}>
-            <Text style={styles.link}>Use a different email</Text>
-          </Pressable>
-        </View>
-      </ScrollView>
-    </SafeAreaView>
+      ) : null}
+
+      <View style={{ marginTop: 24 }}>
+        <Button family="jakarta" title="Verify and sign in" onPress={() => submit(code)} loading={busy} disabled={code.length !== length} />
+      </View>
+
+      <View style={styles.links}>
+        <Pressable onPress={resend} disabled={wait > 0} hitSlop={8}>
+          <Text family="jakarta" style={[styles.link, wait > 0 && { color: colors.muted }]}>{wait > 0 ? `Resend code in ${wait}s` : "Resend code"}</Text>
+        </Pressable>
+        <Pressable onPress={() => router.back()} hitSlop={8}>
+          <Text family="jakarta" style={styles.link}>Edit email</Text>
+        </Pressable>
+      </View>
+    </AuthShell>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { flexGrow: 1, justifyContent: "center", padding: 24 },
-  title: { fontSize: 28, fontWeight: "700", color: colors.text },
-  sub: { fontSize: 15, color: colors.muted, marginTop: 6, marginBottom: 24, lineHeight: 21 },
-  input: { height: 60, borderWidth: 1, borderColor: colors.border, borderRadius: 12, textAlign: "center", fontSize: 28, letterSpacing: 8, color: colors.text, backgroundColor: colors.surface },
-  error: { color: colors.danger, fontSize: 14, marginTop: 10 },
-  links: { marginTop: 24, alignItems: "center", gap: 16 },
-  link: { color: colors.brand700, fontSize: 15, fontWeight: "600" },
+  boxes: { flexDirection: "row", justifyContent: "space-between", gap: 8, marginTop: 32 },
+  box: { flex: 1, height: 56, maxWidth: 52, borderRadius: 8, borderWidth: 1, borderColor: "#cbd5e1", backgroundColor: "#fff", alignItems: "center", justifyContent: "center" },
+  boxFilled: { borderColor: "#94a3b8" },
+  boxActive: { borderColor: colors.brand600, borderWidth: 2 },
+  boxError: { borderColor: colors.danger },
+  digit: { fontSize: 22, fontWeight: "600", color: colors.text },
+  hidden: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, opacity: 0.02, color: "transparent" },
+  errorRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 14 },
+  error: { color: colors.danger, fontSize: 13, flex: 1 },
+  links: { marginTop: 26, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  link: { color: colors.brand700, fontSize: 14, fontWeight: "600" },
 });
