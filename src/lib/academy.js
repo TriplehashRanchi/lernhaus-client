@@ -13,6 +13,12 @@ export async function canCreateSchool(email) {
   return (await db.creator.count({ where: { isDemo: false } })) === 0;
 }
 
+// The academy's owner, named in its deployment settings. On the marketplace nobody is.
+export function isAcademyOwnerEmail(email) {
+  const owner = normalEmail(process.env.ACADEMY_OWNER_EMAIL);
+  return isAcademy() && Boolean(owner) && normalEmail(email) === owner;
+}
+
 // An academy's school needs no setup form: the customer folder already says its name, link and tagline.
 // The owner's first sign-in creates it, owned by their account. Returns the school, or null for anyone
 // who is not the academy's owner. Safe to call again: later calls return the same school.

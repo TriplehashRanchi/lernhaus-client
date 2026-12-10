@@ -19,6 +19,19 @@ vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({ auth: { getUser: async () => ({ data: { user: state.authUser } }) } }),
 }));
 vi.mock("@/lib/storage", () => ({ readImage: async () => ({ empty: true }), uploadPublicImage: vi.fn() }));
+const sent = vi.hoisted(() => []);
+vi.mock("@/lib/email", async (importOriginal) => ({
+  ...(await importOriginal()),
+  sendEmail: vi.fn(async (mail) => {
+    sent.push(mail);
+    return { ok: true };
+  }),
+}));
+vi.mock("@/lib/supabase/admin", () => ({
+  createAdminClient: () => ({
+    auth: { admin: { generateLink: async () => ({ data: { properties: { email_otp: "123456" } }, error: null }) } },
+  }),
+}));
 
 import { db } from "@/lib/db";
 import { asksForPayoutDetails, canCreateSchool } from "@/lib/academy";
@@ -26,6 +39,7 @@ import { resetDemo } from "@/lib/demo/reset";
 import { homeForVisitor, requireCreator } from "@/lib/auth";
 import { createCreatorProfile } from "@/app/onboarding/actions";
 import { ensureAcademySchool } from "@/lib/academy";
+import { requestLoginCode } from "@/lib/login-code";
 import { site } from "@/lib/site";
 import { makeCreator, resetDb } from "../helpers/factory.js";
 
@@ -120,6 +134,27 @@ describe("academy sign-in routing", () => {
     );
     const [school] = await db.creator.findMany();
     expect(school.slug).toBe("the-school");
+  });
+});
+
+describe("the owner's first login", () => {
+  it("emails the owner a code although they have no account yet", async () => {
+    sent.length = 0;
+    expect(await requestLoginCode({ email: OWNER, intent: "login", ip: "1.1.1.1" })).toMatchObject({ ok: true });
+    expect(sent.map((m) => m.to)).toEqual([OWNER]);
+  });
+
+  it("still sends nothing to an unknown email, so the page cannot tell who has an account", async () => {
+    sent.length = 0;
+    expect(await requestLoginCode({ email: "stranger@example.test", intent: "login", ip: "1.1.1.1" })).toMatchObject({ ok: true });
+    expect(sent).toEqual([]);
+  });
+
+  it("on the marketplace the academy owner setting means nothing", async () => {
+    state.academy = false;
+    sent.length = 0;
+    await requestLoginCode({ email: OWNER, intent: "login", ip: "1.1.1.1" });
+    expect(sent).toEqual([]);
   });
 });
 
