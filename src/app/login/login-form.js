@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ArrowLeft, Mail } from "lucide-react";
 import { LogoMark } from "@/components/logo-mark";
+import { site } from "@/lib/site";
 import { Spinner } from "@/components/ui/spinner";
 import { createClient } from "@/lib/supabase/client";
 import { IndiaFlag } from "@/components/icons/india-flag";
@@ -15,7 +16,7 @@ const googleEnabled = process.env.NEXT_PUBLIC_GOOGLE_AUTH === "true";
 
 const copy = {
   login: {
-    title: "Continue to AcademyPilot",
+    title: `Continue to ${site.name}`,
     subtitle: "Welcome back! Please enter your details.",
     submit: "Request OTP",
     busy: "Sending OTP…",

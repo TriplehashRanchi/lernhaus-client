@@ -30,6 +30,8 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html
+      // The deployment's brand colours (customers/<id>/brand.js) override the defaults in globals.css.
+      style={Object.fromEntries(Object.entries(site.colors).map(([shade, hex]) => [`--brand-${shade}`, hex]))}
       lang="en"
       data-scroll-behavior="smooth"
       className={`${geistSans.variable} ${geistMono.variable} ${logoFont.variable} h-full antialiased`}

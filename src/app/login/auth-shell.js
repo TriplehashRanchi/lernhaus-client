@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { LogoMark } from "@/components/logo-mark";
-import { site } from "@/lib/site";
+import { isAcademy, site } from "@/lib/site";
 
 // The login and sign-up screens: the form on the left; on the right (wide screens) a line about the product over a
 // picture of the dashboard, on a squared cream background.
@@ -27,21 +27,29 @@ export default function AuthShell({ children, footer = true }) {
       <aside className="auth-grid relative hidden min-w-0 flex-1 flex-col overflow-hidden lg:flex">
         <div className="px-10 pt-24 xl:px-32">
           <h2 className="max-w-3xl text-2xl leading-snug xl:text-[1.7rem]">
-            <span className="font-semibold">Run your whole teaching business from one place.</span> Courses, community, chat and a storefront of your own, with payments in rupees.
+            {isAcademy() ? (
+              <span className="font-semibold">{site.tagline}</span>
+            ) : (
+              <>
+                <span className="font-semibold">Run your whole teaching business from one place.</span> Courses, community, chat and a storefront of your own, with payments in rupees.
+              </>
+            )}
           </h2>
           <div className="mt-10 flex items-center gap-4">
             <LogoMark className="h-14 w-14 shrink-0" />
             <div>
               <p className="text-sm font-semibold uppercase tracking-wide">{site.name}</p>
-              <p className="text-[15px] text-muted-foreground">Made for creators, coaches and educators</p>
+              {!isAcademy() && <p className="text-[15px] text-muted-foreground">Made for creators, coaches and educators</p>}
             </div>
           </div>
         </div>
 
-        {/* The picture of the dashboard, in a dark frame that runs off the bottom and right. */}
+        {/* The picture of the dashboard, in a dark frame that runs off the bottom and right. Not for an academy's students. */}
+        {!isAcademy() && (
         <div aria-hidden className="relative ml-10 mt-12 min-h-80 flex-1 overflow-hidden rounded-tl-[1.25rem] border-l-8 border-t-8 border-slate-900 bg-surface xl:ml-32">
           <Image src="/auth/dashboard-overview.png" alt="" width={1897} height={902} sizes="1100px" priority className="absolute left-0 top-0 w-full min-w-[56rem] max-w-none rounded-tl-xl" />
         </div>
+        )}
       </aside>
     </div>
   );

@@ -12,6 +12,8 @@ const SECOND = {
 };
 
 export function Logo({ tone = "dark", mark = true, className }) {
+  // A customer without a two-part name shows its own logo picture, sized to the text.
+  if (!site.wordmark) return <TextLogo tone={tone} className={cn("inline-block h-[1.6em]", className)} />;
   return (
     <span className={cn("inline-flex items-center gap-[0.35em] align-middle font-semibold lowercase leading-none tracking-normal", className)} style={{ fontFamily: "var(--font-logo), var(--font-sans)" }}>
       {mark && <LogoMark className="h-[1.35em] w-[1.35em] shrink-0" />}

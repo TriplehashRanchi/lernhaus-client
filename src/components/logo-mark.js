@@ -1,9 +1,13 @@
 import { useId } from "react";
+import { site } from "@/lib/site";
 
 // The AcademyPilot mark: a folded arrow pointing up (an "A", and a plane taking off) on an orange square.
 // The same drawing is the browser tab icon (public/customers/academypilot/icon.svg): change both together.
+// A customer with its own square mark (assets.mark in customers/<id>/brand.js) shows that picture instead.
 export function LogoMark({ className }) {
   const gradient = useId();
+  // eslint-disable-next-line @next/next/no-img-element
+  if (site.assets.mark) return <img src={site.assets.mark} alt="" aria-hidden="true" className={className} />;
   return (
     <svg viewBox="0 0 64 64" className={className} aria-hidden="true" focusable="false">
       <defs>

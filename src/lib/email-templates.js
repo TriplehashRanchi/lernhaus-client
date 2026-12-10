@@ -13,11 +13,13 @@ const esc = (v) =>
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
 
-const BRAND = "#f25c1f";
+// The deployment's brand colour (customers/<id>/brand.js).
+const BRAND = site.colors[600];
 const firstName = (name) => String(name ?? "").trim().split(/\s+/)[0].slice(0, 40) || "there";
 
 // The picture travels inside the email (sendEmail attaches it), so it shows even when this site is not public.
-const logo = () => `<img src="cid:${LOGO_CID}" alt="${esc(site.name)}" width="167" height="32" style="display:block;border:0">`;
+const logo = () =>
+  `<img src="cid:${LOGO_CID}" alt="${esc(site.name)}" width="${site.assets.emailLogo.width}" height="${site.assets.emailLogo.height}" style="display:block;border:0">`;
 
 // The logo on grey, a white card with the message and the sign-off, and a small note underneath.
 function layout({ preheader, greeting, body }) {
