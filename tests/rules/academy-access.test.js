@@ -23,8 +23,10 @@ vi.mock("@/lib/storage", () => ({ readImage: async () => ({ empty: true }), uplo
 import { db } from "@/lib/db";
 import { asksForPayoutDetails, canCreateSchool } from "@/lib/academy";
 import { resetDemo } from "@/lib/demo/reset";
-import { requireCreator } from "@/lib/auth";
+import { homeForVisitor, requireCreator } from "@/lib/auth";
 import { createCreatorProfile } from "@/app/onboarding/actions";
+import { ensureAcademySchool } from "@/lib/academy";
+import { site } from "@/lib/site";
 import { makeCreator, resetDb } from "../helpers/factory.js";
 
 const OWNER = "owner@school.example.test";
@@ -75,8 +77,32 @@ describe("academy sign-in routing", () => {
     await expect(requireCreator("/dashboard")).rejects.toThrow("NEXT_REDIRECT /learn");
   });
 
-  it("sends the owner to set up the school", async () => {
-    await signIn(OWNER);
+  it("the owner's first sign-in sets up the school from the customer folder: no setup form", async () => {
+    const owner = await signIn(OWNER);
+    const { creator, member } = await requireCreator("/dashboard");
+    expect(member).toBeNull();
+    expect(creator).toMatchObject({ userId: owner.id, slug: "the-school", displayName: site.name });
+    expect((await db.user.findUnique({ where: { id: owner.id } })).role).toBe("CREATOR");
+
+    // Later visits use the same school.
+    const again = await requireCreator("/dashboard");
+    expect(again.creator.id).toBe(creator.id);
+    expect(await db.creator.count()).toBe(1);
+  });
+
+  it("only the owner gets the school set up, and only once", async () => {
+    const student = await signIn("student@example.test");
+    expect(await ensureAcademySchool(student)).toBeNull();
+    const owner = await signIn(OWNER);
+    const first = await ensureAcademySchool(owner);
+    const second = await ensureAcademySchool(owner);
+    expect(second.id).toBe(first.id);
+    expect(await db.creator.count()).toBe(1);
+  });
+
+  it("on the marketplace a new creator still goes to setup", async () => {
+    state.academy = false;
+    await signIn("someone@example.test");
     await expect(requireCreator("/dashboard")).rejects.toThrow("NEXT_REDIRECT /onboarding");
   });
 
@@ -94,6 +120,23 @@ describe("academy sign-in routing", () => {
     );
     const [school] = await db.creator.findMany();
     expect(school.slug).toBe("the-school");
+  });
+});
+
+describe("an academy's home page is the login page", () => {
+  it("someone signed out sees it (homeForVisitor gives no destination)", async () => {
+    expect(await homeForVisitor()).toBeNull();
+  });
+
+  it("the signed-in owner goes to the dashboard, a student to My courses", async () => {
+    await signIn(OWNER);
+    expect(await homeForVisitor()).toBe("/dashboard");
+    await signIn("student@example.test");
+    const offer = await makeCreator();
+    await db.enrollment.create({
+      data: { userId: state.authUser.id, courseId: (await db.course.create({ data: { creatorId: offer.creator.id, title: "C", slug: "c" } })).id },
+    });
+    expect(await homeForVisitor()).toBe("/learn");
   });
 });
 

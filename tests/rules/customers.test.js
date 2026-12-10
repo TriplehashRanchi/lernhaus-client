@@ -32,6 +32,12 @@ describe("customer settings", () => {
     expect(() => checkBrand(academy())).not.toThrow();
   });
 
+  it("a login-page picture, when given, has its file and size", () => {
+    const withPicture = (loginImage) => ({ ...brandFor("academypilot"), assets: { ...brandFor("academypilot").assets, loginImage } });
+    expect(() => checkBrand(withPicture({ file: "/customers/x/login.jpg" }))).toThrow(/missing assets.loginImage.width/);
+    expect(() => checkBrand(withPicture({ file: "/customers/x/login.jpg", width: 1600, height: 1000 }))).not.toThrow();
+  });
+
   it("every customer needs a name, colours and assets", () => {
     expect(() => checkBrand({ ...brandFor("academypilot"), name: "" })).toThrow(/missing name/);
     expect(() => checkBrand({ ...brandFor("academypilot"), colors: { 600: "#000" } })).toThrow(/missing colors.50/);

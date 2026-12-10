@@ -1,14 +1,11 @@
 "use server";
 
 import { headers } from "next/headers";
-import { db } from "@/lib/db";
 import { createClient } from "@/lib/supabase/server";
-import { safeNext, syncUser } from "@/lib/auth";
-import { schoolFor } from "@/lib/team";
+import { homeFor, safeNext, syncUser } from "@/lib/auth";
 import { emailConfigured } from "@/lib/email";
 import { requestLoginCode, verifyEmailCode } from "@/lib/login-code";
 import { emailSchema, nameSchema, phoneSchema } from "@/lib/validation";
-import { isAdminEmail } from "@/lib/admin-emails";
 
 async function clientIp() {
   const h = await headers();
@@ -48,21 +45,6 @@ export async function requestCode({ intent, email, name, phone }) {
   }
 }
 
-// Where to send someone who did not ask for a particular page: admins to /admin, creators to their
-// dashboard, students to their courses, affiliates without courses to their affiliate page, and brand-new
-// accounts to the dashboard (which starts creator setup).
-async function defaultDestination(userId, email) {
-  if (isAdminEmail(email)) return "/admin";
-  const [creator, enrollments, affiliations] = await Promise.all([
-    schoolFor(userId, email),
-    db.enrollment.count({ where: { userId } }),
-    db.affiliate.count({ where: { userId } }),
-  ]);
-  if (creator) return "/dashboard";
-  if (enrollments > 0) return "/learn";
-  return affiliations > 0 ? "/learn/affiliate" : "/dashboard";
-}
-
 // Step 2: check the code. On success this browser is signed in.
 export async function verifyCode({ email, code, next }) {
   const ip = await clientIp();
@@ -73,7 +55,7 @@ export async function verifyCode({ email, code, next }) {
 
     const user = await syncUser(checked.authUser);
     const requested = next ? safeNext(next, "") : "";
-    return { ok: true, next: requested || (await defaultDestination(user.id, user.email)) };
+    return { ok: true, next: requested || (await homeFor(user.id, user.email)) };
   } catch (e) {
     console.error("verifyCode failed", e);
     if (e?.code === "P2002") {

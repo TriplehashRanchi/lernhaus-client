@@ -17,6 +17,10 @@ export function checkBrand(brand) {
   for (const a of ["icon", "textLogoLight", "textLogoDark"]) need(brand, `assets.${a}`, brand.assets?.[a]);
   need(brand, "assets.textLogoSize", brand.assets?.textLogoSize);
   need(brand, "assets.emailLogo", brand.assets?.emailLogo?.file);
+  // Optional: the picture on the right of the login page.
+  if (brand.assets?.loginImage) {
+    for (const f of ["file", "width", "height"]) need(brand, `assets.loginImage.${f}`, brand.assets.loginImage[f]);
+  }
   if (!Array.isArray(brand.features)) throw new Error(`Customer ${brand.id} is missing features`);
   if (brand.mode === "academy") {
     need(brand, "school.slug", brand.school?.slug);

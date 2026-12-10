@@ -3,6 +3,8 @@ import Link from "next/link";
 import { LogoMark } from "@/components/logo-mark";
 import { isAcademy, site } from "@/lib/site";
 
+const FRAME = "relative ml-10 mt-12 min-h-80 flex-1 overflow-hidden rounded-tl-[1.25rem] border-l-8 border-t-8 border-slate-900 xl:ml-32";
+
 // The login and sign-up screens: the form on the left; on the right (wide screens) a line about the product over a
 // picture of the dashboard, on a squared cream background.
 export default function AuthShell({ children, footer = true }) {
@@ -45,12 +47,18 @@ export default function AuthShell({ children, footer = true }) {
           </div>
         </div>
 
-        {/* The picture of the dashboard, in a dark frame that runs off the bottom and right. Not for an academy's students. */}
-        {!isAcademy() && (
-        <div aria-hidden className="relative ml-10 mt-12 min-h-80 flex-1 overflow-hidden rounded-tl-[1.25rem] border-l-8 border-t-8 border-slate-900 bg-surface xl:ml-32">
-          <Image src="/auth/dashboard-overview.png" alt="" width={1897} height={902} sizes="1100px" priority className="absolute left-0 top-0 w-full min-w-[56rem] max-w-none rounded-tl-xl" />
+        {/* A picture in a dark frame that runs off the bottom and right: our dashboard on the marketplace. An
+            academy's students never see our product: they get the customer's own picture, or, until one is
+            given, their logo on their brand colour. */}
+        <div aria-hidden className={`${FRAME} ${isAcademy() && !site.assets.loginImage ? "flex items-center justify-center bg-brand-50" : "bg-surface"}`}>
+          {!isAcademy() ? (
+            <Image src="/auth/dashboard-overview.png" alt="" width={1897} height={902} sizes="1100px" priority className="absolute left-0 top-0 w-full min-w-[56rem] max-w-none rounded-tl-xl" />
+          ) : site.assets.loginImage ? (
+            <Image src={site.assets.loginImage.file} alt="" width={site.assets.loginImage.width} height={site.assets.loginImage.height} sizes="1100px" priority className="absolute inset-0 h-full w-full rounded-tl-xl object-cover object-left-top" />
+          ) : (
+            <LogoMark className="h-56 w-56" />
+          )}
         </div>
-        )}
       </aside>
     </div>
   );

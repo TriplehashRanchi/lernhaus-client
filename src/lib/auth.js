@@ -6,7 +6,8 @@ import { db } from "@/lib/db";
 import { nameSchema, phoneSchema } from "@/lib/validation";
 import { isAdminEmail } from "@/lib/admin-emails";
 import { hasModule, schoolFor } from "@/lib/team";
-import { canCreateSchool } from "@/lib/academy";
+import { canCreateSchool, ensureAcademySchool } from "@/lib/academy";
+import { isAcademy } from "@/lib/site";
 
 // Only allow same-site relative paths to avoid open redirects.
 export function safeNext(next, fallback = "/dashboard") {
@@ -59,6 +60,11 @@ export async function requireCreator(path = "/dashboard") {
   if (isAdminEmail(user.email)) redirect(HOME.admin);
   const school = await mySchool(user.id, user.email);
   if (!school) {
+    // An academy's owner gets the school set up on their first visit, from the customer folder.
+    if (isAcademy()) {
+      const creator = await ensureAcademySchool(user);
+      if (creator) return { user, creator, member: null };
+    }
     // On an academy only the owner may set up the school; everyone else is a student.
     if (!(await canCreateSchool(user.email))) redirect("/learn");
     // A student who found the dashboard goes to their courses; someone new goes to creator setup.
@@ -110,6 +116,29 @@ export async function requireStudent(path = "/learn") {
   const user = await requireLearner(path);
   if (await isAffiliateOnly(user.id)) redirect("/learn/affiliate");
   return user;
+}
+
+// Where to send someone who did not ask for a particular page: admins to /admin, creators to their
+// dashboard, students to their courses, affiliates without courses to their affiliate page, and brand-new
+// accounts to the dashboard (which starts creator setup, or on an academy sends them on to My courses).
+export async function homeFor(userId, email) {
+  if (isAdminEmail(email)) return HOME.admin;
+  const [creator, enrollments, affiliations] = await Promise.all([
+    schoolFor(userId, email),
+    db.enrollment.count({ where: { userId } }),
+    db.affiliate.count({ where: { userId } }),
+  ]);
+  if (creator) return HOME.creator;
+  if (enrollments > 0) return HOME.student;
+  return affiliations > 0 ? "/learn/affiliate" : HOME.creator;
+}
+
+// An academy's home page is its login page: someone already signed in goes on to where they belong.
+// Returns that address, or null for someone signed out. Must run at request time.
+export async function homeForVisitor() {
+  await connection();
+  const user = await sessionUser();
+  return user ? homeFor(user.id, user.email) : null;
 }
 
 // For Server Components / actions: returns the DB user or redirects to login.

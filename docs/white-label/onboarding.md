@@ -116,8 +116,11 @@ Bunny, Cloudflare R2 and AWS SES in our own accounts and invoice the customer fo
 
 ## 7. Handover
 
-- [ ] Owner signs in with `ACADEMY_OWNER_EMAIL`, sets up the school (it lives at `/`), adds courses and offers.
-- [ ] Check: home page, Terms, Privacy, Refund, Contact pages show their details; prices visible.
+- [ ] Owner signs in with `ACADEMY_OWNER_EMAIL`. The school is set up on that first sign-in from the customer
+      folder (name, link, tagline): no form. They add courses and offers, and link the offer pages from their
+      own website: that is where students buy.
+- [ ] Check: the home page is the login page; Terms, Privacy, Refund, Contact pages show their details; an
+      offer page shows the price and takes a test payment.
 - [ ] Customer applies for Razorpay activation with `https://<academy-domain>`.
 - [ ] After approval: swap in live keys and the live webhook secret, add the live webhook, redeploy, make one
       small real purchase and refund it.
