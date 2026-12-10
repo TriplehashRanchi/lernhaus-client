@@ -2,6 +2,9 @@
 
 What keeps the platform safe once real people and real money are involved.
 
+This page is about AcademyPilot itself (on Vercel). White-label academies run on Coolify, one project per
+customer: see [white-label/onboarding.md](white-label/onboarding.md).
+
 ## Hosting (Vercel)
 
 `vercel.json` puts the server in Mumbai (`bom1`, next to the database) and schedules the checks below:
