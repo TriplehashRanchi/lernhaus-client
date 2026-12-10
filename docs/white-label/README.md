@@ -82,8 +82,11 @@ Looks and words: logo, colours, tagline, policies, contact details, the login-pa
    everyone).
 
 Settings that are **not** in the folder, but in their Coolify app (change, then **Redeploy**):
-- **Owner email:** `ACADEMY_OWNER_EMAIL`. It only decides who may own the school while none exists. Once the
-  school exists, the owner adds staff from Team in the dashboard.
+- **Owner email:** `ACADEMY_OWNER_EMAIL`. Whoever signs in first with this email gets the school, made from the
+  folder. It only matters while no school exists: changing it later does **not** move an existing school to
+  the new email. While we test with our own email, the school belongs to our account; before handover we
+  empty the test database (see the go-live checklist) and set the customer's email, so their first sign-in
+  creates a fresh school that is theirs. Once the school exists, the owner adds staff from Team.
 - **Razorpay keys, email settings, domain.**
 
 ### Add a new customer
@@ -180,6 +183,10 @@ Never `if (site.id === "astrohealer")`. Tests run with the switches off.
       `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SITE_URL`, `GOTRUE_SITE_URL` updated, then
       Redeploy.
 - [ ] Policies and legal details confirmed by the customer (remove the "TO CONFIRM" notes in their folder).
+- [ ] If we tested with our own email: empty the test data. Coolify > the Supabase service > Stop, delete its
+      `supabase-db-data` volume, Start (sign-in accounts are in the same database, so they go too), then
+      Redeploy the app so its tables are made again. Then set `ACADEMY_OWNER_EMAIL` to the customer's email and
+      Redeploy. Their first sign-in creates their school.
 - [ ] Sign-in email arrives from their domain.
 - [ ] A test purchase gives access; a refund from Orders takes it away.
 - [ ] Scheduled tasks and daily backups set up (onboarding.md, section 4).
