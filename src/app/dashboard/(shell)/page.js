@@ -14,6 +14,7 @@ import { EmptyState } from "@/components/empty-state";
 import { TrendChart } from "@/components/dashboard/charts";
 import { ChartTable, RangeTabs, RankBars, StatCard } from "@/components/dashboard/widgets";
 import { cn } from "@/lib/utils";
+import { asksForPayoutDetails } from "@/lib/academy";
 
 export const metadata = { title: "Dashboard" };
 
@@ -97,18 +98,19 @@ export default async function DashboardOverview({ searchParams }) {
     db.offer.count({ where: { creatorId: creator.id, status: "PUBLISHED" } }),
     db.course.count({ where: { creatorId: creator.id } }),
     db.course.count({ where: { creatorId: creator.id, status: "PUBLISHED" } }),
-    db.payoutAccount.findUnique({ where: { creatorId: creator.id }, select: { status: true } }),
+    asksForPayoutDetails(member) ? db.payoutAccount.findUnique({ where: { creatorId: creator.id }, select: { status: true } }) : null,
   ]);
 
-  // Payout details are the owner's job, so a team member is never asked for them.
-  const payoutReady = Boolean(payoutAccount) || Boolean(member);
+  // Payout details are the owner's job on the marketplace: a team member, or an academy (paid straight into its
+  // own gateway), is never asked for them.
+  const payoutReady = Boolean(payoutAccount) || !asksForPayoutDetails(member);
   const steps = [
     { label: "Create your account", done: true },
     { label: "Set up your creator page", done: true, href: "/dashboard/settings/profile" },
     { label: "Create your first offer", done: offers > 0, href: "/dashboard/offers/new" },
     { label: "Create your first course", done: courses > 0, href: offers > 0 ? "/dashboard/courses?new=1" : "/dashboard/offers/new" },
     { label: "Publish your offer", done: publishedOffers > 0 && published > 0, href: "/dashboard/offers" },
-    ...(member ? [] : [{ label: "Add your payout details to get paid", done: payoutReady, href: "/dashboard/settings/payout" }]),
+    ...(!asksForPayoutDetails(member) ? [] : [{ label: "Add your payout details to get paid", done: payoutReady, href: "/dashboard/settings/payout" }]),
   ];
   const setupDone = steps.every((s) => s.done);
 

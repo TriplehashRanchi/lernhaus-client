@@ -1,9 +1,12 @@
-import { brandFor } from "@/lib/customers";
+// "@customer-brand" is customers/<NEXT_PUBLIC_CUSTOMER>/brand.js, chosen when the site is built
+// (next.config.mjs, vitest.config.mjs), so only this deployment's brand reaches its pages.
+import brand from "@customer-brand";
+import { checkBrand } from "@/lib/brand-check";
 
 // Who this deployment is: the customer folder picked by NEXT_PUBLIC_CUSTOMER (customers/<id>/brand.js).
 // NEXT_PUBLIC_ so the browser bundle gets the same answer; it is fixed when the site is built.
 export const site = {
-  ...brandFor(process.env.NEXT_PUBLIC_CUSTOMER),
+  ...checkBrand(brand),
   // PLACEHOLDER: final creator subscription price is still an open question (marketplace only).
   price: { amount: "₹499", period: "month", isPlaceholder: true },
 };

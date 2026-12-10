@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import * as Sentry from "@sentry/nextjs";
+import { site } from "@/lib/site";
 
 // The last safety net: used only when the page frame itself breaks, so it brings its own html and
 // body and uses plain styles that do not depend on anything else loading.
@@ -21,7 +22,7 @@ export default function GlobalError({ error, unstable_retry, reset }) {
           <button
             type="button"
             onClick={() => retry?.()}
-            style={{ background: "#f25c1f", color: "#fff", border: 0, borderRadius: 6, padding: "10px 20px", fontSize: 14, fontWeight: 600, cursor: "pointer" }}
+            style={{ background: site.colors[600], color: "#fff", border: 0, borderRadius: 6, padding: "10px 20px", fontSize: 14, fontWeight: 600, cursor: "pointer" }}
           >
             Try again
           </button>

@@ -8,6 +8,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { emailSchema, nameSchema, phoneSchema } from "@/lib/validation";
 import { formatInr } from "@/lib/money";
 import { cn } from "@/lib/utils";
+import { site } from "@/lib/site";
 
 // Razorpay's payment window is loaded from Razorpay only when a buyer is about to pay.
 function loadRazorpay() {
@@ -126,7 +127,7 @@ export function CheckoutCard({ offerId, title, type, priceInr, compareAtPriceInr
       description: payment.description,
       order_id: payment.orderId,
       prefill: payment.prefill,
-      theme: { color: "#f25c1f" },
+      theme: { color: site.colors[600] },
       handler: (r) =>
         confirm(
           { razorpayOrderId: r.razorpay_order_id, razorpayPaymentId: r.razorpay_payment_id, razorpaySignature: r.razorpay_signature },

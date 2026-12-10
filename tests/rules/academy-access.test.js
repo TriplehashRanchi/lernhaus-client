@@ -21,7 +21,8 @@ vi.mock("@/lib/supabase/server", () => ({
 vi.mock("@/lib/storage", () => ({ readImage: async () => ({ empty: true }), uploadPublicImage: vi.fn() }));
 
 import { db } from "@/lib/db";
-import { canCreateSchool } from "@/lib/academy";
+import { asksForPayoutDetails, canCreateSchool } from "@/lib/academy";
+import { resetDemo } from "@/lib/demo/reset";
 import { requireCreator } from "@/lib/auth";
 import { createCreatorProfile } from "@/app/onboarding/actions";
 import { makeCreator, resetDb } from "../helpers/factory.js";
@@ -93,5 +94,25 @@ describe("academy sign-in routing", () => {
     );
     const [school] = await db.creator.findMany();
     expect(school.slug).toBe("the-school");
+  });
+});
+
+describe("academy leftovers from the marketplace", () => {
+  it("a demo school in the database does not lock the owner out", async () => {
+    const demo = await makeCreator();
+    await db.creator.update({ where: { id: demo.creator.id }, data: { isDemo: true } });
+    expect(await canCreateSchool(OWNER)).toBe(true);
+  });
+
+  it("the demo reset refuses to run on an academy", async () => {
+    await expect(resetDemo()).rejects.toThrow(/academy/i);
+    expect(await db.creator.count()).toBe(0);
+  });
+
+  it("an academy owner is never asked for payout details", () => {
+    expect(asksForPayoutDetails(null)).toBe(false);
+    state.academy = false;
+    expect(asksForPayoutDetails(null)).toBe(true);
+    expect(asksForPayoutDetails({ id: "m1" })).toBe(false);
   });
 });

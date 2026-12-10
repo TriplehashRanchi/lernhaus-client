@@ -6,7 +6,8 @@ import { site } from "@/lib/site";
 // The body is HTML that was sanitised before it was stored. Everything put into it afterwards (names,
 // titles, addresses) is escaped, so a student's name can never add markup.
 
-const BRAND = "#f25c1f";
+// The deployment's brand colour (customers/<id>/brand.js).
+const BRAND = site.colors[600];
 
 export const escapeHtml = (v) =>
   String(v ?? "")

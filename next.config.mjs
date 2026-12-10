@@ -1,3 +1,9 @@
+import path from "node:path";
+import { customerBrandPath } from "./customers/resolve.mjs";
+
+// Which customer this deployment is (customers/<id>/). Fails the build for an unknown one.
+const brandFile = customerBrandPath(process.env.NEXT_PUBLIC_CUSTOMER);
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   /* config options here */
@@ -21,7 +27,12 @@ const nextConfig = {
         : []),
     ],
   },
+  webpack: (config) => {
+    config.resolve.alias["@customer-brand"] = path.resolve(brandFile);
+    return config;
+  },
   turbopack: {
+    resolveAlias: { "@customer-brand": brandFile },
     rules: {
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],

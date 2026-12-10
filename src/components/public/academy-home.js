@@ -13,7 +13,9 @@ const params = () => Promise.resolve({ slug: site.school.slug });
 export async function academyHomeMetadata() {
   await dynamicRequest();
   if (!(await getPublicCreator(site.school.slug))) return { title: { absolute: site.name }, description: site.tagline };
-  return storefrontMetadata({ params: params() });
+  // The home page title is the academy's name alone, not "Name · Name".
+  const meta = await storefrontMetadata({ params: params() });
+  return { ...meta, title: { absolute: meta.title } };
 }
 
 function OpeningSoon() {

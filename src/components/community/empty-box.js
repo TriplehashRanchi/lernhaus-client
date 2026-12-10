@@ -1,3 +1,5 @@
+import { site } from "@/lib/site";
+
 // A drawing for the empty feed: a megaphone announcing something, with sound waves and two sparkles.
 // Few shapes on purpose, so it stays clean. Everything is drawn here, nothing is loaded.
 export function EmptyBox({ className }) {
@@ -6,7 +8,7 @@ export function EmptyBox({ className }) {
       <defs>
         <linearGradient id="cf-cone" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#818cf8" />
-          <stop offset="1" stopColor="#f25c1f" />
+          <stop offset="1" stopColor={site.colors[600]} />
         </linearGradient>
       </defs>
 

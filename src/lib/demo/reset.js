@@ -9,6 +9,7 @@ import { DEMO_CREATOR_EMAIL, DEMO_EMAIL_DOMAIN, DEMO_STUDENT_EMAIL, isSampleStud
 import { demoContent } from "@/lib/demo/content";
 import { isProtectedKey, isProtectedVideo, withoutProtectedKeys } from "@/lib/demo/media";
 import { checkContent, seedDemoSchool } from "@/lib/demo/seed";
+import { isAcademy } from "@/lib/site";
 
 // Empties the shared demo school and builds it again from content.js (the owner's admin button and the nightly cron).
 // It runs against the live database, so every delete is limited to demo rows: what the demo creator owns, the orders
@@ -20,6 +21,8 @@ import { checkContent, seedDemoSchool } from "@/lib/demo/seed";
 // error before anything is deleted, so the demo school stays as it was.
 // Returns { creatorId, courses, students, orders }.
 export async function resetDemo({ now = new Date(), deleteMedia = defaultDeleteMedia, content = demoContent } = {}) {
+  // The demo school belongs to the marketplace. On an academy it would add a fake school to the customer's database.
+  if (isAcademy()) throw new Error("There is no demo school on an academy");
   checkContent(content);
   const lease = await takeLease();
   if (!lease) throw new Error("A demo reset is already running");

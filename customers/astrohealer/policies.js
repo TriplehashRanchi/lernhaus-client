@@ -10,7 +10,7 @@ You sign in with a one-time code sent to your email. Keep access to your email s
 
 ## Courses and access
 
-When you join a free course or your payment is confirmed, you get access to that course on this website and in our app. Course content (videos, notes, files and live material) is for your personal learning only. You may not copy, record, resell, share or publish it.
+When you join a free course or your payment is confirmed, you get access to that course on this website. Course content (videos, notes, files and live material) is for your personal learning only. You may not copy, record, resell, share or publish it.
 
 We may update, add to or reorganise course content to keep it accurate and useful.
 
