@@ -5,11 +5,11 @@ import { cn } from "@/lib/utils";
 // Grey placeholders for the Settings pages and the admin pages. Each copies the wrappers of its page.
 
 // The heading of a Settings sub page (SettingsHeader): back link, title and a line of explanation.
-export function SettingsHeaderSkeleton({ title, description }) {
+export function SettingsHeaderSkeleton({ title, description, backLabel = "Settings" }) {
   return (
     <div>
       <span className="inline-flex items-center gap-1.5 text-sm text-slate-600">
-        <ArrowLeft className="h-4 w-4" aria-hidden /> Settings
+        <ArrowLeft className="h-4 w-4" aria-hidden /> {backLabel}
       </span>
       <h1 className="mt-3 text-2xl font-semibold tracking-tight">{title}</h1>
       <p className="mt-1 text-sm text-muted-foreground">{description}</p>

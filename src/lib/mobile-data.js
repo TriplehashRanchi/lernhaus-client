@@ -45,7 +45,10 @@ export async function courseDetail(userId, courseId) {
   const data = await loadLearning(userId, String(courseId ?? ""));
   if (!data) return null;
   const { course, sections } = data;
+  // The student's certificate for this course, once earned and not taken back (the website shows it when every lesson is done).
+  const cert = await db.certificate.findUnique({ where: { userId_courseId: { userId, courseId: course.id } }, select: { code: true, revokedAt: true } });
   return {
+    certificate: cert && !cert.revokedAt ? { code: cert.code, path: `/certificates/${cert.code}` } : null,
     course: {
       id: course.id,
       title: course.title,

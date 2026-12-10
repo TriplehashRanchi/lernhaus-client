@@ -30,6 +30,14 @@
       "expo-image",
       "expo-web-browser",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "AcademyPilot lets you choose photos to send in messages to your school.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "backgroundColor": "#ffffff",
@@ -37,7 +45,9 @@
           "imageWidth": 200
         }
       ],
-      "expo-font"
+      "expo-font",
+      "expo-video",
+      ["expo-audio", { "microphonePermission": false, "recordAudioAndroid": false, "enableBackgroundPlayback": false }]
     ]
   }
 }

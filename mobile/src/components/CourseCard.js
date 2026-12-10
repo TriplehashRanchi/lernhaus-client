@@ -16,10 +16,21 @@ export function CourseCard({ course }) {
   const state = STATE[course.state] ?? STATE["not-started"];
   return (
     <View style={styles.card}>
-      <View style={styles.picture}>
-        {course.thumbnail ? <Image source={{ uri: course.thumbnail }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} /> : null}
-        <View style={[styles.badge, { backgroundColor: state.bg }]}>
-          <Text style={[styles.badgeText, { color: state.fg }]}>{state.label}</Text>
+      <View style={styles.frame}>
+        <View style={styles.picture}>
+          {course.thumbnail ? (
+            <Image
+              source={{ uri: course.thumbnail }}
+              style={StyleSheet.absoluteFill}
+              contentFit="cover"
+              transition={150}
+            />
+          ) : null}
+          <View style={[styles.badge, { backgroundColor: state.bg }]}>
+            <Text style={[styles.badgeText, { color: state.fg }]}>
+              {state.label}
+            </Text>
+          </View>
         </View>
       </View>
       <View style={styles.body}>
@@ -30,9 +41,14 @@ export function CourseCard({ course }) {
           {course.title}
         </Text>
         <Text style={styles.meta}>
-          {plural(course.sections, "section", "sections")} · {plural(course.lessons, "lesson", "lessons")}
+          {plural(course.sections, "section", "sections")} ·{" "}
+          {plural(course.lessons, "lesson", "lessons")}
         </Text>
-        <View style={styles.track} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: course.percent }}>
+        <View
+          style={styles.track}
+          accessibilityRole="progressbar"
+          accessibilityValue={{ min: 0, max: 100, now: course.percent }}
+        >
           <View style={[styles.fill, { width: `${course.percent}%` }]} />
         </View>
         <Text style={styles.percent}>{course.percent}% complete</Text>
@@ -42,15 +58,42 @@ export function CourseCard({ course }) {
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.border, overflow: "hidden" },
-  picture: { aspectRatio: 16 / 9, backgroundColor: "#e2e8f0" },
-  badge: { position: "absolute", right: 10, bottom: 10, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  // No border: a soft shadow lifts the card off the grey page.
+  card: { backgroundColor: colors.card, borderRadius: 16, boxShadow: "0px 2px 10px rgba(15, 23, 42, 0.08)" },
+  // The picture sits inside the card with even space around it (lined up with the text) and its own rounded corners.
+  frame: { paddingHorizontal: 14, paddingTop: 14 },
+  picture: {
+    width: "100%",
+    aspectRatio: 16 / 9,
+    backgroundColor: "#e2e8f0",
+    borderRadius: 10,
+    overflow: "hidden",
+  },
+  badge: {
+    position: "absolute",
+    right: 10,
+    bottom: 10,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
   badgeText: { fontSize: 12, fontWeight: "600" },
   body: { padding: 14, gap: 4 },
   creator: { fontSize: 13, color: colors.muted },
-  title: { fontSize: 17, fontWeight: "600", color: colors.text, lineHeight: 22 },
+  title: {
+    fontSize: 17,
+    fontWeight: "600",
+    color: colors.text,
+    lineHeight: 22,
+  },
   meta: { fontSize: 13, color: colors.muted, marginTop: 2 },
-  track: { height: 6, borderRadius: 3, backgroundColor: colors.border, overflow: "hidden", marginTop: 10 },
+  track: {
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: colors.border,
+    overflow: "hidden",
+    marginTop: 10,
+  },
   fill: { height: 6, backgroundColor: colors.brand600, borderRadius: 3 },
   percent: { fontSize: 12, color: colors.muted, marginTop: 4 },
 });

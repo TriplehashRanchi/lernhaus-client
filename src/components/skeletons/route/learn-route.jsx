@@ -11,6 +11,10 @@ import Achievements from "@/app/learn/(shell)/achievements/loading";
 import Affiliate from "@/app/learn/(shell)/affiliate/loading";
 import Certificates from "@/app/learn/(shell)/certificates/loading";
 import Lesson from "@/app/learn/[courseId]/[lessonId]/loading";
+import Account from "@/app/learn/(shell)/account/loading";
+import AccountProfile from "@/app/learn/(shell)/account/profile/loading";
+import AccountPurchases from "@/app/learn/(shell)/account/purchases/loading";
+import AccountDelete from "@/app/learn/(shell)/account/delete/loading";
 
 // Student pages sit in a sidebar frame (learn/(shell)/layout.js); a lesson and the community have their own.
 const inShell = (Page) =>
@@ -37,6 +41,10 @@ const ROUTES = [
   [/^\/learn\/achievements$/, inShell(Achievements)],
   [/^\/learn\/affiliate$/, inShell(Affiliate)],
   [/^\/learn\/certificates$/, inShell(Certificates)],
+  [/^\/learn\/account$/, inShell(Account)],
+  [/^\/learn\/account\/profile$/, inShell(AccountProfile)],
+  [/^\/learn\/account\/purchases$/, inShell(AccountPurchases)],
+  [/^\/learn\/account\/delete$/, inShell(AccountDelete)],
   [/^\/learn\/[^/]+\/[^/]+$/, Lesson],
   [/^\/learn\/[^/]+$/, inShell(Course)],
 ];

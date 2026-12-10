@@ -70,4 +70,5 @@ export const sessionOf = (session) => ({
   expiresAt: session.expires_at ?? Math.floor(Date.now() / 1000) + (session.expires_in ?? 3600),
 });
 
-export const publicUser = (user) => ({ id: user.id, email: user.email, name: user.name ?? null, avatarUrl: user.avatarUrl ?? null });
+// The signed-in person's own details, for the app (My account shows the phone and when they joined).
+export const publicUser = (user) => ({ id: user.id, email: user.email, name: user.name ?? null, avatarUrl: user.avatarUrl ?? null, phone: user.phone ?? null, memberSince: user.createdAt ?? null });

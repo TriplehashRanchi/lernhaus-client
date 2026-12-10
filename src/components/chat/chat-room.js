@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { CirclePlay, FileText, Headphones, Image as ImageIcon, Info, MoreHorizontal, Pin, Plus, Send, Smile, X } from "lucide-react";
 import { createChatUpload, editChatMessage, loadChatMessages, markChatRead, pinChatMessage, removeChatMessage, sendChatMessage } from "@/app/chat/actions";
 import { askConfirm } from "@/components/confirm";
+import { ReportDialog, confirmBlock } from "@/components/moderation/report-dialog";
 import { toast } from "@/components/toast";
 import { Linkify } from "@/components/community/linkify";
 import { useChatSignal } from "@/components/chat/use-chat-signal";
@@ -125,6 +126,7 @@ export function ChatRoom({ scope, id, initial, notice, className }) {
   const [pins, setPins] = useState(initial.pins ?? []);
   const [editing, setEditing] = useState(null); // { id, text }: the message being edited
   const [menuFor, setMenuFor] = useState(null); // the message whose menu is open
+  const [reporting, setReporting] = useState(null); // { kind, targetId } while the report window is open
   const [text, setText] = useState("");
   const [picked, setPicked] = useState(null); // { file, preview }
   const [sending, setSending] = useState(false);
@@ -311,11 +313,15 @@ export function ChatRoom({ scope, id, initial, notice, className }) {
   const canEdit = (m) => !m.deleted && m.mine;
   const canPin = (m) => !m.deleted && role === "creator";
   const canDelete = (m) => !m.deleted && (m.mine || role === "creator");
+  // A student can report someone else's message, and block another student (not the creator or the team).
+  const canReport = (m) => !m.deleted && !m.mine && role !== "creator";
+  const canBlock = (m) => canReport(m) && !m.sender.isCreator;
   const hasContent = Boolean(text.trim() || picked);
 
   return (
     <div className={cn("flex min-h-0 flex-col overflow-hidden bg-background", className)}>
       <PinnedBar pins={pins} role={role} onJump={jumpTo} onUnpin={(id) => togglePin({ id, pinned: true })} />
+      <ReportDialog target={reporting} onClose={() => setReporting(null)} />
       <div ref={list} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6" aria-live="polite">
         {/* With few messages they sit at the bottom, next to the box. */}
         <div className="flex min-h-full flex-col justify-end">
@@ -405,7 +411,7 @@ export function ChatRoom({ scope, id, initial, notice, className }) {
                     </div>
                   )}
                 </div>
-                {(canEdit(row.message) || canPin(row.message) || canDelete(row.message)) && editing?.id !== row.message.id && (
+                {(canEdit(row.message) || canPin(row.message) || canDelete(row.message) || canReport(row.message)) && editing?.id !== row.message.id && (
                   <div className={cn("absolute right-3 top-0 -translate-y-1/3 rounded-xl border border-border bg-background px-1 shadow-sm transition", menuFor === row.message.id ? "opacity-100" : "opacity-0 focus-within:opacity-100 group-hover:opacity-100")}>
                     <DropdownMenu open={menuFor === row.message.id} onOpenChange={(open) => setMenuFor(open ? row.message.id : null)}>
                       <DropdownMenuTrigger aria-label="Message options" className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-700 outline-none hover:bg-muted">
@@ -425,6 +431,19 @@ export function ChatRoom({ scope, id, initial, notice, className }) {
                         {canDelete(row.message) && (
                           <DropdownMenuItem onClick={() => remove(row.message)} className="rounded-lg px-4 py-3 text-base text-destructive">
                             Delete
+                          </DropdownMenuItem>
+                        )}
+                        {canReport(row.message) && (
+                          <DropdownMenuItem onClick={() => setReporting({ kind: "MESSAGE", targetId: row.message.id })} className="rounded-lg px-4 py-3 text-base">
+                            Report message
+                          </DropdownMenuItem>
+                        )}
+                        {canBlock(row.message) && (
+                          <DropdownMenuItem
+                            onClick={() => confirmBlock({ id: row.message.sender.id, name: row.message.sender.name }, () => setMessages((list) => list.filter((x) => x.sender.id !== row.message.sender.id)))}
+                            className="rounded-lg px-4 py-3 text-base text-destructive"
+                          >
+                            Block {row.message.sender.name?.split(" ")[0] || "person"}
                           </DropdownMenuItem>
                         )}
                       </DropdownMenuContent>

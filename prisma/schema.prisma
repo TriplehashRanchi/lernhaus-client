@@ -97,9 +97,12 @@ model User {
   affiliations           Affiliate[]
   questions              LessonQuestion[]
   lessonComments         LessonComment[]
-  assignmentAttempts AssignmentAttempt[]
+  assignmentAttempts     AssignmentAttempt[]
   answers                LessonReply[]
   teamMembership         TeamMember?
+  reportsMade            Report[]
+  blocking               UserBlock[]         @relation("Blocker")
+  blockedBy              UserBlock[]         @relation("Blocked")
 }
 
 model Creator {
@@ -140,6 +143,7 @@ model Creator {
   communityLinks       CommunityLink[]
   conversations        Conversation[]
   team                 TeamMember[]
+  reports              Report[]
 }
 
 // The sellable product. Price, sales page and checkout live here; courses are the
@@ -255,7 +259,7 @@ model Lesson {
   description   String?        @db.Text // sanitized HTML shown in the Description tab
   isFreePreview Boolean        @default(false)
 
-  module      Module             @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  module      Module              @relation(fields: [moduleId], references: [id], onDelete: Cascade)
   progress    LessonProgress[]
   attachments LessonAttachment[]
   questions   LessonQuestion[]
@@ -1160,7 +1164,6 @@ model LessonComment {
   @@index([userId])
 }
 
-
 // A quiz-style assignment on a lesson (lib/assignments.js). questions: see lib/assignment-meta.js.
 model Assignment {
   lessonId     String   @id
@@ -1198,4 +1201,41 @@ model AssignmentAttempt {
 
   @@index([lessonId, userId])
   @@index([userId])
+}
+
+// ---------------------------------------------------------------- moderation
+
+// A report from a user about something in a school: kind POST, COMMENT, MESSAGE or USER, with targetId the id of
+// that post, comment, chat message or user. status: OPEN, REMOVED (the creator deleted the content) or DISMISSED.
+model Report {
+  id           String    @id @default(cuid())
+  creatorId    String
+  reporterId   String    @db.Uuid
+  kind         String
+  targetId     String
+  targetUserId String?   @db.Uuid
+  reason       String
+  details      String    @default("")
+  status       String    @default("OPEN")
+  createdAt    DateTime  @default(now())
+  resolvedAt   DateTime?
+
+  creator  Creator @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  reporter User    @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+
+  @@unique([reporterId, kind, targetId])
+  @@index([creatorId, status, createdAt])
+}
+
+// A person one user has blocked: the blocked person's comments and chat messages are hidden from the blocker.
+model UserBlock {
+  blockerId String   @db.Uuid
+  blockedId String   @db.Uuid
+  createdAt DateTime @default(now())
+
+  blocker User @relation("Blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked User @relation("Blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@id([blockerId, blockedId])
+  @@index([blockedId])
 }

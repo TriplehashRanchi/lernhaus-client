@@ -133,7 +133,7 @@ export default function Lesson() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }} edges={["top", "bottom"]}>
-      <TopBar title={lesson?.title ?? "Lesson"} subtitle={lesson?.courseTitle} onBack={() => (router.canGoBack() ? router.back() : router.replace("/"))} />
+      <TopBar title={lesson?.title ?? "Lesson"} subtitle={lesson?.courseTitle} onBack={() => (router.canGoBack() ? router.back() : router.replace("/courses"))} />
       {!lesson && !error ? (
         <View style={{ flex: 1, overflow: "hidden" }}><LessonSkeleton /></View>
       ) : !lesson ? (

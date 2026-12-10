@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { ChevronDown, EyeOff, Menu, MessageCircle, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, EyeOff, Flag, Menu, MessageCircle, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 import { removeGroup, saveChannelOrder, saveGroupOrder } from "@/app/dashboard/community/channel-actions";
 import { askConfirm } from "@/components/confirm";
 import { toast } from "@/components/toast";
@@ -205,7 +205,8 @@ function MenuBlock({ block, heading, basePath, pathname, canManage, unread, dial
 
 // `menus` is [{ creator: { id, name } | null, groups, ungrouped }]. A creator has one block (creator is
 // null); a student has one block per creator, named when there is more than one.
-export function ChannelMenu({ menus, unread = { dm: 0, channels: {} }, meId }) {
+// `reports` (the creator only) is how many reported posts, comments and messages wait for review.
+export function ChannelMenu({ menus, unread = { dm: 0, channels: {} }, meId, reports = 0 }) {
   const router = useRouter();
   const pathname = usePathname();
   const { canManage, basePath, creator, courses, groups, channels } = useCommunity();
@@ -231,6 +232,7 @@ export function ChannelMenu({ menus, unread = { dm: 0, channels: {} }, meId }) {
   const version = menus.map((m) => `${m.groups.map((g) => `${g.id}:${g.name}:${g.channels.map((c) => `${c.id}${c.name}${c.emoji}${c.imageUrl}${c.visibility}${c.feedOn}${c.messagesOn}`).join("|")}`).join(",")}~${m.ungrouped.map((c) => c.id + c.name).join(",")}`).join("//");
   const feedActive = pathname === basePath;
   const messagesActive = pathname.startsWith(`${basePath}/messages`);
+  const reportsActive = pathname.startsWith(`${basePath}/reports`);
   // A message for this person: refresh the numbers (also now and then, in case the connection drops).
   useChatSignal(meId ? [userTopic(meId)] : [], () => router.refresh(), { everyMs: 45000 });
 
@@ -259,6 +261,14 @@ export function ChannelMenu({ menus, unread = { dm: 0, channels: {} }, meId }) {
           <span className="flex-1">Messages</span>
           {unread.dm > 0 && <Badge n={unread.dm} />}
         </Link>
+
+        {canManage && (
+          <Link href={`${basePath}/reports`} aria-current={reportsActive ? "page" : undefined} className={cn(row, "w-full flex-none", reportsActive ? current : idle)}>
+            <Flag className="h-6 w-6 shrink-0" aria-hidden />
+            <span className="flex-1">Reports</span>
+            {reports > 0 && <Badge n={reports} />}
+          </Link>
+        )}
 
         <div className="mt-2 border-t border-border pt-1">
           {menus.length === 0 || menus.every((m) => m.groups.length === 0 && m.ungrouped.length === 0) ? (

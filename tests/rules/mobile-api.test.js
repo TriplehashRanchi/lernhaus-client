@@ -1,8 +1,13 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { randomUUID } from "node:crypto";
 import { db } from "@/lib/db";
-import { resetDb, makeCreator, makeUser } from "../helpers/factory.js";
-import { GET as meGET } from "@/app/api/mobile/v1/me/route";
+import { resetDb, makeCreator, makeOffer, makePendingOrder, makeUser } from "../helpers/factory.js";
+import { GET as meGET, DELETE as meDELETE, PATCH as mePATCH } from "@/app/api/mobile/v1/me/route";
+import { GET as purchasesGET } from "@/app/api/mobile/v1/me/purchases/route";
+import { GET as affiliateGET } from "@/app/api/mobile/v1/affiliate/route";
+import { GET as certificatesGET } from "@/app/api/mobile/v1/certificates/route";
+import { GET as achievementsGET } from "@/app/api/mobile/v1/achievements/route";
+import { PUT as affiliatePayPUT } from "@/app/api/mobile/v1/affiliate/[id]/payment/route";
 import { GET as coursesGET } from "@/app/api/mobile/v1/courses/route";
 import { GET as courseGET } from "@/app/api/mobile/v1/courses/[id]/route";
 import { GET as lessonGET } from "@/app/api/mobile/v1/lessons/[id]/route";
@@ -21,6 +26,7 @@ import { sendEmail } from "@/lib/email";
 
 const tokens = new Map(); // access token -> { id, email }
 const signedOut = [];
+const deletedSignIns = [];
 const codes = new Map(); // email -> the code that works
 const refreshTokens = new Map(); // refresh token -> user
 
@@ -33,6 +39,7 @@ vi.mock("@/lib/supabase/admin", () => ({
       },
       admin: {
         signOut: async (token) => void signedOut.push(token),
+        deleteUser: async (id) => (deletedSignIns.push(id), { error: null }),
         generateLink: async ({ email }) => ({ data: { properties: { email_otp: codes.get(email) ?? "123456" } }, error: null }),
       },
     },
@@ -58,7 +65,7 @@ vi.mock("@/lib/supabase/anon", () => ({
   }),
 }));
 vi.mock("@/lib/email", () => ({ emailConfigured: () => true, sendEmail: vi.fn(async () => ({ ok: true })) }));
-vi.mock("@/lib/r2", () => ({ signedDownloadUrl: async (path) => `https://files.example.test/${path}?signed=1` }));
+vi.mock("@/lib/r2", () => ({ signedDownloadUrl: async (path) => `https://files.example.test/${path}?signed=1`, deletePrivate: async () => {} }));
 vi.mock("@/lib/bunny", () => ({ signedEmbedUrl: async (id) => `https://player.example.test/${id}?token=x`, syncVideoStatus: async () => "READY" }));
 
 afterAll(() => db.$disconnect());
@@ -116,7 +123,19 @@ describe("who may call the API", () => {
     const { user, token } = await student();
     const res = await meGET(req("/me", token));
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ user: { id: user.id, email: user.email, name: "Test Student", avatarUrl: null } });
+    expect(await res.json()).toEqual({
+      user: { id: user.id, email: user.email, name: "Test Student", avatarUrl: null, phone: null, memberSince: user.createdAt.toISOString() },
+      features: { isAffiliate: false, storefrontSlug: null },
+    });
+  });
+
+  it("names the storefront of the school the student joined last", async () => {
+    const { creator } = await makeCreator();
+    const { user, token } = await student();
+    const { course } = await makeCourse(creator);
+    await enrol(user, course);
+    const body = await (await meGET(req("/me", token))).json();
+    expect(body.features.storefrontSlug).toBe(creator.slug);
   });
 
   it("does not answer a school owner: they use the website", async () => {
@@ -163,6 +182,13 @@ describe("a student's courses", () => {
     const body = JSON.parse(text);
     expect(body.progress).toMatchObject({ done: 0, total: 3 });
     expect(body.nextLessonId).toBe(read.id);
+    expect(body.certificate).toBeNull();
+    // Once earned, the certificate comes with the course; taken back, it does not.
+    const cert = await db.certificate.create({ data: { code: "CP-TEST-0001", userId: a.user.id, courseId: course.id, studentName: "A", courseTitle: course.title, creatorName: "C", title: "Certificate", body: "" } });
+    const withCert = await (await courseGET(req(`/courses/${course.id}`, a.token), ctx(course.id))).json();
+    expect(withCert.certificate).toEqual({ code: "CP-TEST-0001", path: "/certificates/CP-TEST-0001" });
+    await db.certificate.update({ where: { id: cert.id }, data: { revokedAt: new Date() } });
+    expect((await (await courseGET(req(`/courses/${course.id}`, a.token), ctx(course.id))).json()).certificate).toBeNull();
     expect(body.sections[0]).toMatchObject({ title: "Seeing light", locked: false, lockText: null });
     expect(body.sections[0].lessons[0]).toMatchObject({ id: read.id, type: "TEXT", resources: 1, done: false, locked: false });
     expect(body.sections[1]).toMatchObject({ title: "Composition", locked: true });
@@ -402,5 +428,128 @@ describe('a quiz (assignment) lesson', () => {
     const stolen = await quizSubmitPOST(req('/x', b.token, { method: 'POST', body: { attemptId: start.open.id, answers: { q1: ['b'] } } }), ctx(lesson.id));
     expect(stolen.status).toBe(404);
     expect(await db.assignmentAttempt.findUnique({ where: { id: start.open.id } })).toMatchObject({ status: 'OPEN' });
+  });
+});
+
+describe("deleting the account", () => {
+  it("needs a token and the word DELETE, then removes the student and their sign-in", async () => {
+    const a = await student();
+    expect((await meDELETE(req("/me", null, { method: "DELETE", body: { confirm: "DELETE" } }))).status).toBe(401);
+    expect((await meDELETE(req("/me", a.token, { method: "DELETE", body: { confirm: "no" } }))).status).toBe(400);
+    expect(await db.user.findUnique({ where: { id: a.user.id } })).not.toBeNull();
+    expect((await meDELETE(req("/me", a.token, { method: "DELETE", body: { confirm: "DELETE" } }))).status).toBe(200);
+    expect(await db.user.findUnique({ where: { id: a.user.id } })).toBeNull();
+    expect(deletedSignIns).toContain(a.user.id);
+  });
+});
+
+describe("editing the profile", () => {
+  it("saves a valid name and phone, refuses bad ones field by field, and needs a token", async () => {
+    const a = await student();
+    expect((await mePATCH(req("/me", null, { method: "PATCH", body: { name: "Asha Rao", phone: "" } }))).status).toBe(401);
+
+    const bad = await mePATCH(req("/me", a.token, { method: "PATCH", body: { name: "A", phone: "12345" } }));
+    expect(bad.status).toBe(400);
+    const errs = (await bad.json()).fieldErrors;
+    expect(errs.name).toBeTruthy();
+    expect(errs.phone).toBeTruthy();
+
+    const ok = await mePATCH(req("/me", a.token, { method: "PATCH", body: { name: "  Asha Rao ", phone: "98765 43210" } }));
+    expect(ok.status).toBe(200);
+    expect((await ok.json()).user).toMatchObject({ name: "Asha Rao", phone: "+919876543210", email: a.user.email });
+
+    // An empty phone removes it; the e-mail never changes here.
+    await mePATCH(req("/me", a.token, { method: "PATCH", body: { name: "Asha Rao", phone: "", email: "x@example.com" } }));
+    expect(await db.user.findUnique({ where: { id: a.user.id } })).toMatchObject({ phone: null, email: a.user.email });
+  });
+
+  it("refuses to change the shared demo student", async () => {
+    const user = await makeUser("demo-student@demo.invalid");
+    const token = `access-${user.id}`;
+    tokens.set(token, { id: user.id, email: user.email });
+    const res = await mePATCH(req("/me", token, { method: "PATCH", body: { name: "Someone Else", phone: "" } }));
+    expect(res.status).toBe(403);
+    expect((await db.user.findUnique({ where: { id: user.id } })).name).toBe("Test Student");
+  });
+});
+
+describe("purchase history", () => {
+  it("lists only the student's own paid and refunded orders, newest first, with the coach and courses", async () => {
+    const { creator } = await makeCreator();
+    const { offer } = await makeOffer(creator, { courses: 2 });
+    const a = await student();
+    const b = await student();
+    const order = async (who, status, paidAt, extra = {}) => {
+      const o = await makePendingOrder(offer, { email: who.user.email });
+      return db.order.update({ where: { id: o.id }, data: { status, userId: who.user.id, paidAt, ...extra } });
+    };
+    const older = await order(a, "PAID", new Date("2026-01-01"), { couponCode: "SAVE10", discountInr: 10_000, razorpayPaymentId: "pay_1" });
+    const newer = await order(a, "REFUNDED", new Date("2026-03-01"));
+    await order(a, "CREATED", null);
+    await order(a, "FAILED", null);
+    await order(b, "PAID", new Date("2026-02-01"));
+
+    expect((await purchasesGET(req("/me/purchases", null))).status).toBe(401);
+    const { purchases } = await (await purchasesGET(req("/me/purchases", a.token))).json();
+    expect(purchases.map((p) => p.id)).toEqual([newer.id, older.id]);
+    expect(purchases[1]).toMatchObject({ status: "PAID", title: offer.title, coach: creator.displayName, couponCode: "SAVE10", discountInr: 10_000, paymentId: "pay_1", amountInr: offer.priceInr });
+    expect(purchases[1].courses).toHaveLength(2);
+    expect(purchases[0].status).toBe("REFUNDED");
+  });
+});
+
+describe("the affiliate screen", () => {
+  it("shows only the student's own affiliate blocks, and saves where they are paid", async () => {
+    const { creator } = await makeCreator();
+    const { offer } = await makeOffer(creator);
+    await db.offer.update({ where: { id: offer.id }, data: { affiliatePercent: 20 } });
+    const a = await student();
+    const b = await student();
+    const aff = await db.affiliate.create({ data: { creatorId: creator.id, userId: a.user.id, code: "ANNA1234" } });
+
+    expect((await affiliateGET(req("/affiliate", null))).status).toBe(401);
+    const { blocks } = await (await affiliateGET(req("/affiliate", a.token))).json();
+    expect(blocks).toHaveLength(1);
+    expect(blocks[0]).toMatchObject({ id: aff.id, creatorName: creator.displayName, paused: false, clicks: 0, saleCount: 0, earned: 0, bank: null, upiId: "" });
+    expect(blocks[0].links).toEqual([expect.objectContaining({ id: offer.id, percent: 20, path: expect.stringContaining("ANNA1234") })]);
+    expect((await (await affiliateGET(req("/affiliate", b.token))).json()).blocks).toEqual([]);
+
+    const put = (who, id, body) => affiliatePayPUT(req(`/affiliate/${id}/payment`, who.token, { method: "PUT", body }), ctx(id));
+    expect((await put(b, aff.id, { upiId: "anna@okbank" })).status).toBe(404);
+
+    const bad = await put(a, aff.id, { upiId: "not a upi" });
+    expect(bad.status).toBe(400);
+    expect((await bad.json()).fieldErrors.upiId).toBeTruthy();
+
+    expect((await put(a, aff.id, { upiId: "anna@okbank" })).status).toBe(200);
+    const after = (await (await affiliateGET(req("/affiliate", a.token))).json()).blocks[0];
+    expect(after.upiId).toBe("anna@okbank");
+  });
+});
+
+describe("certificates and achievements", () => {
+  it("lists only the student's own certificates that are still valid, newest first", async () => {
+    const { creator } = await makeCreator();
+    const { courses } = await makeOffer(creator, { courses: 3 });
+    const a = await student();
+    const b = await student();
+    const cert = (who, course, issuedAt, extra = {}) =>
+      db.certificate.create({ data: { code: `CP-${course.id.slice(-8)}`, userId: who.user.id, courseId: course.id, studentName: "A", courseTitle: course.title, creatorName: creator.displayName, title: "Certificate", body: "", issuedAt, ...extra } });
+    const older = await cert(a, courses[0], new Date("2026-01-01"));
+    const newer = await cert(a, courses[1], new Date("2026-02-01"));
+    await cert(a, courses[2], new Date("2026-03-01"), { revokedAt: new Date() });
+
+    expect((await certificatesGET(req("/certificates", null))).status).toBe(401);
+    const { certificates } = await (await certificatesGET(req("/certificates", a.token))).json();
+    expect(certificates.map((c) => c.id)).toEqual([newer.id, older.id]);
+    expect(certificates[0]).toMatchObject({ code: newer.code, path: `/certificates/${newer.code}`, courseTitle: courses[1].title, design: "violet" });
+    expect((await (await certificatesGET(req("/certificates", b.token))).json()).certificates).toEqual([]);
+  });
+
+  it("returns the achievements blocks for the chosen period", async () => {
+    const a = await student();
+    expect((await achievementsGET(req("/achievements", null))).status).toBe(401);
+    expect(await (await achievementsGET(req("/achievements?period=week", a.token))).json()).toEqual({ period: "week", blocks: [] });
+    expect((await (await achievementsGET(req("/achievements?period=nonsense", a.token))).json()).period).toBe("all");
   });
 });
