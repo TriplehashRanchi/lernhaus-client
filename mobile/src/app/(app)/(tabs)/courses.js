@@ -27,6 +27,7 @@ export default function MyCourses() {
   const [error, setError] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const [query, setQuery] = useState("");
+  const [focused, setFocused] = useState(false);
   // Search, like the website's "Search…" box: the course's title or the coach's name.
   const q = query.trim().toLowerCase();
   const shown =
@@ -77,13 +78,17 @@ export default function MyCourses() {
         <>
           {courses.length ? (
             <View style={styles.searchWrap}>
-              <View style={styles.search}>
-                <Ionicons name="search" size={18} color="#64748b" />
+              <View style={[styles.search, focused && styles.searchOn]}>
+                <Ionicons name="search" size={19} color={focused ? colors.brand600 : "#94a3b8"} />
                 <TextInput
                   value={query}
                   onChangeText={setQuery}
-                  placeholder="Search…"
-                  placeholderTextColor="#64748b"
+                  placeholder="Search your courses"
+                  placeholderTextColor="#94a3b8"
+                  onFocus={() => setFocused(true)}
+                  onBlur={() => setFocused(false)}
+                  selectionColor={colors.brand600}
+                  cursorColor={colors.brand600}
                   returnKeyType="search"
                   autoCorrect={false}
                   style={styles.searchInput}
@@ -95,7 +100,9 @@ export default function MyCourses() {
                     hitSlop={8}
                     accessibilityLabel="Clear search"
                   >
-                    <Ionicons name="close-circle" size={18} color="#94a3b8" />
+                    <View style={styles.clear}>
+                      <Ionicons name="close" size={13} color="#fff" />
+                    </View>
                   </Pressable>
                 ) : null}
               </View>
@@ -142,17 +149,6 @@ export default function MyCourses() {
                 </View>
               )
             }
-            ListFooterComponent={
-              shown.length && !q ? (
-                <View style={{ marginTop: 8 }}>
-                  <Button
-                    title="Browse more courses on the website"
-                    variant="soft"
-                    onPress={openSite}
-                  />
-                </View>
-              ) : null
-            }
           />
         </>
       )}
@@ -162,18 +158,22 @@ export default function MyCourses() {
 
 const styles = StyleSheet.create({
   searchWrap: { paddingHorizontal: 16, paddingTop: 12 },
+  // White and borderless with the same soft shadow as the course cards; an orange outline while typing.
   search: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    height: 46,
-    paddingHorizontal: 14,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.border,
+    height: 50,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    borderWidth: 1.5,
+    borderColor: "transparent",
     backgroundColor: "#fff",
+    boxShadow: "0px 2px 10px rgba(15, 23, 42, 0.08)",
   },
-  searchInput: { flex: 1, height: 44, fontSize: 15.5, color: colors.text },
+  searchOn: { borderColor: colors.brand600 },
+  searchInput: { flex: 1, height: 46, fontSize: 15.5, color: colors.text },
+  clear: { width: 20, height: 20, borderRadius: 10, backgroundColor: "#94a3b8", alignItems: "center", justifyContent: "center" },
   center: {
     flex: 1,
     alignItems: "center",

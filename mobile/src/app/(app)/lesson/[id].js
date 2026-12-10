@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Alert, Animated, Keyboard, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@/components/Text";
 import { Image } from "expo-image";
 import * as WebBrowser from "expo-web-browser";
@@ -13,14 +14,47 @@ import { api } from "@/lib/api";
 import { SITE_URL } from "@/lib/config";
 import { fileSize } from "@/lib/format";
 import { LessonSkeleton } from "@/components/Skeleton";
+import { LessonComments } from "@/components/lesson/LessonComments";
+import { LessonQnA } from "@/components/lesson/LessonQnA";
+import { CompletionModal } from "@/components/lesson/CompletionModal";
 import { colors } from "@/theme";
 
 const openUrl = (url) => url && WebBrowser.openBrowserAsync(url);
 
 // The player sits in a tiny page that has the website's address (baseUrl), like on the website, because the video host
-// only plays for its allowed sites.
-const player = (src) =>
-  `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#000}iframe{border:0;width:100%;height:100%}</style></head><body><iframe src="${String(src).replace(/"/g, "&quot;")}" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe></body></html>`;
+// only plays for its allowed sites. Like the website's VideoFrame, the page asks the player to say when the video has
+// ended, and then tells the app ("ended"): the lesson completes itself.
+const ENDED_SCRIPT = `
+var P = window.PROVIDER, f = document.getElementById("v");
+var ORIGINS = { BUNNY_STREAM: ["https://iframe.mediadelivery.net"], VIMEO: ["https://player.vimeo.com"], YOUTUBE: ["https://www.youtube-nocookie.com", "https://www.youtube.com"] };
+function post(m) { try { f.contentWindow.postMessage(JSON.stringify(m), "*"); } catch (e) {} }
+function listen() {
+  if (P === "BUNNY_STREAM") post({ context: "player.js", version: "0.0.12", method: "addEventListener", value: "ended" });
+  else if (P === "VIMEO") post({ method: "addEventListener", value: "finish" });
+  else if (P === "YOUTUBE") post({ event: "listening", id: 1, channel: "widget" });
+}
+function ended(d) {
+  if (!d || typeof d !== "object") return false;
+  if (P === "BUNNY_STREAM") return d.context === "player.js" && d.event === "ended";
+  if (P === "VIMEO") return d.event === "finish";
+  if (d.event === "onStateChange") return d.info === 0;
+  if (d.event === "infoDelivery") return d.info && d.info.playerState === 0;
+  return false;
+}
+window.addEventListener("message", function (e) {
+  if (e.source !== f.contentWindow || !(ORIGINS[P] || []).includes(e.origin)) return;
+  var d = e.data;
+  if (typeof d === "string") { try { d = JSON.parse(d); } catch (x) { return; } }
+  if (d && (d.event === "ready" || d.event === "onReady")) listen();
+  if (ended(d) && window.ReactNativeWebView) window.ReactNativeWebView.postMessage("ended");
+});
+f.addEventListener("load", function () { setTimeout(listen, 400); });
+var src = window.SRC;
+if (P === "YOUTUBE") src += "&enablejsapi=1&origin=" + encodeURIComponent(location.origin);
+f.src = src;
+`;
+const player = (src, provider) =>
+  `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#000}iframe{border:0;width:100%;height:100%}</style></head><body><iframe id="v" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe><script>window.SRC=${JSON.stringify(String(src)).replace(/</g, "\\u003c")};window.PROVIDER=${JSON.stringify(provider ?? "")};${ENDED_SCRIPT}</script></body></html>`;
 
 function Notice({ text }) {
   return (
@@ -31,7 +65,7 @@ function Notice({ text }) {
 }
 
 // What the lesson shows, by its type.
-function Content({ lesson, onQuiz }) {
+function Content({ lesson, onQuiz, onVideoEnded }) {
   const c = lesson.content;
   if (!c) return null;
   if (c.kind === "video") {
@@ -40,7 +74,8 @@ function Content({ lesson, onQuiz }) {
       <View style={styles.video}>
         <WebView
           originWhitelist={["*"]}
-          source={{ html: player(c.embedUrl), baseUrl: c.origin || SITE_URL }}
+          source={{ html: player(c.embedUrl, c.provider), baseUrl: c.origin || SITE_URL }}
+          onMessage={(e) => e.nativeEvent.data === "ended" && onVideoEnded?.()}
           style={{ flex: 1, backgroundColor: "#000" }}
           allowsFullscreenVideo
           allowsInlineMediaPlayback
@@ -89,13 +124,76 @@ function Content({ lesson, onQuiz }) {
   );
 }
 
+const TAB_PAD = 10; // the space at the sides of the tabs
+const TAB_GAP = 6; // between two tabs
+
+// The tabs under a lesson, as on the website: Description (with the comments under it), Resources and Q&A. They look like
+// a community channel's Feed and Messages tabs: they share the width, and a light orange highlight slides to the chosen one.
+function Tabs({ tab, onChange, resources }) {
+  const tabs = [
+    { id: "description", label: "Description" },
+    { id: "resources", label: resources ? `Resources (${resources})` : "Resources" },
+    { id: "qna", label: "Q&A" },
+  ];
+  const [width, setWidth] = useState(0);
+  const [x] = useState(() => new Animated.Value(0));
+  const placed = useRef(false);
+  const slot = Math.max(0, tabs.findIndex((t) => t.id === tab));
+  const tabWidth = width ? (width - TAB_PAD * 2 - TAB_GAP * (tabs.length - 1)) / tabs.length : 0;
+  const target = TAB_PAD + slot * (tabWidth + TAB_GAP);
+  useEffect(() => {
+    if (!tabWidth) return;
+    if (!placed.current) {
+      x.setValue(target); // first layout: put it in place without sliding
+      placed.current = true;
+      return;
+    }
+    Animated.spring(x, { toValue: target, friction: 8, tension: 70, useNativeDriver: true }).start();
+  }, [target, tabWidth, x]);
+
+  return (
+    <View style={styles.tabs} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} accessibilityRole="tablist">
+      {tabWidth > 0 ? <Animated.View pointerEvents="none" style={[styles.tabHighlight, { width: tabWidth, transform: [{ translateX: x }] }]} /> : null}
+      {tabs.map((t) => {
+        const on = tab === t.id;
+        return (
+          <Pressable key={t.id} onPress={() => onChange(t.id)} style={styles.tab} accessibilityRole="tab" accessibilityState={{ selected: on }}>
+            <Text style={[styles.tabText, on && styles.tabTextOn]} numberOfLines={1}>
+              {t.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 export default function Lesson() {
   const { id } = useLocalSearchParams();
   const router = useRouter();
   const [lesson, setLesson] = useState(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [tab, setTab] = useState(null); // null until the student picks one: then the lesson decides (see shown)
+  const [typing, setTyping] = useState(false);
+  const [celebrate, setCelebrate] = useState(null); // the congratulations popup, once the last lesson is done
+  const [notice, setNotice] = useState(null); // "Lesson completed" after a video ends: { next } (the next lesson, or null)
   const seen = useRef(false);
+  // The latest values, for the video ending later (it must not use stale ones).
+  const live = useRef({ done: false, saving: false });
+  useEffect(() => {
+    live.current = { done: Boolean(lesson?.done), saving };
+  });
+
+  // While typing a comment the bottom buttons step aside, so they don't sit on top of the keyboard.
+  useEffect(() => {
+    const shown = Keyboard.addListener("keyboardDidShow", () => setTyping(true));
+    const hidden = Keyboard.addListener("keyboardDidHide", () => setTyping(false));
+    return () => {
+      shown.remove();
+      hidden.remove();
+    };
+  }, []);
 
   const load = useCallback(async () => {
     setLesson(null);
@@ -120,20 +218,43 @@ export default function Lesson() {
     }, [id])
   );
 
-  async function toggle() {
-    setSaving(true);
-    const result = await api.complete(lesson.id, !lesson.done);
-    setSaving(false);
-    if (!result.ok) return Alert.alert("Could not save", result.data?.error ?? "Please try again.");
-    setLesson((l) => ({ ...l, done: !l.done }));
-  }
-
   // Next/previous replace this screen, so Back always returns to the course.
   const go = (lessonId) => router.replace(`/lesson/${lessonId}`);
 
+  // Marks the lesson done or not done, then does what the website does: finishing the last lesson shows the
+  // congratulations popup; otherwise "Mark as complete" moves on to the next open lesson. When the video ended (auto),
+  // the student stays and is offered the next lesson.
+  async function run(want, auto) {
+    setSaving(true);
+    const result = await api.complete(lesson.id, want);
+    setSaving(false);
+    if (!result.ok) {
+      if (!auto) Alert.alert("Could not save", result.data?.error ?? "Please try again.");
+      return;
+    }
+    setLesson((l) => ({ ...l, done: want }));
+    const r = result.data;
+    if (!want) return;
+    if (r.finished) {
+      setCelebrate({ name: r.studentName, course: r.courseTitle, thumbnail: r.courseThumbnail, lessons: r.lessonCount, durationMin: r.durationMin, code: r.certificateCode });
+    } else if (auto) {
+      setNotice({ next: r.nextLessonId ?? null });
+    } else if (r.nextLessonId) {
+      go(r.nextLessonId);
+    }
+  }
+
+  const toggle = () => run(!lesson.done, false);
+
+  // The video ended: complete the lesson, unless it already is.
+  function videoEnded() {
+    if (live.current.done || live.current.saving) return;
+    run(true, true);
+  }
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }} edges={["top", "bottom"]}>
-      <TopBar title={lesson?.title ?? "Lesson"} subtitle={lesson?.courseTitle} onBack={() => (router.canGoBack() ? router.back() : router.replace("/courses"))} />
+      <TopBar title={lesson?.courseTitle ?? "Lesson"} onBack={() => (router.canGoBack() ? router.back() : router.replace("/courses"))} />
       {!lesson && !error ? (
         <View style={{ flex: 1, overflow: "hidden" }}><LessonSkeleton /></View>
       ) : !lesson ? (
@@ -151,63 +272,156 @@ export default function Lesson() {
         </View>
       ) : (
         <>
-          <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
-            <Content lesson={lesson} onQuiz={() => router.push(`/quiz/${lesson.id}`)} />
-            <View style={styles.pad}>
+          <ScrollView contentContainerStyle={{ paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
+            <Content lesson={lesson} onQuiz={() => router.push(`/quiz/${lesson.id}`)} onVideoEnded={videoEnded} />
+            {/* The title, and beside it the complete button (like the bar under a lesson on the website). A quiz is
+                completed by handing it in, so it only shows that it is done. */}
+            <View style={styles.titleRow}>
               <Text style={styles.title}>{lesson.title}</Text>
-              {lesson.description ? <Html html={lesson.description} /> : null}
+              {lesson.type === "ASSIGNMENT" ? (
+                lesson.done ? (
+                  <View style={[styles.pill, styles.pillDone]}>
+                    <Ionicons name="checkmark-circle" size={16} color="#15803d" />
+                    <Text style={[styles.pillText, styles.pillTextDone]}>Completed</Text>
+                  </View>
+                ) : null
+              ) : (
+                <Pressable
+                  onPress={toggle}
+                  disabled={saving}
+                  style={({ pressed }) => [styles.pill, lesson.done && styles.pillDone, (pressed || saving) && { opacity: 0.7 }]}
+                  accessibilityRole="button"
+                  accessibilityState={{ checked: lesson.done, busy: saving }}
+                  accessibilityLabel={lesson.done ? "Completed. Tap to undo" : "Mark as complete"}
+                >
+                  {saving ? (
+                    <ActivityIndicator size="small" color={lesson.done ? "#15803d" : "#fff"} />
+                  ) : (
+                    <Ionicons name={lesson.done ? "checkmark-circle" : "checkmark-circle-outline"} size={16} color={lesson.done ? "#15803d" : "#fff"} />
+                  )}
+                  <Text style={[styles.pillText, lesson.done && styles.pillTextDone]}>{lesson.done ? "Completed" : "Mark as complete"}</Text>
+                </Pressable>
+              )}
             </View>
-            {lesson.resources.length ? (
-              <View style={styles.pad}>
-                <Text style={styles.heading}>Resources ({lesson.resources.length})</Text>
-                {lesson.resources.map((r) => (
-                  <Pressable key={r.id} onPress={() => openUrl(r.url)} disabled={!r.url} style={styles.resource}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.resName} numberOfLines={2}>{r.name}</Text>
-                      {r.size ? <Text style={styles.small}>{fileSize(r.size)}</Text> : null}
-                    </View>
-                    <Text style={styles.open}>{r.url ? "Open" : "Unavailable"}</Text>
-                  </Pressable>
-                ))}
-              </View>
-            ) : null}
+            {(() => {
+              // The page opens on the description, unless only the resources have something (like the website).
+              const shown = tab ?? (!lesson.description && lesson.resources.length ? "resources" : "description");
+              return (
+                <>
+                  <Tabs tab={shown} onChange={setTab} resources={lesson.resources.length} />
+                  <View style={styles.panel}>
+                    {shown === "description" ? (
+                      <>
+                        {lesson.description ? (
+                          <View style={styles.description}>
+                            <Html html={lesson.description} look="website" />
+                          </View>
+                        ) : (
+                          <Text style={styles.none}>No description for this chapter yet.</Text>
+                        )}
+                        <LessonComments key={lesson.id} lessonId={lesson.id} />
+                      </>
+                    ) : shown === "resources" ? (
+                      lesson.resources.length ? (
+                        <View style={[styles.card, { paddingVertical: 4 }]}>
+                          {lesson.resources.map((r, i) => (
+                            <Pressable key={r.id} onPress={() => openUrl(r.url)} disabled={!r.url} style={[styles.resource, i > 0 && styles.resourceLine]}>
+                              <View style={styles.resIcon}>
+                                <Ionicons name="document-attach-outline" size={18} color={colors.brand600} />
+                              </View>
+                              <View style={{ flex: 1 }}>
+                                <Text style={styles.resName} numberOfLines={2}>{r.name}</Text>
+                                {r.size ? <Text style={[styles.small, { textAlign: "left" }]}>{fileSize(r.size)}</Text> : null}
+                              </View>
+                              <Text style={styles.open}>{r.url ? "Open" : "Unavailable"}</Text>
+                            </Pressable>
+                          ))}
+                        </View>
+                      ) : (
+                        <Text style={styles.none}>No resources for this chapter yet.</Text>
+                      )
+                    ) : (
+                      <LessonQnA key={lesson.id} lessonId={lesson.id} />
+                    )}
+                  </View>
+                </>
+              );
+            })()}
           </ScrollView>
-          <View style={styles.footer}>
-            {lesson.type === "ASSIGNMENT" ? (
-              lesson.done ? <Text style={styles.small}>Completed ✓</Text> : null
-            ) : (
-              <Button title={lesson.done ? "Completed ✓ (tap to undo)" : "Mark as complete"} variant={lesson.done ? "soft" : "solid"} onPress={toggle} loading={saving} />
-            )}
-            <View style={styles.nav}>
-              <View style={{ flex: 1 }}>
-                {lesson.previousLessonId ? <Button title="Previous" variant="soft" onPress={() => go(lesson.previousLessonId)} /> : null}
-              </View>
-              <View style={{ flex: 1 }}>
-                {lesson.nextLessonId ? <Button title="Next" variant="soft" onPress={() => go(lesson.nextLessonId)} /> : null}
-              </View>
+          {notice ? (
+            <View style={styles.toast} accessibilityLiveRegion="polite">
+              <Ionicons name="checkmark-circle" size={20} color="#16a34a" />
+              <Text style={styles.toastText}>Lesson completed</Text>
+              {notice.next ? (
+                <Pressable onPress={() => go(notice.next)} hitSlop={6} style={styles.toastBtn} accessibilityRole="button">
+                  <Text style={styles.toastBtnText}>Next lesson</Text>
+                  <Ionicons name="chevron-forward" size={15} color="#fff" />
+                </Pressable>
+              ) : null}
+              <Pressable onPress={() => setNotice(null)} hitSlop={8} accessibilityLabel="Close">
+                <Ionicons name="close" size={18} color="#94a3b8" />
+              </Pressable>
             </View>
-          </View>
+          ) : null}
+          {lesson.previousLessonId || lesson.nextLessonId ? (
+            <View style={[styles.footer, typing && { display: "none" }]}>
+              {lesson.previousLessonId ? (
+                <Pressable onPress={() => go(lesson.previousLessonId)} hitSlop={8} style={({ pressed }) => [styles.navBtn, pressed && { opacity: 0.6 }]} accessibilityRole="button">
+                  <Ionicons name="chevron-back" size={18} color={colors.text} />
+                  <Text style={styles.navText}>Prev</Text>
+                </Pressable>
+              ) : null}
+              {lesson.nextLessonId ? (
+                <Pressable onPress={() => go(lesson.nextLessonId)} hitSlop={8} style={({ pressed }) => [styles.navBtn, pressed && { opacity: 0.6 }]} accessibilityRole="button">
+                  <Text style={styles.navText}>Next</Text>
+                  <Ionicons name="chevron-forward" size={18} color={colors.text} />
+                </Pressable>
+              ) : null}
+            </View>
+          ) : null}
         </>
       )}
+      <CompletionModal info={celebrate} onClose={() => setCelebrate(null)} />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 6 },
+  toast: { flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 12, marginBottom: 8, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12, backgroundColor: "#fff", boxShadow: "0px 4px 16px rgba(15, 23, 42, 0.14)" },
+  toastText: { flex: 1, fontSize: 14.5, fontWeight: "600", color: colors.text },
+  toastBtn: { flexDirection: "row", alignItems: "center", gap: 2, backgroundColor: colors.brand600, borderRadius: 999, paddingLeft: 12, paddingRight: 8, paddingVertical: 6 },
+  toastBtnText: { fontSize: 13, fontWeight: "600", color: "#fff" },
   video: { aspectRatio: 16 / 9, backgroundColor: "#000" },
   image: { width: "100%", aspectRatio: 4 / 3, backgroundColor: colors.surface },
   pad: { paddingHorizontal: 16, paddingTop: 16 },
-  title: { fontSize: 20, fontWeight: "700", color: colors.text, marginBottom: 8, lineHeight: 26 },
-  heading: { fontSize: 17, fontWeight: "700", color: colors.text, marginBottom: 8 },
+  titleRow: { flexDirection: "row", alignItems: "flex-start", gap: 12, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 4 },
+  title: { flex: 1, fontSize: 20, fontWeight: "700", color: colors.text, lineHeight: 26 },
+  pill: { flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 999, backgroundColor: colors.brand600, borderWidth: 1, borderColor: colors.brand600, marginTop: -2 },
+  pillDone: { backgroundColor: "#f0fdf4", borderColor: "#bbf7d0" },
+  pillText: { fontSize: 13, fontWeight: "600", color: "#fff" },
+  pillTextDone: { color: "#15803d" },
+  navBtn: { flexDirection: "row", alignItems: "center", gap: 4, paddingVertical: 6, paddingHorizontal: 4 },
+  navText: { fontSize: 15, fontWeight: "600", color: colors.text },
   notice: { backgroundColor: colors.surface, padding: 16, borderRadius: 12, margin: 0 },
   noticeText: { fontSize: 15, color: colors.muted, textAlign: "center", lineHeight: 21 },
   fileName: { fontSize: 14, color: colors.text, marginBottom: 10 },
   small: { fontSize: 13, color: colors.muted, textAlign: "center" },
   lockedTitle: { fontSize: 20, fontWeight: "600", color: colors.text, marginTop: 8 },
-  resource: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, borderTopWidth: 1, borderTopColor: colors.border },
+  tabs: { flexDirection: "row", gap: TAB_GAP, paddingHorizontal: TAB_PAD, paddingVertical: 6, marginTop: 8, backgroundColor: "#fff" },
+  tabHighlight: { position: "absolute", left: 0, top: 6, bottom: 6, borderRadius: 999, backgroundColor: colors.brand50 },
+  tab: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: 10, paddingHorizontal: 4, borderRadius: 999 },
+  tabText: { fontSize: 15, fontWeight: "600", color: "#64748b" },
+  tabTextOn: { color: colors.brand700 },
+  panel: { backgroundColor: colors.surface, padding: 16, minHeight: 280 },
+  card: { backgroundColor: "#fff", borderRadius: 8, padding: 14, boxShadow: "0px 2px 10px rgba(15, 23, 42, 0.08)" },
+  // As on the website: a white rounded box, no border or shadow, with roomy padding.
+  description: { backgroundColor: "#fff", borderRadius: 12, padding: 20 },
+  none: { fontSize: 14, color: "#64748b", textAlign: "center", paddingVertical: 16 },
+  resource: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
+  resourceLine: { borderTopWidth: 1, borderTopColor: "#f1f5f9" },
+  resIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
   resName: { fontSize: 15, color: colors.text },
   open: { fontSize: 14, fontWeight: "600", color: colors.brand700 },
-  footer: { padding: 12, gap: 10, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: "#fff" },
-  nav: { flexDirection: "row", gap: 10 },
+  footer: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 120, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: "#fff" },
 });

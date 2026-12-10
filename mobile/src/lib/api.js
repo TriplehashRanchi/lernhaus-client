@@ -137,6 +137,17 @@ export const api = {
   startQuiz: (lessonId) => authed(`/lessons/${encodeURIComponent(lessonId)}/assignment/start`, { method: "POST", body: {} }),
   submitQuiz: (lessonId, attemptId, answers) => authed(`/lessons/${encodeURIComponent(lessonId)}/assignment/submit`, { method: "POST", body: { attemptId, answers } }),
   complete: (id, done = true) => authed(`/lessons/${encodeURIComponent(id)}/complete`, { method: "POST", body: { done } }),
+  // A lesson's comments (newest first, each with its replies) and its Q&A, as on the website.
+  lessonComments: (lessonId, take = 20) => authed(`/lessons/${encodeURIComponent(lessonId)}/comments?take=${take}`),
+  addLessonComment: (lessonId, body, parentId) => authed(`/lessons/${encodeURIComponent(lessonId)}/comments`, { method: "POST", body: { body, parentId } }),
+  deleteLessonComment: (id) => authed(`/lesson-comments/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  questions: (lessonId, page = 1) => authed(`/lessons/${encodeURIComponent(lessonId)}/questions?page=${page}`),
+  // image: base64 of a JPG, PNG or WebP of up to 2 MB, or nothing.
+  askQuestion: (lessonId, { title, text, image }) => authed(`/lessons/${encodeURIComponent(lessonId)}/questions`, { method: "POST", body: { title, text, image } }),
+  question: (id) => authed(`/questions/${encodeURIComponent(id)}`),
+  deleteQuestion: (id) => authed(`/questions/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  replyToQuestion: (id, { text, image }) => authed(`/questions/${encodeURIComponent(id)}/replies`, { method: "POST", body: { text, image } }),
+  deleteReply: (id) => authed(`/question-replies/${encodeURIComponent(id)}`, { method: "DELETE" }),
 
   // Community
   communityMenu: () => authed("/community/menu"),

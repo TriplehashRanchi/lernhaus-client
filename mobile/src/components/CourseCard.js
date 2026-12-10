@@ -59,7 +59,7 @@ export function CourseCard({ course }) {
 
 const styles = StyleSheet.create({
   // No border: a soft shadow lifts the card off the grey page.
-  card: { backgroundColor: colors.card, borderRadius: 16, boxShadow: "0px 2px 10px rgba(15, 23, 42, 0.08)" },
+  card: { backgroundColor: colors.card, borderRadius: 8, boxShadow: "0px 2px 10px rgba(15, 23, 42, 0.08)" },
   // The picture sits inside the card with even space around it (lined up with the text) and its own rounded corners.
   frame: { paddingHorizontal: 14, paddingTop: 14 },
   picture: {

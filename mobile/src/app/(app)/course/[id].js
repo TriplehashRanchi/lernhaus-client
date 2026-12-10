@@ -65,9 +65,6 @@ function Lesson({ lesson, onOpen, last }) {
   const meta = [TYPE_LABEL[lesson.type] ?? "Lesson", duration(lesson.durationSec), lesson.resources ? `${lesson.resources} resource${lesson.resources === 1 ? "" : "s"}` : null].filter(Boolean).join(" · ");
   return (
     <Pressable disabled={lesson.locked} onPress={onOpen} style={({ pressed }) => [styles.lesson, !last && styles.lessonLine, pressed && { backgroundColor: colors.surface }]} accessibilityRole="button" accessibilityLabel={lesson.title}>
-      <View style={[styles.check, lesson.done && styles.checkDone]}>
-        {lesson.done ? <Ionicons name="checkmark" size={13} color="#fff" /> : lesson.locked ? <Ionicons name="lock-closed" size={11} color="#94a3b8" /> : null}
-      </View>
       <View style={[styles.typeIcon, lesson.locked && { backgroundColor: "#f1f5f9" }]}>
         <Ionicons name={TYPE_ICON[lesson.type] ?? "document-text"} size={15} color={lesson.locked ? "#94a3b8" : colors.brand600} />
       </View>
@@ -76,6 +73,10 @@ function Lesson({ lesson, onOpen, last }) {
           {lesson.title}
         </Text>
         <Text style={styles.lessonMeta}>{meta}</Text>
+      </View>
+      {/* Done, still to do (an empty circle) or locked, at the end of the row. */}
+      <View style={[styles.check, lesson.done && styles.checkDone, lesson.locked && styles.checkLocked]}>
+        {lesson.done ? <Ionicons name="checkmark" size={14} color="#fff" /> : lesson.locked ? <Ionicons name="lock-closed" size={11} color="#94a3b8" /> : null}
       </View>
     </Pressable>
   );
@@ -208,15 +209,18 @@ export default function Course() {
             <Text style={styles.creator}>{data.course.creatorName}</Text>
             <Text style={styles.title}>{data.course.title}</Text>
             {data.course.subtitle ? <Text style={styles.subtitle}>{data.course.subtitle}</Text> : null}
+            <View style={styles.progressRow}>
+              <Text style={styles.progressText}>
+                {data.progress.done} of {data.progress.total} lessons
+              </Text>
+              <Text style={styles.progressPercent}>{data.progress.percent}%</Text>
+            </View>
             <View style={styles.track}>
               <View style={[styles.fill, { width: `${data.progress.percent}%` }]} />
             </View>
-            <Text style={styles.percent}>
-              {data.progress.done} of {data.progress.total} lessons · {data.progress.percent}% complete
-            </Text>
             {data.nextLessonId ? (
-              <View style={{ marginTop: 14 }}>
-                <Button title={data.progress.done ? "Continue learning" : "Start course"} onPress={() => open(data.nextLessonId)} />
+              <View style={{ marginTop: 16 }}>
+                <Button icon="play" title={data.progress.done ? "Continue learning" : "Start course"} onPress={() => open(data.nextLessonId)} />
               </View>
             ) : null}
           </View>
@@ -278,32 +282,36 @@ const styles = StyleSheet.create({
   message: { fontSize: 15, color: colors.muted, textAlign: "center" },
   cover: { aspectRatio: 16 / 9, backgroundColor: "#e2e8f0" },
   head: { backgroundColor: "#fff", padding: 16, borderBottomWidth: 1, borderBottomColor: colors.border },
-  creator: { fontSize: 13, color: colors.muted },
-  title: { fontSize: 22, fontWeight: "700", color: colors.text, marginTop: 2, lineHeight: 28 },
+  creator: { fontSize: 12, fontWeight: "700", color: colors.brand600, letterSpacing: 0.8, textTransform: "uppercase" },
+  title: { fontSize: 22, fontWeight: "700", color: colors.text, marginTop: 4, lineHeight: 28 },
   subtitle: { fontSize: 15, color: colors.muted, marginTop: 4, lineHeight: 21 },
-  track: { height: 6, borderRadius: 3, backgroundColor: colors.border, overflow: "hidden", marginTop: 14 },
-  fill: { height: 6, backgroundColor: colors.brand600, borderRadius: 3 },
-  percent: { fontSize: 12, color: colors.muted, marginTop: 6 },
+  progressRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 16 },
+  progressText: { fontSize: 13, color: "#475569" },
+  progressPercent: { fontSize: 13, fontWeight: "700", color: colors.brand600 },
+  track: { height: 8, borderRadius: 4, backgroundColor: "#f1f5f9", overflow: "hidden", marginTop: 8 },
+  fill: { height: 8, backgroundColor: colors.brand600, borderRadius: 4 },
   contentHead: { paddingHorizontal: 16, paddingTop: 24, paddingBottom: 10 },
   heading: { fontSize: 18, fontWeight: "700", color: colors.text },
   summary: { fontSize: 13, color: "#64748b", marginTop: 3 },
-  list: { backgroundColor: "#fff", borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border },
-  sectionLine: { borderTopWidth: 1, borderTopColor: colors.border },
+  // Course content and About are cards like the ones on the Courses tab: inset, rounded, no border, a soft shadow.
+  list: { backgroundColor: "#fff", marginHorizontal: 16, borderRadius: 8, overflow: "hidden", boxShadow: "0px 2px 10px rgba(15, 23, 42, 0.08)" },
+  sectionLine: { borderTopWidth: 1, borderTopColor: "#f1f5f9" },
   sectionHead: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 14 },
   ring: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center" },
   ringText: { fontSize: 12, fontWeight: "700", color: "#334155" },
   sectionTitle: { fontSize: 15.5, fontWeight: "600", color: colors.text, lineHeight: 21 },
   sectionSub: { fontSize: 12.5, color: "#64748b", marginTop: 2 },
-  lessons: { backgroundColor: "#fcfcfd", borderTopWidth: 1, borderTopColor: "#f1f5f9" },
-  lesson: { flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 24, paddingRight: 16, paddingVertical: 12 },
-  lessonLine: { borderBottomWidth: 1, borderBottomColor: "#f1f5f9" },
-  check: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: "#cbd5e1", alignItems: "center", justifyContent: "center" },
+  lessons: { backgroundColor: "#f8fafc", borderTopWidth: 1, borderTopColor: "#f1f5f9" },
+  lesson: { flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 16, paddingRight: 16, paddingVertical: 12 },
+  lessonLine: { borderBottomWidth: 1, borderBottomColor: "#eef2f6" },
+  check: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: "#cbd5e1", alignItems: "center", justifyContent: "center" },
   checkDone: { backgroundColor: colors.success, borderColor: colors.success },
+  checkLocked: { borderWidth: 0, backgroundColor: "#f1f5f9" },
   typeIcon: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
   lessonTitle: { fontSize: 15, color: colors.text, lineHeight: 20 },
   lessonMeta: { fontSize: 12.5, color: "#64748b", marginTop: 2 },
   empty: { fontSize: 14, color: "#64748b", paddingHorizontal: 24, paddingVertical: 14 },
-  about: { backgroundColor: "#fff", marginTop: 24, paddingHorizontal: 16, paddingTop: 18, paddingBottom: 16, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border },
+  about: { backgroundColor: "#fff", marginTop: 24, marginHorizontal: 16, paddingHorizontal: 16, paddingTop: 18, paddingBottom: 16, borderRadius: 8, boxShadow: "0px 2px 10px rgba(15, 23, 42, 0.08)" },
   divider: { height: 1, backgroundColor: "#f1f5f9", marginTop: 12, marginBottom: 12 },
   fade: { position: "absolute", left: 0, right: 0, bottom: 0, height: 80 },
   more: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", marginTop: 12 },

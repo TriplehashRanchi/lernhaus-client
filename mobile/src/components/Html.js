@@ -4,7 +4,21 @@ import { WebView } from "react-native-webview";
 
 // Shows rich text from the server (it is cleaned on the server before it is sent) at its full height, inside a scrolling
 // screen. Links open in the phone's browser instead of inside the text.
-const page = (html) => `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
+// The website's "rich-text" look (globals.css), for text that should read exactly as it does there: 15px, relaxed lines,
+// slate-800, an even gap between blocks.
+const WEBSITE = `
+body{font-size:15px;line-height:1.625;color:#1e293b}
+#r p,#r ul,#r ol,#r h1,#r h2,#r h3,#r h4,#r blockquote,#r pre{margin:0}
+#r>*+*{margin-top:.75em}
+li{margin:0}
+h1{font-size:1.5em;font-weight:600;line-height:1.25}h2{font-size:1.25em;font-weight:600;line-height:1.3}h3{font-size:1.1em;font-weight:600;line-height:1.3}
+a{color:#f25c1f;text-decoration:underline;text-underline-offset:2px}
+code{border-radius:4px;background:#f1f5f9;padding:.1em .35em;font-size:.9em}pre{background:#f1f5f9;padding:.75em 1em;border-radius:8px}pre code{background:transparent;padding:0}
+blockquote{border-left:3px solid #e2e8f0;padding-left:1em;color:#64748b}
+img{display:block;max-width:100%;height:auto;border-radius:8px}
+`;
+
+const page = (html, extra = "") => `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 html,body{margin:0;padding:0;overflow:hidden}
 #r{display:flow-root}
@@ -14,6 +28,7 @@ p{margin:0 0 .6em}p:empty,p:has(>br:only-child){margin:0;line-height:.5}
 ul,ol{margin:.4em 0;padding-left:1.4em}li{margin:.15em 0}li>p{margin:0}
 h1,h2,h3,h4{line-height:1.3;margin:.8em 0 .4em}#r>:first-child{margin-top:0}#r>:last-child{margin-bottom:0}
 blockquote{margin:0;padding-left:12px;border-left:3px solid #e2e8f0;color:#1e293b}
+${extra}
 </style></head><body><div id="r">${html}</div>
 <script>
 var r=document.getElementById('r'),last=0;
@@ -26,13 +41,14 @@ document.addEventListener('load',send,true);
 send();setInterval(send,400);
 </script></body></html>`;
 
-export function Html({ html }) {
+// `look="website"` uses the website's text styles instead of the app's.
+export function Html({ html, look }) {
   const [height, setHeight] = useState(1);
   if (!html) return null;
   return (
     <WebView
       originWhitelist={["*"]}
-      source={{ html: page(html) }}
+      source={{ html: page(html, look === "website" ? WEBSITE : "") }}
       style={{ height, backgroundColor: "transparent" }}
       scrollEnabled={false}
       javaScriptEnabled
