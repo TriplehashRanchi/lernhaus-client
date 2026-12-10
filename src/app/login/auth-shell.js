@@ -19,6 +19,7 @@ export default function AuthShell({ children, footer = true }) {
               <Link href="/terms" className="hover:text-foreground">Terms of Service</Link>
               <Link href="/privacy" className="hover:text-foreground">Privacy Policy</Link>
               <Link href="/refund" className="hover:text-foreground">Refund Policy</Link>
+              {site.legal && <Link href="/contact" className="hover:text-foreground">Contact Us</Link>}
             </p>
           </footer>
         )}
