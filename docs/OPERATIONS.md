@@ -14,8 +14,11 @@ refuses the deployment, and is for non-commercial use only). On another host, de
 any scheduler as described below.
 
 `npm install` runs `prisma generate` (the `postinstall` script), so a build always has database code that
-matches the schema. Database changes are applied separately: `prisma migrate deploy` with the live
-`DATABASE_URL` and `DIRECT_URL`, before the new version goes live.
+matches the schema. Database changes are applied by `prisma migrate deploy` with the live `DATABASE_URL`
+and `DIRECT_URL`. On Coolify (AcademyPilot and every academy) the app's **post-deployment command** is
+`npx prisma migrate deploy`, so each deploy applies them itself; the log shows "Executing post-deployment
+command". Elsewhere, run it yourself before the new version goes live. Keep migrations additive (new tables
+and columns), because the old version still runs for the minute before the new one starts.
 
 Vercel accepts at most 4.5 MB in one request. Pictures that are sent together (community posts, certificate
 logo and signatures) are made smaller in the browser first; lesson files and videos go straight to storage.
