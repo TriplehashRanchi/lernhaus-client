@@ -15,7 +15,7 @@ import { api } from "@/lib/api";
 import { SITE_URL } from "@/lib/config";
 import { TYPE_LABEL, duration } from "@/lib/format";
 import { CourseSkeleton } from "@/components/Skeleton";
-import { colors } from "@/theme";
+import { createStyles, useColors } from "@/theme";
 
 // The website's lesson type icons, as the nearest built-in ones.
 const TYPE_ICON = { VIDEO: "play", TEXT: "document-text", LINK: "link", AUDIO: "headset", IMAGE: "image", PDF: "document-text", ASSIGNMENT: "clipboard", QUIZ: "clipboard" };
@@ -29,6 +29,8 @@ function totalTime(sec) {
 
 // A small ring that fills as the section's lessons are done; a full green one with a tick when all are.
 function Ring({ done, total, locked }) {
+  const colors = useColors();
+  const styles = useStyles();
   const size = 34;
   const stroke = 3;
   const r = (size - stroke) / 2;
@@ -36,22 +38,22 @@ function Ring({ done, total, locked }) {
   const all = total > 0 && done === total;
   if (locked) {
     return (
-      <View style={[styles.ring, { backgroundColor: "#f1f5f9" }]}>
-        <Ionicons name="lock-closed" size={14} color="#94a3b8" />
+      <View style={[styles.ring, { backgroundColor: colors.fill }]}>
+        <Ionicons name="lock-closed" size={14} color={colors.faint} />
       </View>
     );
   }
   if (all) {
     return (
       <View style={[styles.ring, { backgroundColor: colors.success }]}>
-        <Ionicons name="checkmark" size={18} color="#fff" />
+        <Ionicons name="checkmark" size={18} color={colors.onBrand} />
       </View>
     );
   }
   return (
     <View style={styles.ring}>
       <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke="#e2e8f0" strokeWidth={stroke} fill="none" />
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.border} strokeWidth={stroke} fill="none" />
         {done > 0 ? (
           <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.brand600} strokeWidth={stroke} fill="none" strokeLinecap="round" strokeDasharray={`${(c * done) / total} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
         ) : null}
@@ -62,21 +64,23 @@ function Ring({ done, total, locked }) {
 }
 
 function Lesson({ lesson, onOpen, last }) {
+  const colors = useColors();
+  const styles = useStyles();
   const meta = [TYPE_LABEL[lesson.type] ?? "Lesson", duration(lesson.durationSec), lesson.resources ? `${lesson.resources} resource${lesson.resources === 1 ? "" : "s"}` : null].filter(Boolean).join(" · ");
   return (
     <Pressable disabled={lesson.locked} onPress={onOpen} style={({ pressed }) => [styles.lesson, !last && styles.lessonLine, pressed && { backgroundColor: colors.surface }]} accessibilityRole="button" accessibilityLabel={lesson.title}>
-      <View style={[styles.typeIcon, lesson.locked && { backgroundColor: "#f1f5f9" }]}>
-        <Ionicons name={TYPE_ICON[lesson.type] ?? "document-text"} size={15} color={lesson.locked ? "#94a3b8" : colors.brand600} />
+      <View style={[styles.typeIcon, lesson.locked && { backgroundColor: colors.fill }]}>
+        <Ionicons name={TYPE_ICON[lesson.type] ?? "document-text"} size={15} color={lesson.locked ? colors.faint : colors.brand600} />
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={[styles.lessonTitle, lesson.locked && { color: "#94a3b8" }]} numberOfLines={2}>
+        <Text style={[styles.lessonTitle, lesson.locked && { color: colors.faint }]} numberOfLines={2}>
           {lesson.title}
         </Text>
         <Text style={styles.lessonMeta}>{meta}</Text>
       </View>
       {/* Done, still to do (an empty circle) or locked, at the end of the row. */}
       <View style={[styles.check, lesson.done && styles.checkDone, lesson.locked && styles.checkLocked]}>
-        {lesson.done ? <Ionicons name="checkmark" size={14} color="#fff" /> : lesson.locked ? <Ionicons name="lock-closed" size={11} color="#94a3b8" /> : null}
+        {lesson.done ? <Ionicons name="checkmark" size={14} color={colors.onBrand} /> : lesson.locked ? <Ionicons name="lock-closed" size={11} color={colors.faint} /> : null}
       </View>
     </Pressable>
   );
@@ -84,6 +88,8 @@ function Lesson({ lesson, onOpen, last }) {
 
 // "Your certificate is ready" (as on the website, once every lesson is done): open it, or copy its link.
 function CertificateCard({ certificate }) {
+  const colors = useColors();
+  const styles = useStyles();
   const [copied, setCopied] = useState(false);
   const timer = useRef(null);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -98,7 +104,7 @@ function CertificateCard({ certificate }) {
     <View style={styles.cert}>
       <View style={styles.certHead}>
         <View style={styles.certIcon}>
-          <Ionicons name="ribbon-outline" size={22} color="#fff" />
+          <Ionicons name="ribbon-outline" size={22} color={colors.onBrand} />
         </View>
         <View style={{ flex: 1 }}>
           <Text style={styles.certTitle}>Your certificate is ready</Text>
@@ -110,8 +116,8 @@ function CertificateCard({ certificate }) {
           <Text style={styles.certMainText}>View and download</Text>
         </Pressable>
         <Pressable onPress={copy} style={({ pressed }) => [styles.certCopy, pressed && { opacity: 0.8 }]} accessibilityRole="button" accessibilityLabel="Copy link">
-          <Ionicons name={copied ? "checkmark" : "link"} size={16} color={copied ? "#15803d" : colors.text} />
-          <Text style={[styles.certCopyText, copied && { color: "#15803d" }]}>{copied ? "Copied" : "Copy link"}</Text>
+          <Ionicons name={copied ? "checkmark" : "link"} size={16} color={copied ? colors.successText : colors.text} />
+          <Text style={[styles.certCopyText, copied && { color: colors.successText }]}>{copied ? "Copied" : "Copy link"}</Text>
         </Pressable>
       </View>
     </View>
@@ -123,6 +129,8 @@ const SPARE = 64; // a text only a little longer than that is simply shown whole
 
 // "About this course": a long text shows its beginning and "Read more", like the website.
 function About({ html }) {
+  const colors = useColors();
+  const styles = useStyles();
   const [height, setHeight] = useState(0);
   const [open, setOpen] = useState(false);
   const long = height > SHORT + SPARE;
@@ -138,7 +146,7 @@ function About({ html }) {
         {clipped ? (
           <View style={styles.fade} pointerEvents="none">
             {[0.15, 0.35, 0.55, 0.75, 0.92].map((o) => (
-              <View key={o} style={{ flex: 1, backgroundColor: `rgba(255,255,255,${o})` }} />
+              <View key={o} style={{ flex: 1, backgroundColor: colors.card, opacity: o }} />
             ))}
           </View>
         ) : null}
@@ -154,6 +162,8 @@ function About({ html }) {
 }
 
 export default function Course() {
+  const colors = useColors();
+  const styles = useStyles();
   const { id } = useLocalSearchParams();
   const router = useRouter();
   const [data, setData] = useState(null);
@@ -255,7 +265,7 @@ export default function Course() {
                         {s.locked ? s.lockText : `${s.done} of ${s.lessons.length} done`}
                       </Text>
                     </View>
-                    <Ionicons name={expanded ? "chevron-up" : "chevron-down"} size={20} color="#94a3b8" />
+                    <Ionicons name={expanded ? "chevron-up" : "chevron-down"} size={20} color={colors.faint} />
                   </Pressable>
                   {expanded ? (
                     <View style={styles.lessons}>
@@ -277,53 +287,53 @@ export default function Course() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
   message: { fontSize: 15, color: colors.muted, textAlign: "center" },
-  cover: { aspectRatio: 16 / 9, backgroundColor: "#e2e8f0" },
-  head: { backgroundColor: "#fff", padding: 16, borderBottomWidth: 1, borderBottomColor: colors.border },
+  cover: { aspectRatio: 16 / 9, backgroundColor: colors.border },
+  head: { backgroundColor: colors.card, padding: 16, paddingHorizontal: 12 },
   creator: { fontSize: 12, fontWeight: "700", color: colors.brand600, letterSpacing: 0.8, textTransform: "uppercase" },
   title: { fontSize: 22, fontWeight: "700", color: colors.text, marginTop: 4, lineHeight: 28 },
   subtitle: { fontSize: 15, color: colors.muted, marginTop: 4, lineHeight: 21 },
   progressRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 16 },
-  progressText: { fontSize: 13, color: "#475569" },
+  progressText: { fontSize: 13, color: colors.textMuted },
   progressPercent: { fontSize: 13, fontWeight: "700", color: colors.brand600 },
-  track: { height: 8, borderRadius: 4, backgroundColor: "#f1f5f9", overflow: "hidden", marginTop: 8 },
+  track: { height: 8, borderRadius: 4, backgroundColor: colors.fill, overflow: "hidden", marginTop: 8 },
   fill: { height: 8, backgroundColor: colors.brand600, borderRadius: 4 },
-  contentHead: { paddingHorizontal: 16, paddingTop: 24, paddingBottom: 10 },
+  contentHead: { paddingHorizontal: 12, paddingTop: 24, paddingBottom: 10 },
   heading: { fontSize: 18, fontWeight: "700", color: colors.text },
-  summary: { fontSize: 13, color: "#64748b", marginTop: 3 },
+  summary: { fontSize: 13, color: colors.subtle, marginTop: 3 },
   // Course content and About are cards like the ones on the Courses tab: inset, rounded, no border, a soft shadow.
-  list: { backgroundColor: "#fff", marginHorizontal: 16, borderRadius: 8, overflow: "hidden", boxShadow: "0px 2px 10px rgba(15, 23, 42, 0.08)" },
-  sectionLine: { borderTopWidth: 1, borderTopColor: "#f1f5f9" },
+  list: { backgroundColor: colors.card, marginHorizontal: 12, borderRadius: 8, overflow: "hidden", boxShadow: colors.cardShadow },
+  sectionLine: { borderTopWidth: 1, borderTopColor: colors.fill },
   sectionHead: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 14 },
   ring: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center" },
-  ringText: { fontSize: 12, fontWeight: "700", color: "#334155" },
+  ringText: { fontSize: 12, fontWeight: "700", color: colors.textSoft },
   sectionTitle: { fontSize: 15.5, fontWeight: "600", color: colors.text, lineHeight: 21 },
-  sectionSub: { fontSize: 12.5, color: "#64748b", marginTop: 2 },
-  lessons: { backgroundColor: "#f8fafc", borderTopWidth: 1, borderTopColor: "#f1f5f9" },
+  sectionSub: { fontSize: 12.5, color: colors.subtle, marginTop: 2 },
+  lessons: { backgroundColor: colors.fillSoft, borderTopWidth: 1, borderTopColor: colors.fill },
   lesson: { flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 16, paddingRight: 16, paddingVertical: 12 },
-  lessonLine: { borderBottomWidth: 1, borderBottomColor: "#eef2f6" },
-  check: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: "#cbd5e1", alignItems: "center", justifyContent: "center" },
+  lessonLine: { borderBottomWidth: 1, borderBottomColor: colors.fill },
+  check: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: colors.line, alignItems: "center", justifyContent: "center" },
   checkDone: { backgroundColor: colors.success, borderColor: colors.success },
-  checkLocked: { borderWidth: 0, backgroundColor: "#f1f5f9" },
+  checkLocked: { borderWidth: 0, backgroundColor: colors.fill },
   typeIcon: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
   lessonTitle: { fontSize: 15, color: colors.text, lineHeight: 20 },
-  lessonMeta: { fontSize: 12.5, color: "#64748b", marginTop: 2 },
-  empty: { fontSize: 14, color: "#64748b", paddingHorizontal: 24, paddingVertical: 14 },
-  about: { backgroundColor: "#fff", marginTop: 24, marginHorizontal: 16, paddingHorizontal: 16, paddingTop: 18, paddingBottom: 16, borderRadius: 8, boxShadow: "0px 2px 10px rgba(15, 23, 42, 0.08)" },
-  divider: { height: 1, backgroundColor: "#f1f5f9", marginTop: 12, marginBottom: 12 },
+  lessonMeta: { fontSize: 12.5, color: colors.subtle, marginTop: 2 },
+  empty: { fontSize: 14, color: colors.subtle, paddingHorizontal: 24, paddingVertical: 14 },
+  about: { backgroundColor: colors.card, marginTop: 24, marginHorizontal: 12, paddingHorizontal: 16, paddingTop: 18, paddingBottom: 16, borderRadius: 8, boxShadow: colors.cardShadow },
+  divider: { height: 1, backgroundColor: colors.fill, marginTop: 12, marginBottom: 12 },
   fade: { position: "absolute", left: 0, right: 0, bottom: 0, height: 80 },
   more: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", marginTop: 12 },
   moreText: { fontSize: 15, fontWeight: "600", color: colors.brand700 },
-  cert: { backgroundColor: colors.brand50, marginTop: 16, marginHorizontal: 16, padding: 16, borderRadius: 8, borderWidth: 1, borderColor: colors.brand100, gap: 14 },
+  cert: { backgroundColor: colors.brand50, marginTop: 12, marginHorizontal: 12, padding: 16, borderRadius: 8, borderWidth: 1, borderColor: colors.brand100, gap: 14 },
   certHead: { flexDirection: "row", alignItems: "center", gap: 12 },
   certIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.brand600, alignItems: "center", justifyContent: "center" },
   certTitle: { fontSize: 16, fontWeight: "700", color: colors.text },
-  certText: { fontSize: 13.5, color: "#475569", marginTop: 2, lineHeight: 19 },
+  certText: { fontSize: 13.5, color: colors.textMuted, marginTop: 2, lineHeight: 19 },
   certActions: { flexDirection: "row", gap: 8 },
   certMain: { flex: 1, height: 42, borderRadius: 21, backgroundColor: colors.brand600, alignItems: "center", justifyContent: "center" },
-  certMainText: { fontSize: 14.5, fontWeight: "600", color: "#fff" },
-  certCopy: { flexDirection: "row", alignItems: "center", gap: 6, height: 42, paddingHorizontal: 16, borderRadius: 21, borderWidth: 1, borderColor: colors.border, backgroundColor: "#fff" },
+  certMainText: { fontSize: 14.5, fontWeight: "600", color: colors.onBrand },
+  certCopy: { flexDirection: "row", alignItems: "center", gap: 6, height: 42, paddingHorizontal: 16, borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card },
   certCopyText: { fontSize: 14, fontWeight: "600", color: colors.text },
-});
+}));

@@ -1,13 +1,13 @@
-import { useEffect, useState } from "react";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Alert, Modal, Pressable, StyleSheet, View } from "react-native";
+import { useState } from "react";
+import { Modal, Pressable, StyleSheet, View } from "react-native";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/components/Text";
+import { useModeration } from "@/components/community/ReportSheet";
 import { useAuth } from "@/lib/auth";
-import { colors } from "@/theme";
+import { createStyles, useColors, useTheme } from "@/theme";
 
 const initials = (name) =>
   (name || "?")
@@ -18,6 +18,7 @@ const initials = (name) =>
     .toUpperCase();
 
 function Face({ user, size }) {
+  const colors = useColors();
   if (user?.avatarUrl) return <Image source={{ uri: user.avatarUrl }} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.brand100 }} contentFit="cover" />;
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.brand100, alignItems: "center", justifyContent: "center" }}>
@@ -28,6 +29,7 @@ function Face({ user, size }) {
 
 // A small card that drops down under the top-right buttons.
 function Dropdown({ open, onClose, children }) {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
@@ -40,37 +42,36 @@ function Dropdown({ open, onClose, children }) {
 // The buttons at the right of a main page's top bar, like the website's student bar: notifications and the account
 // (picture, name, e-mail and Log out).
 export function HeaderActions() {
+  const colors = useColors();
+  const styles = useStyles();
   const { user, signOut } = useAuth();
   const [open, setOpen] = useState(null); // "bell" | "account" | null
   const router = useRouter();
-  // Light or dark, remembered on the phone. The dark colours themselves are not built yet: for now this only switches
-  // the icon.
-  const [dark, setDark] = useState(false);
-  useEffect(() => {
-    AsyncStorage.getItem("ap.theme").then((v) => setDark(v === "dark"));
-  }, []);
-  const toggleTheme = () =>
-    setDark((d) => {
-      AsyncStorage.setItem("ap.theme", d ? "light" : "dark");
-      return !d;
-    });
+  // Light or dark: switches the whole app and is remembered (the Appearance setting in the menu can also follow the
+  // phone).
+  const { dark, setChoice } = useTheme();
+  const toggleTheme = () => setChoice(dark ? "light" : "dark");
   const close = () => setOpen(null);
 
+  const mod = useModeration();
   function logOut() {
     close();
-    Alert.alert("Log out", "Are you sure you want to log out?", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Log out", style: "destructive", onPress: signOut },
-    ]);
+    mod.confirm({
+      title: "Log out?",
+      message: "You will need a new code from your email to sign in again.",
+      icon: "log-out-outline",
+      action: "Log out",
+      onConfirm: signOut,
+    });
   }
 
   return (
     <View style={styles.row}>
       <Pressable onPress={toggleTheme} style={styles.round} hitSlop={4} accessibilityLabel={dark ? "Switch to light mode" : "Switch to dark mode"}>
-        <Ionicons name={dark ? "sunny-outline" : "moon-outline"} size={20} color="#334155" />
+        <Ionicons name={dark ? "sunny-outline" : "moon-outline"} size={20} color={colors.textSoft} />
       </Pressable>
       <Pressable onPress={() => setOpen("bell")} style={styles.round} hitSlop={4} accessibilityLabel="Notifications">
-        <Ionicons name="notifications-outline" size={21} color="#334155" />
+        <Ionicons name="notifications-outline" size={21} color={colors.textSoft} />
       </Pressable>
       <Pressable onPress={() => setOpen("account")} hitSlop={4} accessibilityLabel="Account menu">
         <Face user={user} size={38} />
@@ -101,39 +102,40 @@ export function HeaderActions() {
             close();
             router.push("/account");
           }}
-          style={({ pressed }) => [styles.item, pressed && { backgroundColor: "#f1f5f9" }]}
+          style={({ pressed }) => [styles.item, pressed && { backgroundColor: colors.fill }]}
           accessibilityRole="button"
         >
           <View style={styles.itemIcon}>
-            <Ionicons name="person-circle-outline" size={18} color="#475569" />
+            <Ionicons name="person-circle-outline" size={18} color={colors.textMuted} />
           </View>
           <Text style={styles.itemText}>My account</Text>
         </Pressable>
-        <Pressable onPress={logOut} style={({ pressed }) => [styles.logout, pressed && { backgroundColor: "#fee2e2" }]} accessibilityRole="button">
+        <Pressable onPress={logOut} style={({ pressed }) => [styles.logout, pressed && { backgroundColor: colors.dangerSoft }]} accessibilityRole="button">
           <View style={styles.logoutIcon}>
             <Ionicons name="log-out-outline" size={17} color={colors.danger} />
           </View>
           <Text style={styles.logoutText}>Log out</Text>
         </Pressable>
       </Dropdown>
+      {mod.sheets}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   row: { flexDirection: "row", alignItems: "center", gap: 10 },
-  round: { width: 38, height: 38, borderRadius: 19, backgroundColor: "#f1f5f9", alignItems: "center", justifyContent: "center" },
-  dropdown: { position: "absolute", right: 12, width: 240, backgroundColor: "#fff", borderRadius: 8, padding: 8, boxShadow: "0px 8px 24px rgba(15, 23, 42, 0.12)" },
-  label: { paddingHorizontal: 6, paddingTop: 4, fontSize: 12, fontWeight: "600", letterSpacing: 0.5, textTransform: "uppercase", color: "#64748b" },
-  muted: { paddingHorizontal: 6, paddingTop: 8, paddingBottom: 8, fontSize: 14, lineHeight: 20, color: "#64748b" },
+  round: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
+  dropdown: { position: "absolute", right: 12, width: 240, backgroundColor: colors.card, borderRadius: 8, padding: 8, boxShadow: `0px 8px 24px ${colors.shadow}` },
+  label: { paddingHorizontal: 6, paddingTop: 4, fontSize: 12, fontWeight: "600", letterSpacing: 0.5, textTransform: "uppercase", color: colors.subtle },
+  muted: { paddingHorizontal: 6, paddingTop: 8, paddingBottom: 8, fontSize: 14, lineHeight: 20, color: colors.subtle },
   me: { flexDirection: "row", alignItems: "center", gap: 10, padding: 4 },
   name: { fontSize: 15, fontWeight: "600", color: colors.text },
-  email: { fontSize: 12.5, color: "#64748b", marginTop: 1 },
+  email: { fontSize: 12.5, color: colors.subtle, marginTop: 1 },
   divider: { height: 1, backgroundColor: colors.border, marginVertical: 6 },
   item: { flexDirection: "row", alignItems: "center", gap: 10, padding: 6, borderRadius: 6, marginBottom: 6 },
-  itemIcon: { width: 30, height: 30, borderRadius: 15, backgroundColor: "#f1f5f9", alignItems: "center", justifyContent: "center" },
-  itemText: { fontSize: 14, fontWeight: "600", color: "#334155" },
-  logout: { flexDirection: "row", alignItems: "center", gap: 10, padding: 6, borderRadius: 6, backgroundColor: "#fef2f2" },
-  logoutIcon: { width: 30, height: 30, borderRadius: 15, backgroundColor: "#fee2e2", alignItems: "center", justifyContent: "center" },
+  itemIcon: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
+  itemText: { fontSize: 14, fontWeight: "600", color: colors.textSoft },
+  logout: { flexDirection: "row", alignItems: "center", gap: 10, padding: 6, borderRadius: 6, backgroundColor: colors.dangerBg },
+  logoutIcon: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.dangerSoft, alignItems: "center", justifyContent: "center" },
   logoutText: { fontSize: 14, fontWeight: "600", color: colors.danger },
-});
+}));

@@ -1,10 +1,10 @@
-import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View } from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View } from "react-native";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Text, TextInput } from "@/components/Text";
-import { colors } from "@/theme";
+import { createStyles, useColors } from "@/theme";
 
 function fileSize(bytes) {
   if (!bytes) return "";
@@ -14,6 +14,7 @@ function fileSize(bytes) {
 
 // Plays a picked video or audio file from the phone, with the usual controls.
 function Player({ uri, audio }) {
+  const styles = useStyles();
   const player = useVideoPlayer(uri, (p) => {
     p.loop = false;
   });
@@ -33,6 +34,8 @@ function Player({ uri, audio }) {
 // the document's name and size, with a caption box and the send button at the bottom.
 //   file: { uri, name, size, kind: "image" | "video" | "audio" | "file" } or null when closed
 export function SendPreview({ file, caption, onCaption, onSend, onCancel, sending }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Modal visible={Boolean(file)} animationType="slide" onRequestClose={sending ? () => {} : onCancel} statusBarTranslucent>
       <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
@@ -66,8 +69,8 @@ export function SendPreview({ file, caption, onCaption, onSend, onCancel, sendin
         <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
           <View style={styles.bottom}>
             <TextInput value={caption} onChangeText={onCaption} placeholder="Add a caption…" placeholderTextColor="#94a3b8" multiline maxLength={2000} style={styles.input} editable={!sending} />
-            <Pressable onPress={onSend} disabled={sending} style={styles.send} accessibilityLabel="Send">
-              {sending ? <ActivityIndicator color="#fff" /> : <Ionicons name="send" size={20} color="#fff" style={{ marginLeft: 2 }} />}
+            <Pressable onPress={onSend} disabled={sending} style={[styles.send, sending && { opacity: 0.5 }]} accessibilityLabel="Send">
+              <Ionicons name="send" size={20} color="#fff" style={{ marginLeft: 2 }} />
             </Pressable>
           </View>
           {sending ? <Text style={styles.sending}>Sending…</Text> : null}
@@ -77,7 +80,7 @@ export function SendPreview({ file, caption, onCaption, onSend, onCancel, sendin
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   screen: { flex: 1, backgroundColor: "#0b1220" },
   top: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 12, paddingVertical: 8 },
   round: { width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.12)", alignItems: "center", justifyContent: "center" },
@@ -93,4 +96,4 @@ const styles = StyleSheet.create({
   input: { flex: 1, minHeight: 46, maxHeight: 120, borderRadius: 23, backgroundColor: "rgba(255,255,255,0.1)", paddingHorizontal: 18, paddingTop: 12, paddingBottom: 12, fontSize: 16, color: "#fff" },
   send: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.brand600, alignItems: "center", justifyContent: "center" },
   sending: { textAlign: "center", fontSize: 12.5, color: "#94a3b8", paddingBottom: 6 },
-});
+}));

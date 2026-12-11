@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
+import { Refresh } from "@/components/Refresh";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "expo-router";
@@ -11,7 +12,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { Medal } from "@/components/gamification/Medal";
 import { PointCoin } from "@/components/gamification/PointCoin";
 import { api } from "@/lib/api";
-import { colors } from "@/theme";
+import { createStyles, useColors } from "@/theme";
 
 const number = (n) => Number(n ?? 0).toLocaleString("en-IN");
 
@@ -41,6 +42,8 @@ function BadgeIcon({ icon, size = 64, earned = true }) {
 }
 
 function Block({ b, period, onPeriod, switching }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.block}>
       <View style={styles.head}>
@@ -69,7 +72,7 @@ function Block({ b, period, onPeriod, switching }) {
                 <Text style={styles.badgeName} numberOfLines={2}>
                   {badge.name}
                 </Text>
-                <Text style={[styles.badgeSub, badge.earned && { color: "#15803d", fontWeight: "600" }]}>{badge.earned ? "Earned" : `At ${number(badge.threshold)} ${b.pointName}`}</Text>
+                <Text style={[styles.badgeSub, badge.earned && { color: colors.successText, fontWeight: "600" }]}>{badge.earned ? "Earned" : `At ${number(badge.threshold)} ${b.pointName}`}</Text>
               </View>
             ))}
           </View>
@@ -80,7 +83,6 @@ function Block({ b, period, onPeriod, switching }) {
         <View style={styles.section}>
           <View style={styles.boardHead}>
             <Text style={styles.sectionTitle}>Leaderboard</Text>
-            {switching ? <ActivityIndicator size="small" color={colors.brand600} /> : null}
           </View>
           <View style={styles.tabs}>
             {PERIODS.map((p) => (
@@ -92,7 +94,7 @@ function Block({ b, period, onPeriod, switching }) {
           {b.leaderboard.length === 0 ? (
             <Text style={styles.empty}>No one has points in this period yet.</Text>
           ) : (
-            <View style={styles.board}>
+            <View style={[styles.board, switching && { opacity: 0.5 }]}>
               {b.leaderboard.map((row, i) => (
                 <View key={i} style={[styles.row, i < b.leaderboard.length - 1 && styles.line, row.me && { backgroundColor: colors.brand50 }]}>
                   <Text style={[styles.place, row.rank <= 3 && { color: colors.brand600 }]}>#{row.rank}</Text>
@@ -116,17 +118,47 @@ function Block({ b, period, onPeriod, switching }) {
 }
 
 function AchievementsSkeleton() {
+  const styles = useStyles();
   return (
-    <View style={{ padding: 16 }}>
-      <View style={[styles.block, { gap: 14 }]}>
-        <Skeleton style={{ height: 20, width: 160, borderRadius: 4 }} />
-        <Skeleton style={{ height: 30, width: 200, borderRadius: 6 }} />
-        <View style={{ flexDirection: "row", gap: 14 }}>
-          {[0, 1, 2].map((i) => (
-            <Skeleton key={i} style={{ width: 60, height: 60, borderRadius: 30 }} />
-          ))}
+    // Like a coach's block: name, points with the rank, three badges, then the leaderboard with its period tabs.
+    <View style={{ padding: 12 }}>
+      <View style={styles.block}>
+        <View style={styles.head}>
+          <Skeleton style={{ height: 18, width: 170, borderRadius: 4 }} />
+          <View style={styles.totalRow}>
+            <Skeleton style={{ width: 32, height: 32, borderRadius: 16 }} />
+            <Skeleton style={{ height: 24, width: 70, borderRadius: 4 }} />
+            <Skeleton style={{ height: 13, width: 50, borderRadius: 4 }} />
+            <Skeleton style={{ height: 28, width: 84, borderRadius: 999, marginLeft: "auto" }} />
+          </View>
         </View>
-        <Skeleton style={{ height: 160, borderRadius: 10 }} />
+        <View style={styles.section}>
+          <Skeleton style={{ height: 15, width: 70, borderRadius: 4 }} />
+          <View style={styles.badges}>
+            {[0, 1, 2].map((i) => (
+              <View key={i} style={[styles.badge, { gap: 8 }]}>
+                <Skeleton style={{ width: 64, height: 64, borderRadius: 32 }} />
+                <Skeleton style={{ height: 12, width: 70, borderRadius: 4 }} />
+                <Skeleton style={{ height: 10, width: 50, borderRadius: 4 }} />
+              </View>
+            ))}
+          </View>
+        </View>
+        <View style={styles.section}>
+          <Skeleton style={{ height: 15, width: 100, borderRadius: 4 }} />
+          <Skeleton style={{ height: 40, borderRadius: 8, marginTop: 10 }} />
+          <View style={styles.board}>
+            {[0, 1, 2, 3].map((i) => (
+              <View key={i} style={[styles.row, i < 3 && styles.line]}>
+                <Skeleton style={{ height: 13, width: 24, borderRadius: 4 }} />
+                <View style={styles.who}>
+                  <Skeleton style={{ height: 14, width: i % 2 ? 110 : 140, borderRadius: 4 }} />
+                </View>
+                <Skeleton style={{ height: 14, width: 60, borderRadius: 4 }} />
+              </View>
+            ))}
+          </View>
+        </View>
       </View>
     </View>
   );
@@ -134,6 +166,8 @@ function AchievementsSkeleton() {
 
 // Achievements: the student's points, badges, rank and leaderboard for each coach who switched points on.
 export default function Achievements() {
+  const colors = useColors();
+  const styles = useStyles();
   const [period, setPeriod] = useState("all");
   const [blocks, setBlocks] = useState(null);
   const [error, setError] = useState("");
@@ -181,7 +215,7 @@ export default function Achievements() {
           </View>
         </View>
       ) : (
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 16, flexGrow: 1 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.brand600} />}>
+        <ScrollView contentContainerStyle={{ padding: 12, gap: 12, flexGrow: 1 }} refreshControl={<Refresh refreshing={refreshing} onRefresh={refresh} />}>
           {blocks.length ? (
             blocks.map((b) => <Block key={b.creator.id} b={b} period={period} onPeriod={choosePeriod} switching={switching} />)
           ) : (
@@ -199,38 +233,38 @@ export default function Achievements() {
   );
 }
 
-const styles = StyleSheet.create({
-  block: { backgroundColor: "#fff", borderRadius: 8, padding: 16, boxShadow: "0px 1px 3px rgba(15, 23, 42, 0.08)" },
+const useStyles = createStyles((colors) => ({
+  block: { backgroundColor: colors.card, borderRadius: 8, padding: 16, boxShadow: colors.cardShadow },
   head: { gap: 10 },
   coach: { fontSize: 18, fontWeight: "700", color: colors.text },
   totalRow: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
   total: { fontSize: 26, fontWeight: "700", color: colors.text },
-  pointName: { fontSize: 14, color: "#64748b" },
-  rank: { marginLeft: "auto", backgroundColor: colors.brand50, paddingHorizontal: 12, paddingVertical: 5, borderRadius: 14 },
+  pointName: { fontSize: 14, color: colors.subtle },
+  rank: { marginLeft: "auto", backgroundColor: colors.brand50, paddingHorizontal: 12, paddingVertical: 5, borderRadius: 999 },
   rankText: { fontSize: 13.5, fontWeight: "700", color: colors.brand700 },
   section: { marginTop: 20 },
   sectionTitle: { fontSize: 15.5, fontWeight: "700", color: colors.text },
   badges: { flexDirection: "row", flexWrap: "wrap", gap: 12, marginTop: 12 },
   badge: { width: "30%", flexGrow: 0, alignItems: "center", gap: 4 },
   badgeName: { fontSize: 13.5, fontWeight: "600", color: colors.text, textAlign: "center", marginTop: 4 },
-  badgeSub: { fontSize: 11.5, color: "#64748b", textAlign: "center" },
+  badgeSub: { fontSize: 11.5, color: colors.subtle, textAlign: "center" },
   boardHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  tabs: { flexDirection: "row", backgroundColor: "#f1f5f9", borderRadius: 10, padding: 3, marginTop: 10 },
-  tab: { flex: 1, height: 34, borderRadius: 8, alignItems: "center", justifyContent: "center" },
-  tabOn: { backgroundColor: "#fff", boxShadow: "0px 1px 2px rgba(15, 23, 42, 0.12)" },
-  tabText: { fontSize: 13, fontWeight: "600", color: "#64748b" },
+  tabs: { flexDirection: "row", backgroundColor: colors.fill, borderRadius: 8, padding: 3, marginTop: 10 },
+  tab: { flex: 1, height: 34, borderRadius: 6, alignItems: "center", justifyContent: "center" },
+  tabOn: { backgroundColor: colors.card, boxShadow: `0px 1px 2px ${colors.shadow}` },
+  tabText: { fontSize: 13, fontWeight: "600", color: colors.subtle },
   tabTextOn: { color: colors.text },
-  empty: { fontSize: 14, color: "#64748b", textAlign: "center", paddingVertical: 24 },
-  board: { marginTop: 12, borderWidth: 1, borderColor: colors.border, borderRadius: 10, overflow: "hidden" },
+  empty: { fontSize: 14, color: colors.subtle, textAlign: "center", paddingVertical: 24 },
+  board: { marginTop: 12, borderWidth: 1, borderColor: colors.border, borderRadius: 8, overflow: "hidden" },
   row: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, paddingVertical: 11 },
-  line: { borderBottomWidth: 1, borderBottomColor: "#f1f5f9" },
-  place: { width: 36, fontSize: 13.5, fontWeight: "700", color: "#64748b" },
+  line: { borderBottomWidth: 1, borderBottomColor: colors.fill },
+  place: { width: 36, fontSize: 13.5, fontWeight: "700", color: colors.subtle },
   who: { flex: 1, flexDirection: "row", alignItems: "center", gap: 6 },
   name: { flexShrink: 1, fontSize: 14.5, fontWeight: "500", color: colors.text },
   points: { fontSize: 14, fontWeight: "700", color: colors.text },
-  pointsUnit: { fontSize: 12, fontWeight: "500", color: "#64748b" },
+  pointsUnit: { fontSize: 12, fontWeight: "500", color: colors.subtle },
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
   emptyIcon: { width: 60, height: 60, borderRadius: 30, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center", marginBottom: 12 },
   emptyTitle: { fontSize: 18, fontWeight: "600", color: colors.text, textAlign: "center" },
-  emptyText: { fontSize: 14.5, color: "#64748b", textAlign: "center", marginTop: 6 },
-});
+  emptyText: { fontSize: 14.5, color: colors.subtle, textAlign: "center", marginTop: 6 },
+}));

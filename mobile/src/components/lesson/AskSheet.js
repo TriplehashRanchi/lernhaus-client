@@ -4,17 +4,20 @@ import { Button } from "@/components/Button";
 import { Text, TextInput } from "@/components/Text";
 import {
   FormSheet,
-  sheetStyles as styles,
+  useSheetStyles,
   useSheet,
 } from "@/components/lesson/FormSheet";
 import { PicturePicker } from "@/components/lesson/PicturePicker";
 import { RichEditor } from "@/components/lesson/RichEditor";
 import { api } from "@/lib/api";
+import { useColors } from "@/theme";
 
 const TITLE_MAX = 150; // the website's limit (the description's is checked on the server)
 
 // The form inside the sheet. It is mounted on each opening, so it always starts empty.
 function AskForm({ lessonId, onAsked }) {
+  const colors = useColors();
+  const styles = useSheetStyles();
   const sheet = useSheet();
   const [title, setTitle] = useState("");
   const [body, setBody] = useState(""); // the description, as HTML
@@ -55,7 +58,7 @@ function AskForm({ lessonId, onAsked }) {
         onChangeText={setTitle}
         onFocus={sheet.onFieldFocus}
         placeholder="Type your title"
-        placeholderTextColor="#94a3b8"
+        placeholderTextColor={colors.faint}
         maxLength={TITLE_MAX}
         autoFocus
         editable={!sending}
@@ -92,6 +95,7 @@ function AskForm({ lessonId, onAsked }) {
       <View style={{ marginTop: 20 }}>
         <Button
           title="Submit"
+          loadingTitle="Submitting…"
           onPress={submit}
           loading={sending}
           disabled={!title.trim()}

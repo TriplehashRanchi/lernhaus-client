@@ -1,20 +1,21 @@
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Text, TextInput } from "@/components/Text";
+import { CommentsSkeleton } from "@/components/Skeleton";
 import { Avatar } from "@/components/community/Avatar";
 import { LinkText } from "@/components/community/LinkText";
 import { useModeration } from "@/components/community/ReportSheet";
 import { api } from "@/lib/api";
 import { timeAgo } from "@/lib/time";
-import { colors } from "@/theme";
+import { createStyles, useColors } from "@/theme";
 
 const MAX = 2000; // the website's limit for a lesson comment
 const PAGE = 20;
-const SLATE_500 = "#64748b";
 
 // "CREATOR" or "TEAM" beside a reply from the school.
 function Badge({ team }) {
+  const styles = useStyles();
   return (
     <View style={styles.badge}>
       <Text style={styles.badgeText}>{team ? "TEAM" : "CREATOR"}</Text>
@@ -24,47 +25,55 @@ function Badge({ team }) {
 
 // One comment or reply: picture, name, how long ago, the text; a bin for what you may remove.
 function Entry({ row, onRemove }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
-    <View style={styles.entry}>
+    <View style={[styles.entry, row.pending && { opacity: 0.6 }]}>
       <Avatar name={row.author.name} url={row.author.avatarUrl} size={36} />
       <View style={{ flex: 1 }}>
         <View style={styles.nameRow}>
           <Text style={styles.name}>{row.author.name}</Text>
           {row.fromCreator ? <Badge team={row.author.isTeam} /> : null}
-          <Text style={styles.time}>· {timeAgo(row.createdAt)}</Text>
+          <Text style={styles.time}>
+            · {row.pending ? "Sending…" : timeAgo(row.createdAt)}
+          </Text>
         </View>
         <LinkText style={styles.body}>{row.body}</LinkText>
       </View>
-      {row.canRemove ? (
+      {row.canRemove && !row.pending ? (
         <Pressable
           onPress={onRemove}
           hitSlop={8}
           style={styles.bin}
           accessibilityLabel="Remove comment"
         >
-          <Ionicons name="trash-outline" size={17} color="#94a3b8" />
+          <Ionicons name="trash-outline" size={17} color={colors.faint} />
         </Pressable>
       ) : null}
     </View>
   );
 }
 
-// The box to write a comment or a reply, with your picture beside it.
+// The box to write a comment or a reply, with your picture beside it. Sending empties it at once (the comment shows
+// in the list, marked "Sending…"); if the server refuses, the text comes back with the reason under it.
 function Box({ me, placeholder, autoFocus, onSend }) {
+  const colors = useColors();
+  const styles = useStyles();
   const [text, setText] = useState("");
-  const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [focused, setFocused] = useState(false);
-  const ready = text.trim() && !sending;
+  const ready = text.trim();
 
   async function send() {
-    if (!ready) return;
-    setSending(true);
+    const body = text.trim();
+    if (!body) return;
+    setText("");
     setError("");
-    const problem = await onSend(text.trim());
-    setSending(false);
-    if (problem) setError(problem);
-    else setText("");
+    const problem = await onSend(body);
+    if (problem) {
+      setError(problem);
+      setText((now) => now || body);
+    }
   }
 
   return (
@@ -79,7 +88,7 @@ function Box({ me, placeholder, autoFocus, onSend }) {
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
             placeholder={placeholder}
-            placeholderTextColor="#94a3b8"
+            placeholderTextColor={colors.faint}
             maxLength={MAX}
             multiline
             autoFocus={autoFocus}
@@ -88,19 +97,14 @@ function Box({ me, placeholder, autoFocus, onSend }) {
             style={styles.input}
             accessibilityLabel={placeholder}
           />
-          {text.trim() || sending ? (
+          {ready ? (
             <Pressable
               onPress={send}
-              disabled={!ready}
               style={styles.send}
               hitSlop={6}
               accessibilityLabel="Send"
             >
-              {sending ? (
-                <ActivityIndicator color="#fff" size="small" />
-              ) : (
-                <Ionicons name="arrow-up" size={18} color="#fff" />
-              )}
+              <Ionicons name="arrow-up" size={18} color={colors.onBrand} />
             </Pressable>
           ) : null}
         </View>
@@ -112,16 +116,31 @@ function Box({ me, placeholder, autoFocus, onSend }) {
 
 // A comment, the "Reply" and "View N replies" links under it, then its replies and the reply box when open.
 function Thread({ comment, me, lessonId, onChanged, onRemove }) {
+  const colors = useColors();
+  const styles = useStyles();
   const [shown, setShown] = useState(false);
   const [replying, setReplying] = useState(false);
+  const [sending, setSending] = useState([]); // replies on their way to the server, shown faded
   const count = comment.replies.length;
 
   async function reply(text) {
-    const res = await api.addLessonComment(lessonId, text, comment.id);
-    if (!res.ok) return res.data?.error ?? "Could not post. Please try again.";
-    setReplying(false);
+    const temp = {
+      id: `pending-${Date.now()}`,
+      author: { name: me?.name, avatarUrl: me?.avatarUrl },
+      body: text,
+      createdAt: new Date().toISOString(),
+      pending: true,
+    };
     setShown(true);
-    onChanged();
+    setSending((list) => [...list, temp]);
+    const res = await api.addLessonComment(lessonId, text, comment.id);
+    if (!res.ok) {
+      setSending((list) => list.filter((r) => r.id !== temp.id));
+      return res.data?.error ?? "Could not post. Please try again.";
+    }
+    setReplying(false);
+    await onChanged();
+    setSending((list) => list.filter((r) => r.id !== temp.id));
   }
 
   return (
@@ -129,35 +148,41 @@ function Thread({ comment, me, lessonId, onChanged, onRemove }) {
       <View style={styles.card}>
         <Entry row={comment} onRemove={() => onRemove(comment.id)} />
       </View>
-      <View style={styles.links}>
-        <Pressable
-          onPress={() => setReplying((v) => !v)}
-          hitSlop={6}
-          accessibilityRole="button"
-          accessibilityState={{ expanded: replying }}
-        >
-          <Text style={styles.link}>Reply</Text>
-        </Pressable>
-        {count > 0 ? (
+      {comment.pending ? null : (
+        <View style={styles.links}>
           <Pressable
-            onPress={() => setShown((v) => !v)}
+            onPress={() => setReplying((v) => !v)}
             hitSlop={6}
-            style={styles.linkRow}
             accessibilityRole="button"
-            accessibilityState={{ expanded: shown }}
+            accessibilityState={{ expanded: replying }}
           >
-            <Ionicons name="return-down-forward" size={15} color={SLATE_500} />
-            <Text style={styles.link}>
-              {shown ? "Hide" : "View"} {count}{" "}
-              {count === 1 ? "reply" : "replies"}
-            </Text>
+            <Text style={styles.link}>Reply</Text>
           </Pressable>
-        ) : null}
-      </View>
+          {count > 0 ? (
+            <Pressable
+              onPress={() => setShown((v) => !v)}
+              hitSlop={6}
+              style={styles.linkRow}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: shown }}
+            >
+              <Ionicons
+                name="return-down-forward"
+                size={15}
+                color={colors.subtle}
+              />
+              <Text style={styles.link}>
+                {shown ? "Hide" : "View"} {count}{" "}
+                {count === 1 ? "reply" : "replies"}
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
+      )}
       {shown || replying ? (
         <View style={styles.replies}>
           {shown
-            ? comment.replies.map((r) => (
+            ? [...comment.replies, ...sending].map((r) => (
                 <View key={r.id} style={[styles.card, styles.replyCard]}>
                   <Entry row={r} onRemove={() => onRemove(r.id)} />
                 </View>
@@ -181,6 +206,8 @@ function Thread({ comment, me, lessonId, onChanged, onRemove }) {
 
 // The comments under a lesson, newest first, like the website's: anyone who can open the lesson reads and writes them.
 export function LessonComments({ lessonId }) {
+  const colors = useColors();
+  const styles = useStyles();
   const [data, setData] = useState(null); // { me, total, comments } or { error }
   const [take, setTake] = useState(PAGE);
   const mod = useModeration();
@@ -212,10 +239,26 @@ export function LessonComments({ lessonId }) {
     };
   }, [lessonId, take]);
 
+  // The new comment goes at the top at once, faded with "Sending…", and is swapped for the saved one when it lands.
   async function post(text) {
+    const temp = {
+      id: `pending-${Date.now()}`,
+      author: { name: data.me?.name, avatarUrl: data.me?.avatarUrl },
+      body: text,
+      createdAt: new Date().toISOString(),
+      replies: [],
+      pending: true,
+    };
+    setData((d) => ({ ...d, comments: [temp, ...d.comments] }));
     const res = await api.addLessonComment(lessonId, text);
-    if (!res.ok) return res.data?.error ?? "Could not post. Please try again.";
-    load();
+    if (!res.ok) {
+      setData((d) => ({
+        ...d,
+        comments: d.comments.filter((c) => c.id !== temp.id),
+      }));
+      return res.data?.error ?? "Could not post. Please try again.";
+    }
+    await load();
   }
 
   function remove(id) {
@@ -240,10 +283,7 @@ export function LessonComments({ lessonId }) {
         Comments{data?.total ? ` (${data.total})` : ""}
       </Text>
       {!data ? (
-        <ActivityIndicator
-          color={colors.brand600}
-          style={{ marginVertical: 16 }}
-        />
+        <CommentsSkeleton />
       ) : data.error ? (
         <Text style={styles.muted}>{data.error}</Text>
       ) : (
@@ -282,15 +322,15 @@ export function LessonComments({ lessonId }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   section: { gap: 12, marginTop: 24 },
   heading: { fontSize: 17, fontWeight: "700", color: colors.text },
-  muted: { fontSize: 14, color: SLATE_500 },
+  muted: { fontSize: 14, color: colors.subtle },
   card: {
-    backgroundColor: "#fff",
+    backgroundColor: colors.card,
     borderRadius: 8,
     padding: 14,
-    boxShadow: "0px 2px 10px rgba(15, 23, 42, 0.08)",
+    boxShadow: colors.cardShadow,
   },
   entry: { flexDirection: "row", gap: 12 },
   nameRow: {
@@ -300,8 +340,8 @@ const styles = StyleSheet.create({
     columnGap: 6,
   },
   name: { fontSize: 14.5, fontWeight: "600", color: colors.text },
-  time: { fontSize: 13, color: SLATE_500 },
-  body: { fontSize: 15, lineHeight: 21, color: "#1e293b", marginTop: 2 },
+  time: { fontSize: 13, color: colors.subtle },
+  body: { fontSize: 15, lineHeight: 21, color: colors.muted, marginTop: 2 },
   bin: {
     width: 28,
     height: 28,
@@ -318,7 +358,7 @@ const styles = StyleSheet.create({
     fontSize: 9.5,
     fontWeight: "700",
     letterSpacing: 0.5,
-    color: "#fff",
+    color: colors.onBrand,
   },
   links: {
     flexDirection: "row",
@@ -327,7 +367,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   linkRow: { flexDirection: "row", alignItems: "center", gap: 5 },
-  link: { fontSize: 13.5, fontWeight: "600", color: SLATE_500 },
+  link: { fontSize: 13.5, fontWeight: "600", color: colors.subtle },
   thread: { gap: 8 },
   replies: { marginLeft: 32, gap: 8 },
   replyCard: { padding: 12 },
@@ -339,8 +379,8 @@ const styles = StyleSheet.create({
     minHeight: 42,
     borderRadius: 21,
     borderWidth: 1,
-    borderColor: "#e2e8f0",
-    backgroundColor: "#fff",
+    borderColor: colors.border,
+    backgroundColor: colors.card,
     paddingLeft: 16,
     paddingRight: 5,
   },
@@ -366,7 +406,7 @@ const styles = StyleSheet.create({
   },
   error: {
     fontSize: 13,
-    color: colors.danger ?? "#dc2626",
+    color: colors.danger,
     marginTop: 6,
     marginLeft: 46,
   },
@@ -376,4 +416,4 @@ const styles = StyleSheet.create({
     color: colors.brand600,
     paddingVertical: 4,
   },
-});
+}));

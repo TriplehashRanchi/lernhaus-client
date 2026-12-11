@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
-import { FlatList, Pressable, RefreshControl, Share, StyleSheet, View } from "react-native";
+import { FlatList, Pressable, Share, View } from "react-native";
+import { Refresh } from "@/components/Refresh";
 import { Ionicons } from "@expo/vector-icons";
 import * as WebBrowser from "expo-web-browser";
 import { useFocusEffect } from "expo-router";
@@ -10,7 +11,7 @@ import { Text } from "@/components/Text";
 import { TopBar } from "@/components/TopBar";
 import { api } from "@/lib/api";
 import { SITE_URL } from "@/lib/config";
-import { colors } from "@/theme";
+import { createStyles, useColors } from "@/theme";
 
 // The main colours of each certificate design on the website (components/certificates/certificate-view.js).
 const DESIGNS = {
@@ -26,6 +27,7 @@ const open = (url) => WebBrowser.openBrowserAsync(url).catch(() => {});
 
 // A small picture of the certificate in its design's colours: the title, the student's name and the course.
 function Preview({ c }) {
+  const styles = useStyles();
   const d = DESIGNS[c.design] ?? DESIGNS.violet;
   return (
     <View style={[styles.sheet, { backgroundColor: d.bg }]}>
@@ -50,6 +52,8 @@ function Preview({ c }) {
 }
 
 function CertificateCard({ c }) {
+  const colors = useColors();
+  const styles = useStyles();
   const url = `${SITE_URL}${c.path}`;
   return (
     <View style={styles.card}>
@@ -86,15 +90,21 @@ function CertificateCard({ c }) {
 }
 
 function ListSkeleton() {
+  const styles = useStyles();
   return (
-    <View style={{ padding: 16, gap: 16 }}>
+    <View style={{ padding: 12, gap: 12 }}>
       {[0, 1].map((i) => (
         <View key={i} style={styles.card}>
           <Skeleton style={{ aspectRatio: 297 / 210, borderRadius: 0 }} />
           <View style={{ padding: 14, gap: 8 }}>
-            <Skeleton style={{ height: 18, width: "70%", borderRadius: 4 }} />
-            <Skeleton style={{ height: 13, width: "45%", borderRadius: 4 }} />
-            <Skeleton style={{ height: 40, borderRadius: 20, marginTop: 6 }} />
+            <Skeleton style={{ height: 17, width: "70%", borderRadius: 4 }} />
+            <Skeleton style={{ height: 12, width: "40%", borderRadius: 4 }} />
+            <Skeleton style={{ height: 12, width: "35%", borderRadius: 4 }} />
+            {/* The View and Download buttons. */}
+            <View style={styles.actions}>
+              <Skeleton style={{ flex: 1, height: 42, borderRadius: 8 }} />
+              <Skeleton style={{ flex: 1, height: 42, borderRadius: 8 }} />
+            </View>
           </View>
         </View>
       ))}
@@ -105,6 +115,8 @@ function ListSkeleton() {
 // My certificates: every certificate the student earned. View opens it on the website, Download opens it there
 // with the save-as-PDF dialog, and Share sends its link.
 export default function Certificates() {
+  const colors = useColors();
+  const styles = useStyles();
   const [items, setItems] = useState(null);
   const [error, setError] = useState("");
   const [refreshing, setRefreshing] = useState(false);
@@ -146,8 +158,8 @@ export default function Certificates() {
           data={items}
           keyExtractor={(c) => c.id}
           renderItem={({ item }) => <CertificateCard c={item} />}
-          contentContainerStyle={{ padding: 16, gap: 16, flexGrow: 1 }}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.brand600} />}
+          contentContainerStyle={{ padding: 12, gap: 12, flexGrow: 1 }}
+          refreshControl={<Refresh refreshing={refreshing} onRefresh={refresh} />}
           ListEmptyComponent={
             <View style={styles.center}>
               <View style={styles.emptyIcon}>
@@ -163,8 +175,8 @@ export default function Certificates() {
   );
 }
 
-const styles = StyleSheet.create({
-  card: { backgroundColor: "#fff", borderRadius: 8, overflow: "hidden", boxShadow: "0px 1px 3px rgba(15, 23, 42, 0.08)" },
+const useStyles = createStyles((colors) => ({
+  card: { backgroundColor: colors.card, borderRadius: 8, overflow: "hidden", boxShadow: colors.cardShadow },
   sheet: { aspectRatio: 297 / 210, padding: 12 },
   frame: { flex: 1, borderWidth: 1.5, borderRadius: 4, padding: 4 },
   frameInner: { flex: 1, borderWidth: 1, borderRadius: 2, alignItems: "center", justifyContent: "center", paddingHorizontal: 16, gap: 4 },
@@ -173,14 +185,14 @@ const styles = StyleSheet.create({
   sheetName: { fontSize: 20, fontWeight: "700", color: "#0f172a", fontStyle: "italic", marginTop: 2 },
   sheetRule: { height: 1.5, width: "50%", marginVertical: 2 },
   course: { fontSize: 16.5, fontWeight: "700", color: colors.text },
-  meta: { fontSize: 13.5, color: "#64748b", marginTop: 2 },
+  meta: { fontSize: 13.5, color: colors.subtle, marginTop: 2 },
   actions: { flexDirection: "row", gap: 8, marginTop: 14 },
-  btn: { flex: 1, height: 42, borderRadius: 21, borderWidth: 1, borderColor: colors.border, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: "#fff" },
+  btn: { flex: 1, height: 42, borderRadius: 8, borderWidth: 1, borderColor: colors.border, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: colors.card },
   btnBrand: { backgroundColor: colors.brand50, borderColor: colors.brand50 },
   btnText: { fontSize: 14, fontWeight: "600", color: colors.text },
   iconBtn: { width: 42, height: 42, borderRadius: 21, borderWidth: 1, borderColor: colors.border, alignItems: "center", justifyContent: "center" },
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
   emptyIcon: { width: 60, height: 60, borderRadius: 30, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center", marginBottom: 12 },
   emptyTitle: { fontSize: 18, fontWeight: "600", color: colors.text },
-  emptyText: { fontSize: 14.5, color: "#64748b", textAlign: "center", marginTop: 6 },
-});
+  emptyText: { fontSize: 14.5, color: colors.subtle, textAlign: "center", marginTop: 6 },
+}));

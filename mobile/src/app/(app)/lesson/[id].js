@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Animated, Dimensions, Keyboard, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, Animated, Dimensions, Keyboard, Pressable, ScrollView, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@/components/Text";
 import { Image } from "expo-image";
@@ -20,7 +20,7 @@ import { LessonQnA } from "@/components/lesson/LessonQnA";
 import { CompletionModal } from "@/components/lesson/CompletionModal";
 import { AudioLesson } from "@/components/lesson/AudioLesson";
 import { PdfLesson } from "@/components/lesson/PdfLesson";
-import { colors } from "@/theme";
+import { createStyles, useColors } from "@/theme";
 
 const openUrl = (url) => url && WebBrowser.openBrowserAsync(url);
 
@@ -60,6 +60,7 @@ const player = (src, provider) =>
   `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#000}iframe{border:0;width:100%;height:100%}</style></head><body><iframe id="v" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen></iframe><script>window.SRC=${JSON.stringify(String(src)).replace(/</g, "\\u003c")};window.PROVIDER=${JSON.stringify(provider ?? "")};${ENDED_SCRIPT}</script></body></html>`;
 
 function Notice({ text }) {
+  const styles = useStyles();
   return (
     <View style={styles.notice}>
       <Text style={styles.noticeText}>{text}</Text>
@@ -69,6 +70,8 @@ function Notice({ text }) {
 
 // What the lesson shows, by its type.
 function Content({ lesson, onQuiz, onVideoEnded }) {
+  const styles = useStyles();
+  const colors = useColors();
   const c = lesson.content;
   if (!c) return null;
   if (c.kind === "video") {
@@ -110,11 +113,20 @@ function Content({ lesson, onQuiz, onVideoEnded }) {
   // Audio plays and a PDF shows right here, like on the website.
   if (c.kind === "audio") return c.url ? <AudioLesson url={c.url} name={c.name} size={c.size} /> : <Notice text="This audio file is not available." />;
   if (c.kind === "pdf") return c.url ? <PdfLesson url={c.url} name={c.name} /> : <Notice text="This document is not available." />;
+  // A quiz has no player, so it gets a box the same size as a video's, with the quiz icon and the Open quiz button.
   if (c.kind === "assignment") {
     return (
-      <View style={styles.pad}>
-        <Notice text={c.published ? "This lesson is a quiz. Complete it to finish the lesson." : "This quiz is not open yet."} />
-        {c.published ? <View style={{ marginTop: 12 }}><Button title="Open quiz" onPress={onQuiz} /></View> : null}
+      <View style={styles.quizBox}>
+        <View style={styles.quizIcon}>
+          <Ionicons name="help-circle-outline" size={28} color={colors.brand600} />
+        </View>
+        <Text style={styles.quizTitle}>Quiz</Text>
+        <Text style={styles.quizText}>{c.published ? "Complete it to finish the lesson." : "This quiz is not open yet."}</Text>
+        {c.published ? (
+          <View style={{ marginTop: 12 }}>
+            <Button title="Open quiz" icon="play" size="small" onPress={onQuiz} />
+          </View>
+        ) : null}
       </View>
     );
   }
@@ -134,6 +146,8 @@ const fileKind = (name) => (/\.([A-Za-z0-9]{1,5})$/.exec(name ?? "")?.[1] ?? "fi
 // One file in the Resources tab, like the website's: a document icon, the name, its type and size, and a round button
 // that saves it on the phone under its own name.
 function Resource({ file, last }) {
+  const colors = useColors();
+  const styles = useStyles();
   const [state, setState] = useState("idle"); // idle | busy | done
   async function save() {
     if (state === "busy") return;
@@ -149,7 +163,7 @@ function Resource({ file, last }) {
   }
   return (
     <View style={[styles.resource, !last && styles.resourceLine]}>
-      <Ionicons name="document" size={34} color="#cbd5e1" />
+      <Ionicons name="document" size={34} color={colors.line} />
       <View style={{ flex: 1 }}>
         <Text style={styles.resName} numberOfLines={1}>
           {file.name}
@@ -160,8 +174,8 @@ function Resource({ file, last }) {
         </Text>
       </View>
       {file.url ? (
-        <Pressable onPress={save} style={({ pressed }) => [styles.download, state === "done" && styles.downloadDone, pressed && { opacity: 0.8 }]} accessibilityRole="button" accessibilityLabel={`Download ${file.name}`}>
-          {state === "busy" ? <ActivityIndicator size="small" color="#fff" /> : <Ionicons name={state === "done" ? "checkmark" : "download-outline"} size={20} color="#fff" />}
+        <Pressable onPress={save} style={({ pressed }) => [styles.download, state === "done" && styles.downloadDone, (pressed || state === "busy") && { opacity: 0.5 }]} accessibilityRole="button" accessibilityLabel={`Download ${file.name}`}>
+          <Ionicons name={state === "done" ? "checkmark" : "download-outline"} size={20} color={colors.onBrand} />
         </Pressable>
       ) : (
         <Text style={styles.unavailable}>Unavailable</Text>
@@ -176,6 +190,7 @@ const TAB_GAP = 6; // between two tabs
 // The tabs under a lesson, as on the website: Description (with the comments under it), Resources and Q&A. They look like
 // a community channel's Feed and Messages tabs: they share the width, and a light orange highlight slides to the chosen one.
 function Tabs({ tab, onChange, resources }) {
+  const styles = useStyles();
   const tabs = [
     { id: "description", label: "Description" },
     { id: "resources", label: resources ? `Resources (${resources})` : "Resources" },
@@ -215,6 +230,8 @@ function Tabs({ tab, onChange, resources }) {
 }
 
 export default function Lesson() {
+  const colors = useColors();
+  const styles = useStyles();
   const { id } = useLocalSearchParams();
   const router = useRouter();
   const [lesson, setLesson] = useState(null);
@@ -305,7 +322,7 @@ export default function Lesson() {
       ? lesson.type === "ASSIGNMENT" ? (
           lesson.done ? (
             <View style={[styles.pill, styles.pillDone]}>
-              <Ionicons name="checkmark-circle" size={16} color="#15803d" />
+              <Ionicons name="checkmark-circle" size={16} color={colors.successText} />
               <Text style={[styles.pillText, styles.pillTextDone]}>Completed</Text>
             </View>
           ) : null
@@ -318,12 +335,8 @@ export default function Lesson() {
             accessibilityState={{ checked: lesson.done, busy: saving }}
             accessibilityLabel={lesson.done ? "Completed. Tap to undo" : "Mark as complete"}
           >
-            {saving ? (
-              <ActivityIndicator size="small" color={lesson.done ? "#15803d" : "#fff"} />
-            ) : (
-              <Ionicons name={lesson.done ? "checkmark-circle" : "checkmark-circle-outline"} size={16} color={lesson.done ? "#15803d" : "#fff"} />
-            )}
-            <Text style={[styles.pillText, lesson.done && styles.pillTextDone]}>{lesson.done ? "Completed" : "Mark as complete"}</Text>
+            <Ionicons name={lesson.done ? "checkmark-circle" : "checkmark-circle-outline"} size={16} color={lesson.done ? colors.successText : colors.onBrand} />
+            <Text style={[styles.pillText, lesson.done && styles.pillTextDone]}>{saving ? "Saving…" : lesson.done ? "Completed" : "Mark as complete"}</Text>
           </Pressable>
         )
       : null;
@@ -354,7 +367,7 @@ export default function Lesson() {
     ) : null;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }} edges={["top", "bottom"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.card }} edges={["top", "bottom"]}>
       <TopBar title={lesson?.courseTitle ?? "Lesson"} onBack={() => (router.canGoBack() ? router.back() : router.replace("/courses"))} />
       {!lesson && !error ? (
         <View style={{ flex: 1, overflow: "hidden" }}><LessonSkeleton /></View>
@@ -375,7 +388,7 @@ export default function Lesson() {
             <View style={styles.lockedPanel}>
               <View style={styles.lockBox} accessibilityRole="summary">
                 <View style={styles.lockIcon}>
-                  <Ionicons name="lock-closed" size={22} color="#94a3b8" />
+                  <Ionicons name="lock-closed" size={22} color={colors.faint} />
                 </View>
                 <Text style={styles.lockedTitle}>This lesson is not open yet</Text>
                 {lesson.lockText ? <Text style={styles.lockedText}>{lesson.lockText}</Text> : null}
@@ -430,16 +443,16 @@ export default function Lesson() {
           </ScrollView>
           {notice ? (
             <View style={styles.toast} accessibilityLiveRegion="polite">
-              <Ionicons name="checkmark-circle" size={20} color="#16a34a" />
+              <Ionicons name="checkmark-circle" size={20} color={colors.success} />
               <Text style={styles.toastText}>Lesson completed</Text>
               {notice.next ? (
                 <Pressable onPress={() => go(notice.next)} hitSlop={6} style={styles.toastBtn} accessibilityRole="button">
                   <Text style={styles.toastBtnText}>Next lesson</Text>
-                  <Ionicons name="chevron-forward" size={15} color="#fff" />
+                  <Ionicons name="chevron-forward" size={15} color={colors.onBrand} />
                 </Pressable>
               ) : null}
               <Pressable onPress={() => setNotice(null)} hitSlop={8} accessibilityLabel="Close">
-                <Ionicons name="close" size={18} color="#94a3b8" />
+                <Ionicons name="close" size={18} color={colors.faint} />
               </Pressable>
             </View>
           ) : null}
@@ -451,51 +464,56 @@ export default function Lesson() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 6 },
-  toast: { flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 12, marginBottom: 8, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12, backgroundColor: "#fff", boxShadow: "0px 4px 16px rgba(15, 23, 42, 0.14)" },
+  toast: { flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 12, marginBottom: 8, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 8, backgroundColor: colors.card, boxShadow: `0px 4px 16px ${colors.shadow}` },
   toastText: { flex: 1, fontSize: 14.5, fontWeight: "600", color: colors.text },
   toastBtn: { flexDirection: "row", alignItems: "center", gap: 2, backgroundColor: colors.brand600, borderRadius: 999, paddingLeft: 12, paddingRight: 8, paddingVertical: 6 },
-  toastBtnText: { fontSize: 13, fontWeight: "600", color: "#fff" },
+  toastBtnText: { fontSize: 13, fontWeight: "600", color: colors.onBrand },
   video: { aspectRatio: 16 / 9, backgroundColor: "#000" },
   image: { width: "100%", aspectRatio: 4 / 3, backgroundColor: colors.surface },
-  pad: { paddingHorizontal: 16, paddingTop: 16 },
-  textBox: { marginHorizontal: 16, marginTop: 16, backgroundColor: "#fff" },
-  titleRow: { flexDirection: "row", alignItems: "flex-start", gap: 12, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 4 },
+  pad: { paddingHorizontal: 12, paddingTop: 12 },
+  // A text lesson sits on the grey page colour (no white box), full width like a video.
+  textBox: { backgroundColor: colors.surface, paddingHorizontal: 12, paddingVertical: 12 },
+  titleRow: { flexDirection: "row", alignItems: "flex-start", gap: 12, paddingHorizontal: 12, paddingTop: 14, paddingBottom: 4 },
   title: { flex: 1, fontSize: 20, fontWeight: "700", color: colors.text, lineHeight: 26 },
   pill: { flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 999, backgroundColor: colors.brand600, borderWidth: 1, borderColor: colors.brand600 },
-  pillDone: { backgroundColor: "#f0fdf4", borderColor: "#bbf7d0" },
-  pillText: { fontSize: 13, fontWeight: "600", color: "#fff" },
-  pillTextDone: { color: "#15803d" },
+  pillDone: { backgroundColor: colors.successBg, borderColor: colors.successLine },
+  pillText: { fontSize: 13, fontWeight: "600", color: colors.onBrand },
+  pillTextDone: { color: colors.successText },
   navBtn: { flexDirection: "row", alignItems: "center", gap: 4, paddingVertical: 6, paddingHorizontal: 4 },
   navText: { fontSize: 15, fontWeight: "600", color: colors.text },
-  notice: { backgroundColor: colors.surface, padding: 16, borderRadius: 12, margin: 0 },
+  quizBox: { aspectRatio: 16 / 9, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center", paddingHorizontal: 24 },
+  quizIcon: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.card, alignItems: "center", justifyContent: "center", marginBottom: 8 },
+  quizTitle: { fontSize: 17, fontWeight: "700", color: colors.text },
+  quizText: { fontSize: 14, color: colors.textMuted, textAlign: "center", marginTop: 2 },
+  notice: { backgroundColor: colors.surface, padding: 16, borderRadius: 8, margin: 0 },
   noticeText: { fontSize: 15, color: colors.muted, textAlign: "center", lineHeight: 21 },
   small: { fontSize: 13, color: colors.muted, textAlign: "center" },
-  lockedPanel: { flexGrow: 1, backgroundColor: colors.surface, padding: 16, marginTop: 12 },
-  lockBox: { backgroundColor: "#fff", borderRadius: 12, paddingHorizontal: 24, paddingVertical: 36, alignItems: "center" },
-  lockIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: "#f1f5f9", alignItems: "center", justifyContent: "center" },
+  lockedPanel: { flexGrow: 1, backgroundColor: colors.surface, padding: 12, marginTop: 12 },
+  lockBox: { backgroundColor: colors.card, borderRadius: 8, boxShadow: colors.cardShadow, paddingHorizontal: 24, paddingVertical: 36, alignItems: "center" },
+  lockIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
   lockedTitle: { fontSize: 17, fontWeight: "600", color: colors.text, marginTop: 12, textAlign: "center" },
-  lockedText: { fontSize: 14, color: "#64748b", marginTop: 4, textAlign: "center", lineHeight: 20 },
-  tabs: { flexDirection: "row", gap: TAB_GAP, paddingHorizontal: TAB_PAD, paddingVertical: 6, marginTop: 8, backgroundColor: "#fff" },
+  lockedText: { fontSize: 14, color: colors.subtle, marginTop: 4, textAlign: "center", lineHeight: 20 },
+  tabs: { flexDirection: "row", gap: TAB_GAP, paddingHorizontal: TAB_PAD, paddingVertical: 6, marginTop: 8, backgroundColor: colors.card },
   tabHighlight: { position: "absolute", left: 0, top: 6, bottom: 6, borderRadius: 999, backgroundColor: colors.brand50 },
   tab: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: 10, paddingHorizontal: 4, borderRadius: 999 },
-  tabText: { fontSize: 15, fontWeight: "600", color: "#64748b" },
+  tabText: { fontSize: 15, fontWeight: "600", color: colors.subtle },
   tabTextOn: { color: colors.brand700 },
   // The grey area under the tabs reaches down to the bottom bar, however short the tab is.
-  panel: { flexGrow: 1, backgroundColor: colors.surface, padding: 16, paddingBottom: 40, minHeight: 280 },
-  card: { backgroundColor: "#fff", borderRadius: 8, padding: 14, boxShadow: "0px 2px 10px rgba(15, 23, 42, 0.08)" },
+  panel: { flexGrow: 1, backgroundColor: colors.surface, padding: 12, paddingBottom: 40, minHeight: 280 },
+  card: { backgroundColor: colors.card, borderRadius: 8, padding: 14, boxShadow: colors.cardShadow },
   // As on the website: a white rounded box, no border or shadow, with roomy padding.
-  description: { backgroundColor: "#fff", borderRadius: 12, padding: 20 },
-  none: { fontSize: 14, color: "#64748b", textAlign: "center", paddingVertical: 16 },
+  description: { backgroundColor: colors.card, borderRadius: 8, padding: 20, boxShadow: colors.cardShadow },
+  none: { fontSize: 14, color: colors.subtle, textAlign: "center", paddingVertical: 16 },
   resource: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
-  resourceLine: { borderBottomWidth: 1, borderBottomColor: "#f1f5f9" },
-  resMeta: { fontSize: 13, color: "#64748b", marginTop: 2 },
+  resourceLine: { borderBottomWidth: 1, borderBottomColor: colors.fill },
+  resMeta: { fontSize: 13, color: colors.subtle, marginTop: 2 },
   download: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.brand600, alignItems: "center", justifyContent: "center" },
-  downloadDone: { backgroundColor: "#16a34a" },
-  unavailable: { fontSize: 12, color: "#64748b" },
+  downloadDone: { backgroundColor: colors.success },
+  unavailable: { fontSize: 12, color: colors.subtle },
   resName: { fontSize: 15, fontWeight: "600", color: colors.text },
-  footer: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 120, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: "#fff" },
+  footer: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 120, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: colors.card },
   footerSides: { justifyContent: "space-between", gap: 8 },
   navSpace: { width: 64 },
-});
+}));

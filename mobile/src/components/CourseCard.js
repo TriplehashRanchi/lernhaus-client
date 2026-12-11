@@ -1,18 +1,21 @@
 import { StyleSheet, View } from "react-native";
 import { Text } from "@/components/Text";
 import { Image } from "expo-image";
-import { colors } from "@/theme";
+import { createStyles, useColors } from "@/theme";
 
-const STATE = {
-  "not-started": { label: "Not started", bg: "#f1f5f9", fg: colors.muted },
-  "in-progress": { label: "In progress", bg: colors.brand600, fg: "#fff" },
-  completed: { label: "Completed", bg: "#dcfce7", fg: "#166534" },
-};
+const states = (colors) => ({
+  "not-started": { label: "Not started", bg: colors.fill, fg: colors.muted },
+  "in-progress": { label: "In progress", bg: colors.brand600, fg: colors.onBrand },
+  completed: { label: "Completed", bg: colors.successSoft, fg: colors.successText },
+});
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 // One course in My courses: picture, creator, title, how many sections and lessons, and how far along the student is.
 export function CourseCard({ course }) {
+  const colors = useColors();
+  const styles = useStyles();
+  const STATE = states(colors);
   const state = STATE[course.state] ?? STATE["not-started"];
   return (
     <View style={styles.card}>
@@ -57,16 +60,16 @@ export function CourseCard({ course }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   // No border: a soft shadow lifts the card off the grey page.
-  card: { backgroundColor: colors.card, borderRadius: 8, boxShadow: "0px 2px 10px rgba(15, 23, 42, 0.08)" },
+  card: { backgroundColor: colors.card, borderRadius: 8, boxShadow: colors.cardShadow },
   // The picture sits inside the card with even space around it (lined up with the text) and its own rounded corners.
   frame: { paddingHorizontal: 14, paddingTop: 14 },
   picture: {
     width: "100%",
     aspectRatio: 16 / 9,
-    backgroundColor: "#e2e8f0",
-    borderRadius: 10,
+    backgroundColor: colors.border,
+    borderRadius: 8,
     overflow: "hidden",
   },
   badge: {
@@ -96,4 +99,4 @@ const styles = StyleSheet.create({
   },
   fill: { height: 6, backgroundColor: colors.brand600, borderRadius: 3 },
   percent: { fontSize: 12, color: colors.muted, marginTop: 4 },
-});
+}));

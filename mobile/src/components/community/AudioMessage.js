@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { Text } from "@/components/Text";
-import { colors } from "@/theme";
+import { useColors } from "@/theme";
 
 // Only one voice note or song plays at a time: starting one pauses the one before.
 let current = null;
@@ -16,6 +16,7 @@ function clock(seconds) {
 
 // An audio file in a chat message, played right in the bubble: play/pause, a bar to see and move the position, and the time.
 export function AudioMessage({ url, name, mine, onLongPress }) {
+  const colors = useColors();
   const player = useAudioPlayer(url, { updateInterval: 250 });
   const status = useAudioPlayerStatus(player);
   const [width, setWidth] = useState(0);
@@ -52,17 +53,13 @@ export function AudioMessage({ url, name, mine, onLongPress }) {
 
   const progress = status.duration ? Math.min(1, status.currentTime / status.duration) : 0;
   const loading = !status.isLoaded || (status.isBuffering && status.playing);
-  const fg = mine ? "#fff" : colors.brand600;
-  const track = mine ? "rgba(255,255,255,0.35)" : "#cbd5e1";
+  const fg = mine ? colors.onBrand : colors.brand600;
+  const track = mine ? "rgba(255,255,255,0.35)" : colors.line;
 
   return (
     <View style={styles.row}>
       <Pressable onPress={toggle} onLongPress={onLongPress} delayLongPress={300} style={[styles.button, { backgroundColor: mine ? "rgba(255,255,255,0.22)" : colors.brand50 }]} hitSlop={6} accessibilityLabel={status.playing ? `Pause ${name}` : `Play ${name}`}>
-        {loading && status.playing ? (
-          <ActivityIndicator size="small" color={fg} />
-        ) : (
-          <Ionicons name={status.playing ? "pause" : "play"} size={22} color={fg} style={status.playing ? null : { marginLeft: 2 }} />
-        )}
+        <Ionicons name={status.playing ? "pause" : "play"} size={22} color={fg} style={[status.playing ? null : { marginLeft: 2 }, loading && status.playing && { opacity: 0.5 }]} />
       </Pressable>
       <View style={{ flex: 1 }}>
         <Pressable onPress={seek} onLongPress={onLongPress} delayLongPress={300} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={styles.hit} accessibilityLabel="Move the position">
@@ -72,10 +69,10 @@ export function AudioMessage({ url, name, mine, onLongPress }) {
           <View style={[styles.knob, { left: Math.max(0, progress * width - 6), backgroundColor: fg }]} />
         </Pressable>
         <View style={styles.meta}>
-          <Text style={[styles.time, { color: mine ? "rgba(255,255,255,0.85)" : "#64748b" }]}>
+          <Text style={[styles.time, { color: mine ? "rgba(255,255,255,0.85)" : colors.subtle }]}>
             {status.playing || status.currentTime > 0 ? clock(status.currentTime) : clock(status.duration)}
           </Text>
-          <Text style={[styles.name, { color: mine ? "rgba(255,255,255,0.85)" : "#64748b" }]} numberOfLines={1}>
+          <Text style={[styles.name, { color: mine ? "rgba(255,255,255,0.85)" : colors.subtle }]} numberOfLines={1}>
             {name}
           </Text>
         </View>

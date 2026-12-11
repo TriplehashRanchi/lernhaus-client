@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, Animated, BackHandler, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, Animated, BackHandler, FlatList, Pressable, ScrollView, View } from "react-native";
+import { Refresh } from "@/components/Refresh";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useNavigation, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "@/components/Button";
-import { FeedSkeleton } from "@/components/Skeleton";
+import { FeedSkeleton, InboxSkeleton } from "@/components/Skeleton";
 import { Text, TextInput } from "@/components/Text";
 import { PostCard } from "@/components/community/PostCard";
 import { Sidebar } from "@/components/community/Sidebar";
@@ -15,10 +16,12 @@ import { Avatar } from "@/components/community/Avatar";
 import { HeaderActions } from "@/components/HeaderActions";
 import { ChatRoom } from "@/components/community/ChatRoom";
 import { timeAgo } from "@/lib/time";
-import { colors } from "@/theme";
+import { createStyles, useColors } from "@/theme";
 
 // The posts of the feed or of one channel, a page at a time, newest first (pinned ones on top).
 function Posts({ load, header, empty }) {
+  const colors = useColors();
+  const styles = useStyles();
   const router = useRouter();
   const [posts, setPosts] = useState(null);
   const [hasMore, setHasMore] = useState(false);
@@ -92,7 +95,7 @@ function Posts({ load, header, empty }) {
       data={posts}
       keyExtractor={(p) => p.id}
       contentContainerStyle={{ padding: 12, gap: 12, flexGrow: 1 }}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.brand600} colors={[colors.brand600]} />}
+      refreshControl={<Refresh refreshing={refreshing} onRefresh={refresh} />}
       ListHeaderComponent={header}
       onEndReached={more}
       onEndReachedThreshold={0.6}
@@ -101,7 +104,7 @@ function Posts({ load, header, empty }) {
       renderItem={({ item }) => <PostCard post={item} onOpen={() => router.push(`/post/${item.id}`)} onLike={() => toggleLike(item, patch)} />}
       ListEmptyComponent={
         <View style={styles.center}>
-          <Ionicons name="newspaper-outline" size={40} color="#94a3b8" />
+          <Ionicons name="newspaper-outline" size={40} color={colors.faint} />
           <Text style={styles.emptyTitle}>No posts yet</Text>
           <Text style={styles.emptyText}>{empty}</Text>
         </View>
@@ -124,6 +127,8 @@ function Channel({ id, onInfo }) {
 }
 
 function InboxRow({ icon, name, last, empty, unread, onPress }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.inboxRow, pressed && { backgroundColor: colors.surface }]}>
       {icon}
@@ -160,6 +165,8 @@ function useMyTopic() {
 
 // Messages: the conversation with each school the student learns from, and the channel chats they are in.
 function Inbox() {
+  const colors = useColors();
+  const styles = useStyles();
   const router = useRouter();
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
@@ -204,7 +211,7 @@ function Inbox() {
     setRefreshing(false);
   }
 
-  if (!data && !error) return <FeedSkeleton />;
+  if (!data && !error) return <InboxSkeleton />;
   if (!data)
     return (
       <View style={styles.center}>
@@ -241,12 +248,12 @@ function Inbox() {
       keyExtractor={(item) => (item.kind === "dm" ? `dm-${item.creatorId}` : `ch-${item.id}`)}
       contentContainerStyle={{ paddingBottom: 8, flexGrow: 1 }}
       keyboardShouldPersistTaps="handled"
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.brand600} colors={[colors.brand600]} />}
+      refreshControl={<Refresh refreshing={refreshing} onRefresh={refresh} />}
       ListHeaderComponent={
         <View style={styles.inboxHead}>
           <View style={styles.search}>
-            <Ionicons name="search" size={18} color="#94a3b8" />
-            <TextInput value={query} onChangeText={setQuery} placeholder="Search" placeholderTextColor="#94a3b8" style={styles.searchInput} accessibilityLabel="Search messages" />
+            <Ionicons name="search" size={18} color={colors.faint} />
+            <TextInput value={query} onChangeText={setQuery} placeholder="Search" placeholderTextColor={colors.faint} style={styles.searchInput} accessibilityLabel="Search messages" />
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 12 }}>
             {chips.map((c) => (
@@ -273,7 +280,7 @@ function Inbox() {
       }
       ListEmptyComponent={
         <View style={styles.center}>
-          <Ionicons name="chatbubble-ellipses-outline" size={40} color="#94a3b8" />
+          <Ionicons name="chatbubble-ellipses-outline" size={40} color={colors.faint} />
           <Text style={styles.emptyTitle}>{all.length ? "Nothing here" : "No messages yet"}</Text>
           <Text style={styles.emptyText}>{all.length ? "No chats match." : "Once you buy a course, you can message your creator here."}</Text>
         </View>
@@ -288,6 +295,7 @@ const TAB_GAP = 6; // between two tabs
 // A channel's tabs (Feed, Messages), sharing the width. A light orange highlight slides to the chosen one, with the
 // same spring as the bottom bar.
 function ChannelTabs({ tabs, current, onPick, unread }) {
+  const styles = useStyles();
   const [width, setWidth] = useState(0);
   const x = useRef(new Animated.Value(0)).current;
   const placed = useRef(false);
@@ -328,6 +336,8 @@ function ChannelTabs({ tabs, current, onPick, unread }) {
 // The Community tab: a header with the menu button, and the feed or the chosen channel. The menu (sidebar) has the
 // Feed, Messages and the channels, like the website.
 export default function Community() {
+  const colors = useColors();
+  const styles = useStyles();
   const [where, setWhere] = useState({ kind: "feed" });
   const [channelInfo, setChannelInfo] = useState(null);
   const [tab, setTab] = useState("feed"); // in a channel: "feed" or "messages"
@@ -392,7 +402,7 @@ export default function Community() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }} edges={["top"]}>
       <View style={styles.header}>
-        <Pressable onPress={() => setMenuOpen(true)} style={styles.menuBtn} hitSlop={6} accessibilityLabel="Open community menu">
+        <Pressable onPress={() => setMenuOpen(true)} style={styles.menuBtn} hitSlop={{ top: 6, bottom: 6, left: 12, right: 10 }} accessibilityLabel="Open community menu">
           <Ionicons name="menu" size={24} color={colors.text} />
           {unreadTotal > 0 ? <View style={styles.dot} /> : null}
         </Pressable>
@@ -428,33 +438,34 @@ export default function Community() {
   );
 }
 
-const styles = StyleSheet.create({
-  header: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: "#fff", borderBottomWidth: 1, borderBottomColor: colors.border },
-  menuBtn: { width: 42, height: 42, alignItems: "center", justifyContent: "center" },
-  dot: { position: "absolute", top: 9, right: 9, width: 9, height: 9, borderRadius: 5, backgroundColor: colors.brand600, borderWidth: 1.5, borderColor: "#fff" },
-  small: { fontSize: 12, color: "#64748b" },
+const useStyles = createStyles((colors) => ({
+  header: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: colors.card },
+  // The ☰ icon starts at the page edge, right beside the title (the tap area is widened with hitSlop).
+  menuBtn: { width: 28, height: 42, alignItems: "flex-start", justifyContent: "center" },
+  dot: { position: "absolute", top: 8, right: 0, width: 9, height: 9, borderRadius: 5, backgroundColor: colors.brand600, borderWidth: 1.5, borderColor: colors.card },
+  small: { fontSize: 12, color: colors.subtle },
   title: { fontSize: 18, fontWeight: "700", color: colors.text },
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 6 },
   emptyTitle: { fontSize: 18, fontWeight: "600", color: colors.text, marginTop: 6 },
   emptyText: { fontSize: 15, color: colors.muted, textAlign: "center" },
-  tabs: { flexDirection: "row", gap: TAB_GAP, paddingHorizontal: TAB_PAD, paddingVertical: 6, backgroundColor: "#fff" },
+  tabs: { flexDirection: "row", gap: TAB_GAP, paddingHorizontal: TAB_PAD, paddingVertical: 6, backgroundColor: colors.card },
   tabHighlight: { position: "absolute", left: 0, top: 6, bottom: 6, borderRadius: 999, backgroundColor: colors.brand50 },
   tab: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 10, borderRadius: 999 },
-  tabText: { fontSize: 15, fontWeight: "600", color: "#64748b" },
+  tabText: { fontSize: 15, fontWeight: "600", color: colors.subtle },
   tabTextOn: { color: colors.brand700 },
   inboxHead: { gap: 10, paddingTop: 12, paddingBottom: 10 },
-  search: { flexDirection: "row", alignItems: "center", gap: 8, marginHorizontal: 12, height: 42, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: "#cbd5e1", backgroundColor: "#fff" },
+  search: { flexDirection: "row", alignItems: "center", gap: 8, marginHorizontal: 12, height: 42, paddingHorizontal: 12, borderRadius: 8, backgroundColor: colors.card },
   searchInput: { flex: 1, fontSize: 15, color: colors.text, paddingVertical: 0 },
-  chip: { paddingHorizontal: 14, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: "#fff", borderWidth: 1, borderColor: colors.border },
+  chip: { paddingHorizontal: 14, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
   chipOn: { backgroundColor: colors.brand50, borderColor: colors.brand100 },
-  chipText: { fontSize: 14, fontWeight: "500", color: "#475569" },
+  chipText: { fontSize: 14, fontWeight: "500", color: colors.textMuted },
   chipTextOn: { fontWeight: "600", color: colors.brand700 },
-  inboxRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: "#fff", borderBottomWidth: 1, borderBottomColor: "#f1f5f9" },
+  inboxRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: colors.card, borderBottomWidth: 1, borderBottomColor: colors.fill },
   inboxTop: { flexDirection: "row", alignItems: "center", gap: 8 },
   inboxName: { flex: 1, fontSize: 15.5, fontWeight: "600", color: colors.text },
-  inboxTime: { fontSize: 12, color: "#64748b" },
-  inboxLast: { flex: 1, fontSize: 14, color: "#64748b", marginTop: 2 },
+  inboxTime: { fontSize: 12, color: colors.subtle },
+  inboxLast: { flex: 1, fontSize: 14, color: colors.subtle, marginTop: 2 },
   badge: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, backgroundColor: colors.brand600, alignItems: "center", justifyContent: "center" },
-  badgeText: { fontSize: 11.5, fontWeight: "700", color: "#fff" },
+  badgeText: { fontSize: 11.5, fontWeight: "700", color: colors.onBrand },
   emojiIcon: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
-});
+}));

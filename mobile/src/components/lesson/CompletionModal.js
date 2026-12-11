@@ -14,7 +14,7 @@ import { Ionicons } from "@expo/vector-icons";
 import * as WebBrowser from "expo-web-browser";
 import { Text } from "@/components/Text";
 import { SITE_URL } from "@/lib/config";
-import { colors } from "@/theme";
+import { createStyles, useColors } from "@/theme";
 
 const COLORS = [
   "#7c3aed",
@@ -105,6 +105,8 @@ function Confetti() {
 // otherwise { name, course, thumbnail, lessons, durationMin, code } (code is empty when the course has no certificate,
 // and then only "Continue" is offered).
 export function CompletionModal({ info, onClose }) {
+  const colors = useColors();
+  const styles = useStyles();
   const link = info?.code ? `${SITE_URL}/certificates/${info.code}` : null;
   const open = (url) => WebBrowser.openBrowserAsync(url).catch(() => {});
   const linkedIn = () =>
@@ -123,7 +125,7 @@ export function CompletionModal({ info, onClose }) {
       <View style={styles.backdrop}>
         <View style={styles.dialog}>
           <LinearGradient
-            colors={[colors.brand500, colors.brand700, "#9a3412"]}
+            colors={["#f56d33", "#d4480f", "#9a3412"]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.head}
@@ -199,13 +201,13 @@ export function CompletionModal({ info, onClose }) {
               </View>
               <View style={styles.doneRow}>
                 <View style={styles.doneLabel}>
-                  <Ionicons name="checkmark" size={16} color="#15803d" />
+                  <Ionicons name="checkmark" size={16} color={colors.successText} />
                   <Text style={styles.doneText}>Completed</Text>
                 </View>
                 <Text style={styles.percent}>100%</Text>
               </View>
               <LinearGradient
-                colors={[colors.brand500, colors.brand700]}
+                colors={["#f56d33", "#d4480f"]}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 0 }}
                 style={styles.bar}
@@ -222,7 +224,7 @@ export function CompletionModal({ info, onClose }) {
                   ]}
                   accessibilityRole="button"
                 >
-                  <Ionicons name="download-outline" size={20} color="#fff" />
+                  <Ionicons name="download-outline" size={20} color={colors.onBrand} />
                   <Text style={styles.primaryText}>Download certificate</Text>
                 </Pressable>
                 <View style={styles.pair}>
@@ -230,7 +232,7 @@ export function CompletionModal({ info, onClose }) {
                     onPress={linkedIn}
                     style={({ pressed }) => [
                       styles.outline,
-                      pressed && { backgroundColor: "#f8fafc" },
+                      pressed && { backgroundColor: colors.fillSoft },
                     ]}
                     accessibilityRole="button"
                     accessibilityLabel="Share on LinkedIn"
@@ -244,12 +246,12 @@ export function CompletionModal({ info, onClose }) {
                     onPress={() => open(link)}
                     style={({ pressed }) => [
                       styles.outline,
-                      pressed && { backgroundColor: "#f8fafc" },
+                      pressed && { backgroundColor: colors.fillSoft },
                     ]}
                     accessibilityRole="button"
                     accessibilityLabel="View certificate"
                   >
-                    <Ionicons name="open-outline" size={19} color="#1e293b" />
+                    <Ionicons name="open-outline" size={19} color={colors.muted} />
                     <Text style={styles.outlineText}>View</Text>
                   </Pressable>
                 </View>
@@ -274,10 +276,10 @@ export function CompletionModal({ info, onClose }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   backdrop: {
     flex: 1,
-    backgroundColor: "rgba(15, 23, 42, 0.55)",
+    backgroundColor: colors.backdrop,
     alignItems: "center",
     justifyContent: "center",
     padding: 20,
@@ -285,8 +287,8 @@ const styles = StyleSheet.create({
   dialog: {
     width: "100%",
     maxWidth: 420,
-    backgroundColor: "#fff",
-    borderRadius: 24,
+    backgroundColor: colors.card,
+    borderRadius: 12,
     overflow: "hidden",
   },
   head: {
@@ -327,17 +329,17 @@ const styles = StyleSheet.create({
   },
   body: { padding: 20, gap: 12 },
   summary: {
-    borderRadius: 16,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: "#f8fafc",
+    backgroundColor: colors.fillSoft,
     padding: 16,
   },
   row: { flexDirection: "row", alignItems: "center", gap: 14 },
   thumb: {
     width: 56,
     height: 56,
-    borderRadius: 12,
+    borderRadius: 8,
     overflow: "hidden",
     backgroundColor: colors.brand100,
     alignItems: "center",
@@ -349,7 +351,7 @@ const styles = StyleSheet.create({
     color: colors.text,
     lineHeight: 21,
   },
-  meta: { fontSize: 13.5, color: "#64748b", marginTop: 2 },
+  meta: { fontSize: 13.5, color: colors.subtle, marginTop: 2 },
   doneRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -358,24 +360,24 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   doneLabel: { flexDirection: "row", alignItems: "center", gap: 5 },
-  doneText: { fontSize: 14, fontWeight: "600", color: "#15803d" },
+  doneText: { fontSize: 14, fontWeight: "600", color: colors.successText },
   percent: { fontSize: 14, fontWeight: "600", color: colors.brand600 },
   bar: { height: 8, borderRadius: 4 },
   primary: {
     height: 50,
-    borderRadius: 12,
+    borderRadius: 8,
     backgroundColor: colors.brand600,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
   },
-  primaryText: { fontSize: 16, fontWeight: "600", color: "#fff" },
+  primaryText: { fontSize: 16, fontWeight: "600", color: colors.onBrand },
   pair: { flexDirection: "row", gap: 10 },
   outline: {
     flex: 1,
     height: 50,
-    borderRadius: 12,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: colors.border,
     flexDirection: "row",
@@ -383,7 +385,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 8,
   },
-  outlineText: { fontSize: 16, fontWeight: "600", color: "#1e293b" },
+  outlineText: { fontSize: 16, fontWeight: "600", color: colors.muted },
   linkedIn: {
     width: 20,
     height: 20,
@@ -393,4 +395,4 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   linkedInText: { fontSize: 11, fontWeight: "700", color: "#fff" },
-});
+}));

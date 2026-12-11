@@ -4,6 +4,7 @@ import { Text } from "@/components/Text";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { createStyles } from "@/theme";
 
 const TALLEST = 5 / 4; // a tall picture is shown at most this tall (height / width), like Instagram's 4:5
 const WIDEST = 1 / 1.91; // and a wide one at least this tall
@@ -11,6 +12,7 @@ const WIDEST = 1 / 1.91; // and a wide one at least this tall
 // A post's pictures, each shown whole at its own shape (never cropped). One picture is shown on its own; several can be
 // swiped through, with dots and a counter. The box takes the shape of the first picture. Tapping opens them full screen.
 export function PostImages({ images }) {
+  const styles = useStyles();
   const [open, setOpen] = useState(-1);
   const [width, setWidth] = useState(0);
   const [ratio, setRatio] = useState(3 / 4); // height / width of the first picture, once it has loaded
@@ -72,6 +74,7 @@ export function PostImages({ images }) {
 
 // Pictures full screen, swiping between them. `start` is the index to open at, or -1 when closed.
 export function Viewer({ images, start, onClose }) {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { width, height } = Dimensions.get("window");
   return (
@@ -97,13 +100,13 @@ export function Viewer({ images, start, onClose }) {
   );
 }
 
-const styles = StyleSheet.create({
-  box: { width: "100%", overflow: "hidden", backgroundColor: "#f1f5f9" },
+const useStyles = createStyles((colors) => ({
+  box: { width: "100%", overflow: "hidden", backgroundColor: colors.fill },
   counter: { position: "absolute", top: 10, right: 10, backgroundColor: "rgba(15,23,42,0.6)", borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },
   counterText: { fontSize: 12, fontWeight: "600", color: "#fff" },
   dots: { flexDirection: "row", justifyContent: "center", gap: 5, marginTop: -4 },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "#cbd5e1" },
-  dotOn: { backgroundColor: "#f25c1f" },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.line },
+  dotOn: { backgroundColor: colors.brand600 },
   viewer: { flex: 1, backgroundColor: "#000" },
   close: { position: "absolute", right: 14, width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.15)", alignItems: "center", justifyContent: "center" },
-});
+}));

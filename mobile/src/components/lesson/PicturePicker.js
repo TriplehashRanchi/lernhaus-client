@@ -3,7 +3,7 @@ import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { Text } from "@/components/Text";
-import { colors } from "@/theme";
+import { createStyles, useColors } from "@/theme";
 
 const MAX_BYTES = 2 * 1024 * 1024; // the website's limit for a question's picture
 
@@ -23,6 +23,8 @@ export async function choosePicture() {
 
 // One optional picture: an "Add a picture" square, or the chosen picture with a button to take it away.
 export function PicturePicker({ picture, onChange, onError, disabled }) {
+  const colors = useColors();
+  const styles = useStyles();
   async function pick() {
     const chosen = await choosePicture();
     if (chosen?.error) onError?.(chosen.error);
@@ -67,25 +69,25 @@ export function PicturePicker({ picture, onChange, onError, disabled }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   add: {
     width: 112,
     height: 88,
     borderRadius: 8,
     borderWidth: 1.5,
     borderStyle: "dashed",
-    borderColor: "#cbd5e1",
+    borderColor: colors.line,
     alignItems: "center",
     justifyContent: "center",
     gap: 4,
   },
-  addText: { fontSize: 12.5, fontWeight: "600", color: "#475569" },
+  addText: { fontSize: 12.5, fontWeight: "600", color: colors.textMuted },
   chosen: {
     width: 112,
     height: 88,
     borderRadius: 8,
     overflow: "hidden",
-    backgroundColor: "#e2e8f0",
+    backgroundColor: colors.border,
   },
   remove: {
     position: "absolute",
@@ -98,4 +100,4 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-});
+}));

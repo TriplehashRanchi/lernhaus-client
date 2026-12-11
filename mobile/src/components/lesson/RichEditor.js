@@ -1,9 +1,9 @@
 import { useMemo, useRef, useState } from "react";
-import { Modal, Pressable, StyleSheet, View } from "react-native";
+import { Modal, Pressable, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { WebView } from "react-native-webview";
 import { Text, TextInput } from "@/components/Text";
-import { colors } from "@/theme";
+import { createStyles, useColors } from "@/theme";
 
 // A small text editor like the website's for questions and replies: bold, italic, bulleted and numbered lists, and links.
 // It writes HTML; the server cleans it the same way as the website's editor (lib/rich-text.js), so only those survive.
@@ -12,12 +12,13 @@ import { colors } from "@/theme";
 const page = (
   placeholder,
   minHeight,
+  colors,
 ) => `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <style>
 html,body{margin:0;padding:0;background:transparent}
-#e{min-height:${minHeight}px;padding:12px 14px;outline:none;font-family:-apple-system,Roboto,sans-serif;font-size:15.5px;line-height:1.5;color:#0f172a;word-wrap:break-word;box-sizing:border-box}
-#e:empty:before{content:attr(data-placeholder);color:#94a3b8}
-#e p{margin:0 0 .5em}#e ul,#e ol{margin:.3em 0;padding-left:1.4em}#e a{color:#d4480f}
+#e{min-height:${minHeight}px;padding:12px 14px;outline:none;font-family:-apple-system,Roboto,sans-serif;font-size:15.5px;line-height:1.5;color:${colors.text};word-wrap:break-word;box-sizing:border-box}
+#e:empty:before{content:attr(data-placeholder);color:${colors.faint}}
+#e p{margin:0 0 .5em}#e ul,#e ol{margin:.3em 0;padding-left:1.4em}#e a{color:${colors.brand700}}
 #e>:last-child{margin-bottom:0}
 </style></head><body><div id="e" contenteditable="true" data-placeholder="${placeholder.replace(/"/g, "&quot;")}"></div>
 <script>
@@ -63,6 +64,8 @@ size();
 </script></body></html>`;
 
 function Tool({ icon, label, active, onPress }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       onPress={onPress}
@@ -76,7 +79,7 @@ function Tool({ icon, label, active, onPress }) {
         <Ionicons
           name={icon}
           size={18}
-          color={active ? colors.brand700 : "#334155"}
+          color={active ? colors.brand700 : colors.textSoft}
         />
       ) : (
         icon
@@ -94,16 +97,18 @@ export function RichEditor({
   invalid = false,
   onFocus,
 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const web = useRef(null);
   const [height, setHeight] = useState(minHeight);
   const [state, setState] = useState({});
   const [focused, setFocused] = useState(false);
   const [asking, setAsking] = useState(false); // the "Add link" box
   const [url, setUrl] = useState("");
-  // Built again only if the placeholder or height change (each rebuild starts an empty box).
+  // Built again only if the placeholder, height or colours change (each rebuild starts an empty box).
   const html = useMemo(
-    () => page(placeholder, minHeight),
-    [placeholder, minHeight],
+    () => page(placeholder, minHeight, colors),
+    [placeholder, minHeight, colors],
   );
 
   const run = (js) => web.current?.injectJavaScript(`${js};true;`);
@@ -246,7 +251,7 @@ export function RichEditor({
               value={url}
               onChangeText={setUrl}
               placeholder="https://example.com"
-              placeholderTextColor="#94a3b8"
+              placeholderTextColor={colors.faint}
               autoFocus
               autoCapitalize="none"
               autoCorrect={false}
@@ -278,12 +283,12 @@ export function RichEditor({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   box: {
     borderWidth: 1,
-    borderColor: "#cbd5e1",
+    borderColor: colors.line,
     borderRadius: 8,
-    backgroundColor: "#fff",
+    backgroundColor: colors.card,
     overflow: "hidden",
   },
   boxOn: { borderColor: colors.brand600 },
@@ -295,8 +300,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 4,
     borderBottomWidth: 1,
-    borderBottomColor: "#e2e8f0",
-    backgroundColor: "#f8fafc",
+    borderBottomColor: colors.border,
+    backgroundColor: colors.fillSoft,
   },
   tool: {
     width: 36,
@@ -306,11 +311,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   toolOn: { backgroundColor: colors.brand50 },
-  glyph: { fontSize: 16, color: "#334155" },
+  glyph: { fontSize: 16, color: colors.textSoft },
   glyphOn: { color: colors.brand700 },
   backdrop: {
     flex: 1,
-    backgroundColor: "rgba(15, 23, 42, 0.5)",
+    backgroundColor: colors.backdrop,
     alignItems: "center",
     justifyContent: "center",
     padding: 24,
@@ -318,15 +323,15 @@ const styles = StyleSheet.create({
   dialog: {
     width: "100%",
     maxWidth: 380,
-    backgroundColor: "#fff",
-    borderRadius: 16,
+    backgroundColor: colors.card,
+    borderRadius: 12,
     padding: 20,
     gap: 14,
   },
   dialogTitle: { fontSize: 17, fontWeight: "700", color: colors.text },
   urlInput: {
     borderWidth: 1,
-    borderColor: "#cbd5e1",
+    borderColor: colors.line,
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -341,7 +346,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  cancelText: { fontSize: 15, fontWeight: "600", color: "#475569" },
+  cancelText: { fontSize: 15, fontWeight: "600", color: colors.textMuted },
   ok: {
     height: 42,
     paddingHorizontal: 18,
@@ -350,5 +355,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  okText: { fontSize: 15, fontWeight: "600", color: "#fff" },
-});
+  okText: { fontSize: 15, fontWeight: "600", color: colors.onBrand },
+}));

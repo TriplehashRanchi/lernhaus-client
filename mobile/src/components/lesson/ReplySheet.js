@@ -4,7 +4,7 @@ import { Button } from "@/components/Button";
 import { Text } from "@/components/Text";
 import {
   FormSheet,
-  sheetStyles as styles,
+  useSheetStyles,
   useSheet,
 } from "@/components/lesson/FormSheet";
 import { PicturePicker } from "@/components/lesson/PicturePicker";
@@ -13,6 +13,7 @@ import { api } from "@/lib/api";
 
 // The form inside the sheet. It is mounted on each opening, so it always starts empty.
 function ReplyForm({ questionId, onReplied }) {
+  const styles = useSheetStyles();
   const sheet = useSheet();
   const [body, setBody] = useState(""); // the reply, as HTML
   const [picture, setPicture] = useState(null);
@@ -68,6 +69,7 @@ function ReplyForm({ questionId, onReplied }) {
       <View style={{ marginTop: 20 }}>
         <Button
           title="Publish"
+          loadingTitle="Publishing…"
           onPress={send}
           loading={sending}
           disabled={!ready}

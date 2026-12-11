@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, Share, StyleSheet, View } from "react-native";
+import { Pressable, Share, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@/components/Text";
 import { Avatar } from "@/components/community/Avatar";
@@ -8,12 +8,12 @@ import { PostImages } from "@/components/community/PostImages";
 import { SITE_URL } from "@/lib/config";
 import { timeAgo } from "@/lib/time";
 import { useModeration } from "@/components/community/ReportSheet";
-import { colors } from "@/theme";
+import { createStyles, useColors } from "@/theme";
 
-const GREY = "#64748b";
 const LINES = 3; // a long post shows this many lines in the feed, with "See more"
 
 function Body({ text, full }) {
+  const styles = useStyles();
   const [long, setLong] = useState(false);
   const [open, setOpen] = useState(false);
   if (!text) return null;
@@ -34,6 +34,7 @@ function Body({ text, full }) {
 
 // The original post inside a repost.
 function Repost({ repost }) {
+  const styles = useStyles();
   if (repost.missing) {
     return (
       <View style={styles.repost}>
@@ -67,6 +68,8 @@ function share(post) {
 // One post in the community: who wrote it and when, its text and pictures, and the like and comment buttons.
 // `full` shows the whole text (the post's own page); `onOpen` opens that page.
 export function PostCard({ post, full = false, onOpen, onLike }) {
+  const colors = useColors();
+  const styles = useStyles();
   const mod = useModeration();
   const options = () =>
     mod.menu({
@@ -96,7 +99,7 @@ export function PostCard({ post, full = false, onOpen, onLike }) {
           </View>
         ) : null}
         <Pressable onPress={options} hitSlop={10} style={styles.more} accessibilityRole="button" accessibilityLabel="Post options">
-          <Ionicons name="ellipsis-horizontal" size={20} color={GREY} />
+          <Ionicons name="ellipsis-horizontal" size={20} color={colors.subtle} />
         </Pressable>
       </View>
       {mod.sheets}
@@ -109,20 +112,20 @@ export function PostCard({ post, full = false, onOpen, onLike }) {
 
       <View style={styles.actions}>
         <Pressable onPress={onLike} style={styles.action} hitSlop={6} accessibilityRole="button" accessibilityLabel={post.likedByMe ? "Unlike" : "Like"}>
-          <Ionicons name={post.likedByMe ? "heart" : "heart-outline"} size={21} color={post.likedByMe ? colors.brand600 : GREY} />
+          <Ionicons name={post.likedByMe ? "heart" : "heart-outline"} size={21} color={post.likedByMe ? colors.brand600 : colors.subtle} />
           <Text style={[styles.count, post.likedByMe && { color: colors.brand600 }]}>{post.likes}</Text>
         </Pressable>
         <Pressable onPress={onOpen} disabled={!onOpen} style={styles.action} hitSlop={6} accessibilityRole="button" accessibilityLabel="Comments">
-          <Ionicons name="chatbubble-outline" size={19} color={GREY} />
+          <Ionicons name="chatbubble-outline" size={19} color={colors.subtle} />
           <Text style={styles.count}>{post.commentsOff ? "Off" : post.comments}</Text>
         </Pressable>
         <Pressable onPress={() => share(post)} style={styles.action} hitSlop={6} accessibilityRole="button" accessibilityLabel="Share">
-          <Ionicons name="share-social-outline" size={19} color={GREY} />
+          <Ionicons name="share-social-outline" size={19} color={colors.subtle} />
           <Text style={styles.count}>Share</Text>
         </Pressable>
         <View style={{ flex: 1 }} />
         <View style={styles.action}>
-          <Ionicons name="eye-outline" size={18} color={GREY} />
+          <Ionicons name="eye-outline" size={18} color={colors.subtle} />
           <Text style={styles.count}>{post.views}</Text>
         </View>
       </View>
@@ -130,20 +133,20 @@ export function PostCard({ post, full = false, onOpen, onLike }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   more: { width: 32, height: 32, alignItems: "center", justifyContent: "center", marginRight: -6 },
-  card: { backgroundColor: "#fff", borderRadius: 8, padding: 14, gap: 12, boxShadow: "0px 1px 2px rgba(15, 23, 42, 0.04), 0px 4px 14px rgba(15, 23, 42, 0.06)" },
+  card: { backgroundColor: colors.card, borderRadius: 8, padding: 14, gap: 12, boxShadow: colors.cardShadow },
   row: { flexDirection: "row", alignItems: "center", gap: 10 },
   name: { fontSize: 15, fontWeight: "600", color: colors.text },
-  time: { fontSize: 12.5, color: GREY, marginTop: 1 },
+  time: { fontSize: 12.5, color: colors.subtle, marginTop: 1 },
   pin: { flexDirection: "row", alignItems: "center", gap: 3, backgroundColor: colors.brand50, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
   pinText: { fontSize: 11.5, fontWeight: "600", color: colors.brand700 },
   body: { fontSize: 15, lineHeight: 22, color: colors.text },
   more: { marginTop: 4, fontSize: 14, fontWeight: "600", color: colors.brand600 },
-  repost: { borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 12, gap: 8 },
+  repost: { borderWidth: 1, borderColor: colors.border, borderRadius: 8, padding: 12, gap: 8 },
   repostName: { flexShrink: 1, fontSize: 14, fontWeight: "600", color: colors.text },
-  missing: { fontSize: 14, color: GREY, fontStyle: "italic" },
+  missing: { fontSize: 14, color: colors.subtle, fontStyle: "italic" },
   actions: { flexDirection: "row", alignItems: "center", gap: 18, paddingTop: 2 },
   action: { flexDirection: "row", alignItems: "center", gap: 5 },
-  count: { fontSize: 14, color: GREY, fontWeight: "500" },
-});
+  count: { fontSize: 14, color: colors.subtle, fontWeight: "500" },
+}));

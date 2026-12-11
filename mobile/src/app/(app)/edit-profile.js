@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
@@ -10,7 +10,7 @@ import { TopBar } from "@/components/TopBar";
 import { useModeration } from "@/components/community/ReportSheet";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { colors } from "@/theme";
+import { createStyles, useColors } from "@/theme";
 
 const MAX_PHOTO = 2 * 1024 * 1024;
 
@@ -26,6 +26,7 @@ const initials = (name) =>
 const localPhone = (phone) => (phone ? String(phone).replace(/^\+91/, "") : "");
 
 function Field({ label, error, hint, children }) {
+  const styles = useStyles();
   return (
     <View style={{ gap: 6 }}>
       <Text style={styles.label}>{label}</Text>
@@ -38,6 +39,8 @@ function Field({ label, error, hint, children }) {
 // Edit profile: the photo (choose a new one, or remove it), full name and mobile number. The e-mail is shown but
 // cannot change, as it is what the student signs in with.
 export default function EditProfile() {
+  const colors = useColors();
+  const styles = useStyles();
   const router = useRouter();
   const { user, updateUser } = useAuth();
   const sheets = useModeration();
@@ -105,9 +108,9 @@ export default function EditProfile() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }} edges={["top", "bottom"]}>
       <TopBar title="Edit profile" />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 18 }} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ padding: 12, gap: 18 }} keyboardShouldPersistTaps="handled">
           <View style={styles.photoBox}>
-            <Pressable onPress={photoOptions} disabled={photoBusy} accessibilityRole="button" accessibilityLabel="Change profile photo">
+            <Pressable onPress={photoOptions} disabled={photoBusy} style={photoBusy && { opacity: 0.5 }} accessibilityRole="button" accessibilityLabel="Change profile photo">
               {user?.avatarUrl ? (
                 <Image source={{ uri: user.avatarUrl }} style={styles.avatar} contentFit="cover" transition={150} />
               ) : (
@@ -115,21 +118,21 @@ export default function EditProfile() {
                   <Text style={styles.avatarText}>{initials(name || user?.email)}</Text>
                 </View>
               )}
-              <View style={styles.camera}>{photoBusy ? <ActivityIndicator size="small" color="#fff" /> : <Ionicons name="camera" size={16} color="#fff" />}</View>
+              <View style={styles.camera}><Ionicons name="camera" size={16} color={colors.onBrand} /></View>
             </Pressable>
             <Pressable onPress={photoOptions} disabled={photoBusy} hitSlop={8}>
-              <Text style={styles.photoLink}>{user?.avatarUrl ? "Change photo" : "Add a photo"}</Text>
+              <Text style={styles.photoLink}>{photoBusy ? "Uploading…" : user?.avatarUrl ? "Change photo" : "Add a photo"}</Text>
             </Pressable>
           </View>
 
           <View style={styles.card}>
             <Field label="Full name" error={errors.name}>
-              <TextInput value={name} onChangeText={setName} placeholder="Your full name" placeholderTextColor="#94a3b8" maxLength={80} autoCapitalize="words" style={[styles.input, errors.name && styles.inputBad]} />
+              <TextInput value={name} onChangeText={setName} placeholder="Your full name" placeholderTextColor={colors.faint} maxLength={80} autoCapitalize="words" style={[styles.input, errors.name && styles.inputBad]} />
             </Field>
             <Field label="Mobile number" error={errors.phone} hint="Optional. An Indian mobile number.">
               <View style={[styles.phoneRow, errors.phone && styles.inputBad]}>
                 <Text style={styles.prefix}>+91</Text>
-                <TextInput value={phone} onChangeText={(v) => setPhone(v.replace(/[^\d]/g, "").slice(0, 10))} placeholder="10-digit number" placeholderTextColor="#94a3b8" keyboardType="phone-pad" style={styles.phoneInput} />
+                <TextInput value={phone} onChangeText={(v) => setPhone(v.replace(/[^\d]/g, "").slice(0, 10))} placeholder="10-digit number" placeholderTextColor={colors.faint} keyboardType="phone-pad" style={styles.phoneInput} />
               </View>
             </Field>
             <Field label="Email" hint="You sign in with this email, so it can't be changed.">
@@ -137,7 +140,7 @@ export default function EditProfile() {
                 <Text style={styles.lockedText} numberOfLines={1}>
                   {user?.email}
                 </Text>
-                <Ionicons name="lock-closed-outline" size={16} color="#94a3b8" />
+                <Ionicons name="lock-closed-outline" size={16} color={colors.faint} />
               </View>
             </Field>
           </View>
@@ -146,7 +149,7 @@ export default function EditProfile() {
         </ScrollView>
         <View style={styles.bar}>
           <Pressable onPress={save} disabled={!changed || saving} style={[styles.save, (!changed || saving) && { opacity: 0.45 }]} accessibilityRole="button" accessibilityLabel="Save changes">
-            {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.saveText}>Save changes</Text>}
+            <Text style={styles.saveText}>{saving ? "Saving…" : "Save changes"}</Text>
           </Pressable>
         </View>
       </KeyboardAvoidingView>
@@ -155,24 +158,24 @@ export default function EditProfile() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   photoBox: { alignItems: "center", gap: 10, paddingTop: 6 },
   avatar: { width: 96, height: 96, borderRadius: 48, backgroundColor: colors.brand100, alignItems: "center", justifyContent: "center" },
   avatarText: { fontSize: 34, fontWeight: "700", color: colors.brand700 },
   camera: { position: "absolute", right: 0, bottom: 0, width: 32, height: 32, borderRadius: 16, backgroundColor: colors.brand600, borderWidth: 3, borderColor: colors.surface, alignItems: "center", justifyContent: "center" },
   photoLink: { fontSize: 14.5, fontWeight: "600", color: colors.brand600 },
-  card: { backgroundColor: "#fff", borderRadius: 8, padding: 16, gap: 16, boxShadow: "0px 1px 3px rgba(15, 23, 42, 0.08)" },
-  label: { fontSize: 13.5, fontWeight: "600", color: "#334155" },
-  input: { height: 48, borderRadius: 10, borderWidth: 1.5, borderColor: "#e2e8f0", paddingHorizontal: 14, fontSize: 16, color: colors.text, backgroundColor: "#fff" },
-  inputBad: { borderColor: "#dc2626" },
-  phoneRow: { flexDirection: "row", alignItems: "center", height: 48, borderRadius: 10, borderWidth: 1.5, borderColor: "#e2e8f0", backgroundColor: "#fff" },
-  prefix: { paddingLeft: 14, paddingRight: 10, fontSize: 16, color: "#475569", borderRightWidth: 1, borderRightColor: "#e2e8f0" },
+  card: { backgroundColor: colors.card, borderRadius: 8, padding: 16, gap: 16, boxShadow: colors.cardShadow },
+  label: { fontSize: 13.5, fontWeight: "600", color: colors.textSoft },
+  input: { height: 48, borderRadius: 8, borderWidth: 1.5, borderColor: colors.border, paddingHorizontal: 14, fontSize: 16, color: colors.text, backgroundColor: colors.card },
+  inputBad: { borderColor: colors.danger },
+  phoneRow: { flexDirection: "row", alignItems: "center", height: 48, borderRadius: 8, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.card },
+  prefix: { paddingLeft: 14, paddingRight: 10, fontSize: 16, color: colors.textMuted, borderRightWidth: 1, borderRightColor: colors.border },
   phoneInput: { flex: 1, height: 46, paddingHorizontal: 12, fontSize: 16, color: colors.text },
-  locked: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: "#f8fafc" },
-  lockedText: { flex: 1, fontSize: 16, color: "#64748b" },
-  hint: { fontSize: 12.5, color: "#64748b" },
-  error: { fontSize: 13, color: "#dc2626" },
-  bar: { padding: 16, paddingTop: 10, backgroundColor: colors.surface },
+  locked: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: colors.fillSoft },
+  lockedText: { flex: 1, fontSize: 16, color: colors.subtle },
+  hint: { fontSize: 12.5, color: colors.subtle },
+  error: { fontSize: 13, color: colors.danger },
+  bar: { padding: 12, paddingTop: 10, backgroundColor: colors.surface },
   save: { height: 50, borderRadius: 25, backgroundColor: colors.brand600, alignItems: "center", justifyContent: "center" },
-  saveText: { fontSize: 16, fontWeight: "600", color: "#fff" },
-});
+  saveText: { fontSize: 16, fontWeight: "600", color: colors.onBrand },
+}));

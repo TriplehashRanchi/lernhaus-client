@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
   FlatList,
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  StyleSheet,
   View,
 } from "react-native";
 import { Image } from "expo-image";
@@ -19,6 +17,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "@/components/Button";
 import { Text, TextInput } from "@/components/Text";
+import { ChatSkeleton } from "@/components/Skeleton";
 import { Avatar } from "@/components/community/Avatar";
 import { LinkText } from "@/components/community/LinkText";
 import { Viewer } from "@/components/community/PostImages";
@@ -30,11 +29,10 @@ import { AudioMessage } from "@/components/community/AudioMessage";
 import { VideoTile } from "@/components/community/VideoTile";
 import { api } from "@/lib/api";
 import { useLiveSignal } from "@/lib/live";
-import { colors } from "@/theme";
+import { createStyles, useColors } from "@/theme";
 
 const MAX = 2000; // the website's limit for a message
 const EVERY = 15000; // besides the live signal, an open chat checks this often, in case the connection drops
-const GREY = "#64748b";
 
 const clock = (at) =>
   new Date(at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -82,6 +80,7 @@ const MEDIA_W = 230; // the width of a photo or video in a message
 
 // A photo at its own shape (between fairly wide and fairly tall), filling the bubble's width.
 function ChatPhoto({ url, name, onPress, onLongPress }) {
+  const styles = useStyles();
   const [ratio, setRatio] = useState(1); // height / width, once loaded
   const h = Math.round(MEDIA_W * Math.min(1.35, Math.max(0.55, ratio)));
   return (
@@ -98,6 +97,8 @@ function ChatPhoto({ url, name, onPress, onLongPress }) {
 }
 
 function Attachment({ file, mine, onImage, onVideo, onLongPress }) {
+  const colors = useColors();
+  const styles = useStyles();
   if (file.isImage && file.url) return <ChatPhoto url={file.url} name={file.name} onPress={onImage} onLongPress={onLongPress} />;
   if (file.kind === "video" && file.url) {
     return <VideoTile url={file.url} width={MEDIA_W} label={[file.name, fileSize(file.size)].filter(Boolean).join(" · ")} onPress={() => onVideo(file.url)} onLongPress={onLongPress} />;
@@ -106,9 +107,9 @@ function Attachment({ file, mine, onImage, onVideo, onLongPress }) {
   const icon = file.kind === "audio" ? "musical-notes-outline" : "document-text-outline";
   return (
     <Pressable onPress={() => /^https?:/.test(file.url ?? "") && WebBrowser.openBrowserAsync(file.url)} onLongPress={onLongPress} delayLongPress={300} style={[styles.file, mine && styles.fileMine]} accessibilityLabel={`Open ${file.name}`}>
-      <Ionicons name={icon} size={22} color={mine ? "#fff" : colors.brand600} />
+      <Ionicons name={icon} size={22} color={mine ? colors.onBrand : colors.brand600} />
       <View style={{ flexShrink: 1 }}>
-        <Text style={[styles.fileName, mine && { color: "#fff" }]} numberOfLines={1}>
+        <Text style={[styles.fileName, mine && { color: colors.onBrand }]} numberOfLines={1}>
           {file.name}
         </Text>
         <Text style={[styles.fileSize, mine && { color: "rgba(255,255,255,0.8)" }]}>{fileSize(file.size)}</Text>
@@ -118,6 +119,8 @@ function Attachment({ file, mine, onImage, onVideo, onLongPress }) {
 }
 
 function Message({ m, showName, showDay, onLongPress, onImage, onVideo, onRetry, highlight }) {
+  const colors = useColors();
+  const styles = useStyles();
   const failed = m.status === "failed";
   // A photo or video sits in a thin frame of the bubble's colour, the text and time with their usual space.
   const media = !m.deleted && (m.attachment?.isImage || m.attachment?.kind === "video") && m.attachment?.url;
@@ -175,7 +178,7 @@ function Message({ m, showName, showDay, onLongPress, onImage, onVideo, onRetry,
                 </View>
               ) : null}
               {m.body ? (
-                <LinkText selectable={false} style={[styles.text, pad, m.mine && { color: "#fff" }]}>
+                <LinkText selectable={false} style={[styles.text, pad, m.mine && { color: colors.onBrand }]}>
                   {m.body}
                 </LinkText>
               ) : null}
@@ -210,6 +213,8 @@ function Message({ m, showName, showDay, onLongPress, onImage, onVideo, onRetry,
 // `header` shows the top bar with the back arrow and the chat's name (the chat's own screen); without it the chat fits
 // inside another page (a channel's Messages tab).
 export function ChatRoom({ scope, id, header = true }) {
+  const colors = useColors();
+  const styles = useStyles();
   const router = useRouter();
   const [messages, setMessages] = useState(null);
   const [room, setRoom] = useState(null); // { canWrite }
@@ -536,9 +541,7 @@ export function ChatRoom({ scope, id, header = true }) {
       ) : null}
 
       {messages === null && !error ? (
-        <View style={styles.center}>
-          <ActivityIndicator color={colors.brand600} />
-        </View>
+        <ChatSkeleton />
       ) : messages === null ? (
         <View style={styles.center}>
           <Text style={styles.muted}>{error}</Text>
@@ -553,7 +556,7 @@ export function ChatRoom({ scope, id, header = true }) {
         >
           {rows.length === 0 ? (
             <View style={styles.center}>
-              <Ionicons name="chatbubbles-outline" size={40} color="#94a3b8" />
+              <Ionicons name="chatbubbles-outline" size={40} color={colors.faint} />
               <Text style={styles.muted}>
                 {scope === "dm"
                   ? "Send a message. Your creator will answer here."
@@ -605,7 +608,7 @@ export function ChatRoom({ scope, id, header = true }) {
 
           {room && !room.canWrite ? (
             <View style={styles.readOnly}>
-              <Ionicons name="lock-closed-outline" size={16} color={GREY} />
+              <Ionicons name="lock-closed-outline" size={16} color={colors.subtle} />
               <Text style={styles.muted}>
                 Only the creator can write in this chat.
               </Text>
@@ -628,7 +631,7 @@ export function ChatRoom({ scope, id, header = true }) {
                     hitSlop={8}
                     accessibilityLabel="Stop editing"
                   >
-                    <Ionicons name="close" size={20} color={GREY} />
+                    <Ionicons name="close" size={20} color={colors.subtle} />
                   </Pressable>
                 </View>
               ) : null}
@@ -641,14 +644,14 @@ export function ChatRoom({ scope, id, header = true }) {
                     hitSlop={6}
                     accessibilityLabel="Send a photo or file"
                   >
-                    <Ionicons name="add" size={28} color="#334155" />
+                    <Ionicons name="add" size={28} color={colors.textSoft} />
                   </Pressable>
                 ) : null}
                 <TextInput
                   value={text}
                   onChangeText={setText}
                   placeholder="Write a message…"
-                  placeholderTextColor="#64748b"
+                  placeholderTextColor={colors.subtle}
                   multiline
                   maxLength={MAX}
                   style={styles.input}
@@ -662,15 +665,11 @@ export function ChatRoom({ scope, id, header = true }) {
                   ]}
                   accessibilityLabel={editing ? "Save" : "Send"}
                 >
-                  {sending ? (
-                    <ActivityIndicator color="#334155" size="small" />
-                  ) : (
-                    <Ionicons
-                      name={editing ? "checkmark" : "paper-plane-outline"}
-                      size={22}
-                      color="#334155"
-                    />
-                  )}
+                  <Ionicons
+                    name={editing ? "checkmark" : "paper-plane-outline"}
+                    size={22}
+                    color={colors.textSoft}
+                  />
                 </Pressable>
               </View>
             </View>
@@ -691,16 +690,14 @@ export function ChatRoom({ scope, id, header = true }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   header: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
     paddingHorizontal: 8,
     paddingVertical: 8,
-    backgroundColor: "#fff",
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    backgroundColor: colors.card,
   },
   back: {
     width: 36,
@@ -709,7 +706,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   title: { fontSize: 16, fontWeight: "600", color: colors.text },
-  subtitle: { fontSize: 12, color: GREY },
+  subtitle: { fontSize: 12, color: colors.subtle },
   pin: {
     flexDirection: "row",
     alignItems: "center",
@@ -731,14 +728,14 @@ const styles = StyleSheet.create({
     padding: 24,
     gap: 10,
   },
-  muted: { fontSize: 14, color: GREY, textAlign: "center" },
+  muted: { fontSize: 14, color: colors.subtle, textAlign: "center" },
   day: {
     alignSelf: "center",
     marginVertical: 10,
     fontSize: 12,
     fontWeight: "600",
-    color: GREY,
-    backgroundColor: "#eef2f6",
+    color: colors.subtle,
+    backgroundColor: colors.fill,
     paddingHorizontal: 10,
     paddingVertical: 3,
     borderRadius: 999,
@@ -754,7 +751,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   mine: { backgroundColor: colors.brand600, borderBottomRightRadius: 4 },
-  theirs: { backgroundColor: "#fff", borderBottomLeftRadius: 4 },
+  theirs: { backgroundColor: colors.card, borderBottomLeftRadius: 4 },
   deletedBubble: { opacity: 0.75 },
   nameRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   name: {
@@ -771,37 +768,35 @@ const styles = StyleSheet.create({
   },
   tagText: { fontSize: 10.5, fontWeight: "600", color: colors.brand700 },
   text: { fontSize: 15, lineHeight: 21, color: colors.text },
-  deletedText: { fontSize: 14, fontStyle: "italic", color: GREY },
-  meta: { fontSize: 11, color: GREY },
+  deletedText: { fontSize: 14, fontStyle: "italic", color: colors.subtle },
+  meta: { fontSize: 11, color: colors.subtle },
   metaRow: { flexDirection: "row", alignItems: "center", alignSelf: "flex-end", gap: 3 },
   bubbleMedia: { paddingHorizontal: 4, paddingTop: 4, paddingBottom: 6 },
-  media: { width: MEDIA_W, borderRadius: 12, backgroundColor: "#e2e8f0" },
+  media: { width: MEDIA_W, borderRadius: 8, backgroundColor: colors.fill },
   photo: {
     width: 220,
     height: 220,
-    borderRadius: 10,
-    backgroundColor: "#f1f5f9",
+    borderRadius: 8,
+    backgroundColor: colors.fill,
   },
   file: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
     padding: 10,
-    borderRadius: 10,
+    borderRadius: 8,
     backgroundColor: colors.surface,
   },
   fileMine: { backgroundColor: "rgba(255,255,255,0.18)" },
   fileName: { fontSize: 14, fontWeight: "600", color: colors.text },
-  fileSize: { fontSize: 12, color: GREY },
+  fileSize: { fontSize: 12, color: colors.subtle },
   readOnly: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
     padding: 14,
-    backgroundColor: "#fff",
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
+    backgroundColor: colors.card,
   },
   editing: {
     flexDirection: "row",
@@ -823,9 +818,7 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    backgroundColor: "#fff",
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
+    backgroundColor: colors.card,
   },
   attach: {
     width: 36,
@@ -838,7 +831,7 @@ const styles = StyleSheet.create({
     minHeight: 44,
     maxHeight: 120,
     borderRadius: 22,
-    backgroundColor: "#f1f5f9",
+    backgroundColor: colors.fill,
     paddingHorizontal: 18,
     paddingTop: 11,
     paddingBottom: 11,
@@ -852,4 +845,4 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-});
+}));

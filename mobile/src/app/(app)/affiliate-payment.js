@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -9,13 +9,15 @@ import { Text, TextInput } from "@/components/Text";
 import { TopBar } from "@/components/TopBar";
 import { useModeration } from "@/components/community/ReportSheet";
 import { api } from "@/lib/api";
-import { colors } from "@/theme";
+import { createStyles, useColors } from "@/theme";
 
 function Field({ label, error, hint, ...input }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={{ gap: 6 }}>
       <Text style={styles.label}>{label}</Text>
-      <TextInput placeholderTextColor="#94a3b8" autoCorrect={false} style={[styles.input, error && styles.inputBad]} {...input} />
+      <TextInput placeholderTextColor={colors.faint} autoCorrect={false} style={[styles.input, error && styles.inputBad]} {...input} />
       {error ? <Text style={styles.error}>{error}</Text> : hint ? <Text style={styles.hint}>{hint}</Text> : null}
     </View>
   );
@@ -24,6 +26,8 @@ function Field({ label, error, hint, ...input }) {
 // Where one coach pays this affiliate: a bank account, a UPI ID, or both (the same rules as the website). The saved
 // account number is never sent back: only its last four digits, and leaving it blank keeps it.
 export default function AffiliatePayment() {
+  const colors = useColors();
+  const styles = useStyles();
   const { id } = useLocalSearchParams();
   const router = useRouter();
   const sheets = useModeration();
@@ -83,9 +87,20 @@ export default function AffiliatePayment() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }} edges={["top", "bottom"]}>
       <TopBar title="Payment details" subtitle={block?.creatorName} />
       {!block && !loadError ? (
-        <View style={{ padding: 16, gap: 14 }}>
-          {[0, 1, 2, 3, 4].map((i) => (
-            <Skeleton key={i} style={{ height: 70, borderRadius: 8 }} />
+        // Like the form: the intro, the bank account card with its fields, and the UPI card.
+        <View style={{ padding: 12, gap: 14 }}>
+          <Skeleton style={{ height: 13, width: "95%", borderRadius: 4 }} />
+          <Skeleton style={{ height: 13, width: "60%", borderRadius: 4 }} />
+          {[4, 1].map((fields, c) => (
+            <View key={c} style={styles.card}>
+              <Skeleton style={{ height: 16, width: 110, borderRadius: 4 }} />
+              {Array.from({ length: fields }, (_, i) => (
+                <View key={i} style={{ gap: 6 }}>
+                  <Skeleton style={{ height: 12, width: 150, borderRadius: 4 }} />
+                  <Skeleton style={{ height: 48, borderRadius: 8 }} />
+                </View>
+              ))}
+            </View>
           ))}
         </View>
       ) : !block ? (
@@ -103,7 +118,7 @@ export default function AffiliatePayment() {
         </View>
       ) : (
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-          <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }} keyboardShouldPersistTaps="handled">
+          <ScrollView contentContainerStyle={{ padding: 12, gap: 14 }} keyboardShouldPersistTaps="handled">
             <Text style={styles.intro}>Add a bank account, a UPI ID, or both. {block.creatorName} pays your commission to these details.</Text>
 
             <View style={styles.card}>
@@ -139,7 +154,7 @@ export default function AffiliatePayment() {
           </ScrollView>
           <View style={styles.bar}>
             <Pressable onPress={() => save(form)} disabled={saving} style={[styles.save, saving && { opacity: 0.6 }]} accessibilityRole="button" accessibilityLabel="Save payment details">
-              {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.saveText}>Save payment details</Text>}
+              <Text style={styles.saveText}>{saving ? "Saving…" : "Save payment details"}</Text>
             </Pressable>
           </View>
         </KeyboardAvoidingView>
@@ -149,20 +164,20 @@ export default function AffiliatePayment() {
   );
 }
 
-const styles = StyleSheet.create({
-  intro: { fontSize: 14, lineHeight: 20, color: "#475569" },
-  card: { backgroundColor: "#fff", borderRadius: 8, padding: 16, gap: 14, boxShadow: "0px 1px 3px rgba(15, 23, 42, 0.08)" },
+const useStyles = createStyles((colors) => ({
+  intro: { fontSize: 14, lineHeight: 20, color: colors.textMuted },
+  card: { backgroundColor: colors.card, borderRadius: 8, padding: 16, gap: 14, boxShadow: colors.cardShadow },
   cardTitle: { fontSize: 15.5, fontWeight: "700", color: colors.text },
-  label: { fontSize: 13.5, fontWeight: "600", color: "#334155" },
-  input: { height: 48, borderRadius: 10, borderWidth: 1.5, borderColor: "#e2e8f0", paddingHorizontal: 14, fontSize: 16, color: colors.text, backgroundColor: "#fff" },
-  inputBad: { borderColor: "#dc2626" },
-  hint: { fontSize: 12.5, color: "#64748b" },
-  error: { fontSize: 13, color: "#dc2626" },
+  label: { fontSize: 13.5, fontWeight: "600", color: colors.textSoft },
+  input: { height: 48, borderRadius: 8, borderWidth: 1.5, borderColor: colors.border, paddingHorizontal: 14, fontSize: 16, color: colors.text, backgroundColor: colors.card },
+  inputBad: { borderColor: colors.danger },
+  hint: { fontSize: 12.5, color: colors.subtle },
+  error: { fontSize: 13, color: colors.danger },
   remove: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", paddingVertical: 4 },
   removeText: { fontSize: 14, fontWeight: "600", color: colors.danger },
-  note: { fontSize: 12.5, lineHeight: 18, color: "#64748b", paddingHorizontal: 4 },
-  bar: { padding: 16, paddingTop: 10, backgroundColor: colors.surface },
+  note: { fontSize: 12.5, lineHeight: 18, color: colors.subtle, paddingHorizontal: 4 },
+  bar: { padding: 12, paddingTop: 10, backgroundColor: colors.surface },
   save: { height: 50, borderRadius: 25, backgroundColor: colors.brand600, alignItems: "center", justifyContent: "center" },
-  saveText: { fontSize: 16, fontWeight: "600", color: "#fff" },
+  saveText: { fontSize: 16, fontWeight: "600", color: colors.onBrand },
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
-});
+}));

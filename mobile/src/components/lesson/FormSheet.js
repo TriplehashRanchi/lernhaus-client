@@ -22,7 +22,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/components/Text";
-import { colors } from "@/theme";
+import { createStyles, useColors } from "@/theme";
 
 // The open sheet's keyboard helpers, for the form inside it (see Panel).
 const SheetContext = createContext(null);
@@ -30,6 +30,8 @@ export const useSheet = () => useContext(SheetContext);
 
 // The open sheet. It is only mounted while open, so the form inside starts empty every time.
 function Panel({ title, onClose, setBusy, busy, children }) {
+  const colors = useColors();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   // Android does not push a popup up for the keyboard, so the sheet makes room for it itself, and while the rich
   // text box is being typed in it scrolls that box into view above the keyboard.
@@ -124,7 +126,7 @@ function Panel({ title, onClose, setBusy, busy, children }) {
             accessibilityRole="button"
             accessibilityLabel="Close"
           >
-            <Ionicons name="close" size={22} color="#64748b" />
+            <Ionicons name="close" size={22} color={colors.subtle} />
           </Pressable>
         </View>
         <ScrollView
@@ -144,6 +146,7 @@ function Panel({ title, onClose, setBusy, busy, children }) {
 // A form in a sheet that slides up from the bottom: a grabber, the title and a close button, then the form, which
 // scrolls. The form inside gets the sheet's keyboard helpers from useSheet().
 export function FormSheet({ open, title, onClose, children }) {
+  const styles = useStyles();
   const [busy, setBusy] = useState(false);
   return (
     <Modal
@@ -166,19 +169,19 @@ export function FormSheet({ open, title, onClose, children }) {
 }
 
 // Shared look for the fields inside these sheets.
-export const sheetStyles = StyleSheet.create({
+export const useSheetStyles = createStyles((colors) => ({
   labelRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
   },
   label: { fontSize: 15, fontWeight: "600", color: colors.text },
-  optional: { fontSize: 13, fontWeight: "400", color: "#64748b" },
-  count: { fontSize: 12.5, color: "#64748b" },
+  optional: { fontSize: 13, fontWeight: "400", color: colors.subtle },
+  count: { fontSize: 12.5, color: colors.subtle },
   input: {
     marginTop: 8,
     borderWidth: 1,
-    borderColor: "#cbd5e1",
+    borderColor: colors.line,
     borderRadius: 8,
     paddingHorizontal: 14,
     paddingVertical: 12,
@@ -187,14 +190,14 @@ export const sheetStyles = StyleSheet.create({
   },
   invalid: { borderColor: colors.danger },
   error: { marginTop: 14, fontSize: 14, color: colors.danger },
-});
+}));
 
-const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: "rgba(15, 23, 42, 0.45)" },
+const useStyles = createStyles((colors) => ({
+  backdrop: { flex: 1, backgroundColor: colors.backdrop },
   wrap: { flex: 1, justifyContent: "flex-end" },
   sheet: {
     maxHeight: "92%",
-    backgroundColor: "#fff",
+    backgroundColor: colors.card,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
   },
@@ -203,7 +206,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: "#cbd5e1",
+    backgroundColor: colors.line,
     marginTop: 10,
   },
   header: {
@@ -221,7 +224,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#f1f5f9",
+    backgroundColor: colors.fill,
   },
   body: { paddingHorizontal: 20, paddingTop: 8 },
-});
+}));

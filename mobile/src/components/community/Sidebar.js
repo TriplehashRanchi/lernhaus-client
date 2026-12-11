@@ -5,12 +5,12 @@ import { Ionicons } from "@expo/vector-icons";
 import * as WebBrowser from "expo-web-browser";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/components/Text";
-import { colors } from "@/theme";
+import { createStyles, useColors } from "@/theme";
 
 const WIDTH = Math.min(320, Dimensions.get("window").width * 0.84);
-const IDLE = "#475569";
 
 function Badge({ n }) {
+  const styles = useStyles();
   if (!n) return null;
   return (
     <View style={styles.badge}>
@@ -20,6 +20,7 @@ function Badge({ n }) {
 }
 
 function Row({ icon, label, active, unread, onPress }) {
+  const styles = useStyles();
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.row, active && styles.rowOn, pressed && !active && styles.rowPressed]} accessibilityRole="button" accessibilityState={{ selected: active }}>
       <View style={styles.rowIcon}>{icon}</View>
@@ -32,12 +33,15 @@ function Row({ icon, label, active, unread, onPress }) {
 }
 
 function ChannelIcon({ channel }) {
+  const styles = useStyles();
   if (channel.imageUrl) return <Image source={{ uri: channel.imageUrl }} style={styles.channelImg} contentFit="cover" />;
   return <Text style={styles.emoji}>{channel.emoji || "💬"}</Text>;
 }
 
 // A channel group: a heading that opens and closes, and its channels.
 function Group({ name, channels, current, unread, onPick }) {
+  const colors = useColors();
+  const styles = useStyles();
   const [open, setOpen] = useState(true);
   return (
     <View style={styles.group}>
@@ -59,6 +63,8 @@ function Group({ name, channels, current, unread, onPick }) {
 // The community menu, like the website's sidebar: the Feed, Messages, then each school's channels under their group
 // headings, and the school's links. It slides in from the left.
 export function Sidebar({ open, onClose, menus, unread, current, onPick }) {
+  const colors = useColors();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const slide = useRef(new Animated.Value(0)).current;
   const [shown, setShown] = useState(open);
@@ -92,7 +98,7 @@ export function Sidebar({ open, onClose, menus, unread, current, onPick }) {
 
         <ScrollView contentContainerStyle={{ paddingHorizontal: 10, paddingBottom: insets.bottom + 24 }}>
           <Row icon={<Text style={styles.emoji}>🧭</Text>} label="Feed" active={current.kind === "feed"} onPress={() => pick({ kind: "feed" })} />
-          <Row icon={<Ionicons name="chatbubble-ellipses-outline" size={21} color={current.kind === "messages" ? colors.text : IDLE} />} label="Messages" active={current.kind === "messages"} unread={unread?.dm ?? 0} onPress={() => pick({ kind: "messages" })} />
+          <Row icon={<Ionicons name="chatbubble-ellipses-outline" size={21} color={current.kind === "messages" ? colors.text : colors.textMuted} />} label="Messages" active={current.kind === "messages"} unread={unread?.dm ?? 0} onPress={() => pick({ kind: "messages" })} />
 
           <View style={styles.divider} />
           {menus === null ? null : empty ? (
@@ -113,7 +119,7 @@ export function Sidebar({ open, onClose, menus, unread, current, onPick }) {
             <>
               <View style={styles.divider} />
               {blocks.flatMap((m) => m.links ?? []).map((l) => (
-                <Row key={l.id} icon={<Ionicons name="link-outline" size={20} color={IDLE} />} label={l.title} onPress={() => WebBrowser.openBrowserAsync(l.url)} />
+                <Row key={l.id} icon={<Ionicons name="link-outline" size={20} color={colors.textMuted} />} label={l.title} onPress={() => WebBrowser.openBrowserAsync(l.url)} />
               ))}
             </>
           ) : null}
@@ -123,26 +129,26 @@ export function Sidebar({ open, onClose, menus, unread, current, onPick }) {
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: { backgroundColor: "rgba(15,23,42,0.4)" },
-  panel: { position: "absolute", left: 0, top: 0, bottom: 0, width: WIDTH, backgroundColor: "#fff", borderTopRightRadius: 20, borderBottomRightRadius: 20 },
+const useStyles = createStyles((colors) => ({
+  backdrop: { backgroundColor: colors.backdrop },
+  panel: { position: "absolute", left: 0, top: 0, bottom: 0, width: WIDTH, backgroundColor: colors.card, borderTopRightRadius: 20, borderBottomRightRadius: 20 },
   head: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 18, paddingBottom: 10 },
   title: { fontSize: 20, fontWeight: "700", color: colors.text },
   close: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface },
-  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 10, paddingVertical: 11, borderRadius: 12 },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 10, paddingVertical: 11, borderRadius: 8 },
   rowOn: { backgroundColor: colors.brand50 },
   rowPressed: { backgroundColor: colors.surface },
   rowIcon: { width: 26, alignItems: "center" },
-  rowText: { flex: 1, fontSize: 15.5, fontWeight: "500", color: IDLE },
+  rowText: { flex: 1, fontSize: 15.5, fontWeight: "500", color: colors.textMuted },
   rowTextOn: { fontWeight: "600", color: colors.text },
   emoji: { fontSize: 19 },
   channelImg: { width: 24, height: 24, borderRadius: 12 },
   badge: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, backgroundColor: colors.brand600, alignItems: "center", justifyContent: "center" },
-  badgeText: { fontSize: 11.5, fontWeight: "700", color: "#fff" },
+  badgeText: { fontSize: 11.5, fontWeight: "700", color: colors.onBrand },
   divider: { height: 1, backgroundColor: colors.border, marginVertical: 8, marginHorizontal: 6 },
   group: { marginBottom: 4 },
   groupHead: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 10, paddingVertical: 10 },
-  groupName: { flex: 1, fontSize: 13.5, fontWeight: "700", letterSpacing: 0.6, textTransform: "uppercase", color: "#1e293b" },
-  school: { paddingHorizontal: 10, paddingTop: 10, paddingBottom: 2, fontSize: 12, fontWeight: "600", letterSpacing: 0.5, textTransform: "uppercase", color: "#64748b" },
-  none: { paddingHorizontal: 10, paddingVertical: 14, fontSize: 14, color: "#64748b" },
-});
+  groupName: { flex: 1, fontSize: 13.5, fontWeight: "700", letterSpacing: 0.6, textTransform: "uppercase", color: colors.muted },
+  school: { paddingHorizontal: 10, paddingTop: 10, paddingBottom: 2, fontSize: 12, fontWeight: "600", letterSpacing: 0.5, textTransform: "uppercase", color: colors.subtle },
+  none: { paddingHorizontal: 10, paddingVertical: 14, fontSize: 14, color: colors.subtle },
+}));

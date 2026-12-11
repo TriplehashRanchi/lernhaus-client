@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import {
   setAudioModeAsync,
@@ -8,7 +8,7 @@ import {
 } from "expo-audio";
 import { Text } from "@/components/Text";
 import { fileSize } from "@/lib/format";
-import { colors } from "@/theme";
+import { createStyles, useColors } from "@/theme";
 
 const SPEEDS = [1, 1.25, 1.5, 2, 0.75];
 const SKIP = 10; // seconds for the back and forward buttons
@@ -25,6 +25,8 @@ function clock(seconds) {
 // seconds back and forward, a bar to see and move the position, the time, and the speed. It keeps playing with the phone
 // on silent. Finishing it does not complete the lesson (only a video does, like the website).
 export function AudioLesson({ url, name, size }) {
+  const colors = useColors();
+  const styles = useStyles();
   const player = useAudioPlayer(url, { updateInterval: 250 });
   const status = useAudioPlayerStatus(player);
   const [width, setWidth] = useState(0);
@@ -112,7 +114,7 @@ export function AudioLesson({ url, name, size }) {
           hitSlop={6}
           accessibilityLabel="Back 10 seconds"
         >
-          <Ionicons name="play-back" size={20} color="#334155" />
+          <Ionicons name="play-back" size={20} color={colors.textSoft} />
         </Pressable>
         <Pressable
           onPress={toggle}
@@ -122,12 +124,17 @@ export function AudioLesson({ url, name, size }) {
           accessibilityLabel={status.playing ? "Pause" : "Play"}
         >
           {loading ? (
-            <ActivityIndicator color="#fff" />
+            <Ionicons
+              name="play"
+              size={28}
+              color={colors.onBrand}
+              style={{ opacity: 0.5, marginLeft: 3 }}
+            />
           ) : (
             <Ionicons
               name={status.playing ? "pause" : "play"}
               size={28}
-              color="#fff"
+              color={colors.onBrand}
               style={status.playing ? null : { marginLeft: 3 }}
             />
           )}
@@ -139,7 +146,7 @@ export function AudioLesson({ url, name, size }) {
           hitSlop={6}
           accessibilityLabel="Forward 10 seconds"
         >
-          <Ionicons name="play-forward" size={20} color="#334155" />
+          <Ionicons name="play-forward" size={20} color={colors.textSoft} />
         </Pressable>
         <View style={styles.speed} />
       </View>
@@ -147,14 +154,14 @@ export function AudioLesson({ url, name, size }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   card: {
-    margin: 16,
+    margin: 12,
     marginBottom: 0,
-    backgroundColor: "#fff",
+    backgroundColor: colors.card,
     borderRadius: 12,
     padding: 16,
-    boxShadow: "0px 2px 10px rgba(15, 23, 42, 0.08)",
+    boxShadow: colors.cardShadow,
   },
   head: { flexDirection: "row", alignItems: "center", gap: 12 },
   icon: {
@@ -166,12 +173,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   name: { fontSize: 15, fontWeight: "600", color: colors.text },
-  size: { fontSize: 12.5, color: "#64748b", marginTop: 2 },
+  size: { fontSize: 12.5, color: colors.subtle, marginTop: 2 },
   hit: { marginTop: 18, height: 24, justifyContent: "center" },
   track: {
     height: 5,
     borderRadius: 3,
-    backgroundColor: "#e2e8f0",
+    backgroundColor: colors.border,
     overflow: "hidden",
   },
   fill: { height: 5, backgroundColor: colors.brand600 },
@@ -184,7 +191,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.brand600,
   },
   times: { flexDirection: "row", justifyContent: "space-between" },
-  time: { fontSize: 12, color: "#64748b" },
+  time: { fontSize: 12, color: colors.subtle },
   controls: {
     flexDirection: "row",
     alignItems: "center",
@@ -195,7 +202,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: "#f1f5f9",
+    backgroundColor: colors.fill,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -214,5 +221,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  speedText: { fontSize: 14, fontWeight: "700", color: "#334155" },
-});
+  speedText: { fontSize: 14, fontWeight: "700", color: colors.textSoft },
+}));

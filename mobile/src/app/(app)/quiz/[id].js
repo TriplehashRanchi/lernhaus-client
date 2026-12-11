@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, Pressable, ScrollView, View } from "react-native";
 import { Text, TextInput } from "@/components/Text";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Image } from "expo-image";
@@ -9,21 +9,24 @@ import { Button } from "@/components/Button";
 import { TopBar } from "@/components/TopBar";
 import { api } from "@/lib/api";
 import { QuizSkeleton } from "@/components/Skeleton";
-import { colors } from "@/theme";
+import { createStyles, useColors } from "@/theme";
 
 const draftKey = (attemptId) => `ap.quiz.${attemptId}`;
 const clock =(s) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+// `color` names the colour (a palette key), so it follows the look.
 const STATUS = {
-  PASSED: { label: "Passed", color: colors.success },
-  FAILED: { label: "Not passed", color: colors.danger },
-  REVIEW: { label: "Waiting for review", color: colors.brand700 },
+  PASSED: { label: "Passed", color: "success" },
+  FAILED: { label: "Not passed", color: "danger" },
+  REVIEW: { label: "Waiting for review", color: "brand700" },
 };
 
 function Choice({ text, image, picked, multiple, onPress, state }) {
+  const colors = useColors();
+  const styles = useStyles();
   // `state` (only when looking at a result): "right" | "wrong" | undefined
   const tone = state === "right" ? colors.success : state === "wrong" ? colors.danger : picked ? colors.brand600 : colors.border;
   return (
-    <Pressable disabled={!onPress} onPress={onPress} style={[styles.choice, { borderColor: tone, backgroundColor: picked ? colors.brand50 : "#fff" }]}>
+    <Pressable disabled={!onPress} onPress={onPress} style={[styles.choice, { borderColor: tone, backgroundColor: picked ? colors.brand50 : colors.card }]}>
       <View style={[multiple ? styles.box : styles.radio, { borderColor: tone }, picked && { backgroundColor: tone }]}>{picked ? <Text style={styles.mark}>{multiple ? "✓" : ""}</Text> : null}</View>
       <View style={{ flex: 1, gap: 6 }}>
         {text ? <Text style={styles.choiceText}>{text}</Text> : null}
@@ -35,6 +38,8 @@ function Choice({ text, image, picked, multiple, onPress, state }) {
 
 // The questions of the attempt being answered.
 function Attempt({ open, answers, setAnswers, secondsLeft }) {
+  const colors = useColors();
+  const styles = useStyles();
   const pick = (q, optionId) =>
     setAnswers((a) => {
       const now = a[q.id] ?? [];
@@ -44,7 +49,7 @@ function Attempt({ open, answers, setAnswers, secondsLeft }) {
   return (
     <>
       {secondsLeft !== null ? (
-        <View style={[styles.timer, secondsLeft <= 60 && { backgroundColor: "#fee2e2" }]}>
+        <View style={[styles.timer, secondsLeft <= 60 && { backgroundColor: colors.dangerSoft }]}>
           <Text style={[styles.timerText, secondsLeft <= 60 && { color: colors.danger }]}>Time left {clock(secondsLeft)}</Text>
         </View>
       ) : null}
@@ -62,7 +67,7 @@ function Attempt({ open, answers, setAnswers, secondsLeft }) {
               value={answers[q.id] ?? ""}
               onChangeText={(t) => setAnswers((a) => ({ ...a, [q.id]: t }))}
               placeholder="Write your answer"
-              placeholderTextColor="#94a3b8"
+              placeholderTextColor={colors.faint}
               textAlignVertical="top"
               style={styles.textarea}
             />
@@ -77,11 +82,13 @@ function Attempt({ open, answers, setAnswers, secondsLeft }) {
 
 // The last result, with each answer. The right answers show only when the app was sent them (when no more tries remain).
 function Result({ result }) {
+  const colors = useColors();
+  const styles = useStyles();
   const s = STATUS[result.status] ?? STATUS.REVIEW;
   return (
     <>
       <View style={styles.summary}>
-        <Text style={[styles.status, { color: s.color }]}>{s.label}</Text>
+        <Text style={[styles.status, { color: colors[s.color] }]}>{s.label}</Text>
         {result.status !== "REVIEW" ? (
           <Text style={styles.score}>
             {result.score} / {result.total}
@@ -118,6 +125,8 @@ function Result({ result }) {
 }
 
 export default function Quiz() {
+  const colors = useColors();
+  const styles = useStyles();
   const { id } = useLocalSearchParams();
   const router = useRouter();
   const [view, setView] = useState(null);
@@ -256,9 +265,9 @@ export default function Quiz() {
           </ScrollView>
           <View style={styles.footer}>
             {view.open ? (
-              <Button title="Hand in" onPress={confirmSubmit} loading={busy} />
+              <Button title="Hand in" loadingTitle="Handing in…" onPress={confirmSubmit} loading={busy} />
             ) : view.canStart ? (
-              <Button title={view.result ? "Try again" : "Start quiz"} onPress={start} loading={busy} />
+              <Button title={view.result ? "Try again" : "Start quiz"} loadingTitle="Starting…" onPress={start} loading={busy} />
             ) : (
               <Button title="Back to lesson" variant="soft" onPress={() => router.back()} />
             )}
@@ -269,30 +278,30 @@ export default function Quiz() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 6 },
   heading: { fontSize: 20, fontWeight: "600", color: colors.text },
   muted: { fontSize: 15, color: colors.muted, textAlign: "center" },
-  cover: { margin: 16, padding: 16, backgroundColor: "#fff", borderRadius: 14, borderWidth: 1, borderColor: colors.border, gap: 6 },
+  cover: { margin: 12, padding: 16, backgroundColor: colors.card, borderRadius: 8, boxShadow: colors.cardShadow, gap: 6 },
   coverText: { fontSize: 15, color: colors.text, lineHeight: 22, marginBottom: 6 },
   fact: { fontSize: 14, color: colors.muted },
   timer: { backgroundColor: colors.brand50, paddingVertical: 8, alignItems: "center" },
   timerText: { fontSize: 15, fontWeight: "700", color: colors.brand700 },
-  question: { backgroundColor: "#fff", marginTop: 12, padding: 16, gap: 10, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border },
+  question: { backgroundColor: colors.card, marginTop: 12, padding: 16, paddingHorizontal: 12, gap: 10, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border },
   qMeta: { fontSize: 12, color: colors.muted },
   qText: { fontSize: 16, color: colors.text, lineHeight: 23, fontWeight: "500" },
   qImage: { width: "100%", aspectRatio: 16 / 9, backgroundColor: colors.surface },
-  choice: { flexDirection: "row", alignItems: "center", gap: 12, borderWidth: 1.5, borderRadius: 12, padding: 12 },
+  choice: { flexDirection: "row", alignItems: "center", gap: 12, borderWidth: 1.5, borderRadius: 8, padding: 12 },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2 },
   box: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, alignItems: "center", justifyContent: "center" },
-  mark: { color: "#fff", fontSize: 14, fontWeight: "700", lineHeight: 17 },
+  mark: { color: colors.onBrand, fontSize: 14, fontWeight: "700", lineHeight: 17 },
   choiceText: { fontSize: 15, color: colors.text, lineHeight: 21 },
   choiceImage: { width: "100%", height: 120 },
-  textarea: { minHeight: 120, borderWidth: 1, borderColor: colors.border, borderRadius: 12, padding: 12, fontSize: 15, color: colors.text, backgroundColor: colors.surface },
-  answerBox: { fontSize: 15, color: colors.text, backgroundColor: colors.surface, borderRadius: 12, padding: 12 },
-  summary: { margin: 16, padding: 20, backgroundColor: "#fff", borderRadius: 14, borderWidth: 1, borderColor: colors.border, alignItems: "center", gap: 4 },
+  textarea: { minHeight: 120, borderWidth: 1, borderColor: colors.border, borderRadius: 8, padding: 12, fontSize: 15, color: colors.text, backgroundColor: colors.surface },
+  answerBox: { fontSize: 15, color: colors.text, backgroundColor: colors.surface, borderRadius: 8, padding: 12 },
+  summary: { margin: 12, padding: 20, backgroundColor: colors.card, borderRadius: 8, boxShadow: colors.cardShadow, alignItems: "center", gap: 4 },
   status: { fontSize: 22, fontWeight: "700" },
   score: { fontSize: 32, fontWeight: "700", color: colors.text },
   feedback: { fontSize: 15, color: colors.text, marginTop: 8, textAlign: "center", lineHeight: 22 },
-  footer: { padding: 12, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: "#fff" },
-});
+  footer: { padding: 12, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.card },
+}));

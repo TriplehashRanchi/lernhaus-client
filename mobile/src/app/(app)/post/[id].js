@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "@/components/Button";
-import { FeedSkeleton } from "@/components/Skeleton";
+import { PostSkeleton } from "@/components/Skeleton";
 import { Text, TextInput } from "@/components/Text";
 import { TopBar } from "@/components/TopBar";
 import { LinkText } from "@/components/community/LinkText";
@@ -15,13 +15,9 @@ import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { postChanged, toggleLike } from "@/lib/community-events";
 import { timeAgo } from "@/lib/time";
-import { colors } from "@/theme";
+import { createStyles, useColors } from "@/theme";
 
 const MAX = 1000; // the website's limit for a comment
-const SLATE_100 = "#f1f5f9";
-const BUBBLE = "#e9edf2"; // the comment bubble: on the grey page it needs to be a little darker than the website's
-const SLATE_500 = "#64748b";
-const SLATE_700 = "#334155";
 
 const initials = (name) =>
   (name || "?")
@@ -33,6 +29,7 @@ const initials = (name) =>
 
 // A round picture, or two initials, like the website's comments.
 function Face({ name, url }) {
+  const styles = useStyles();
   if (url) return <Image source={{ uri: url }} style={styles.face} contentFit="cover" />;
   return (
     <View style={[styles.face, styles.faceEmpty]}>
@@ -42,8 +39,10 @@ function Face({ name, url }) {
 }
 
 function Comment({ comment, onOptions }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
-    <View style={styles.comment}>
+    <View style={[styles.comment, comment.pending && { opacity: 0.6 }]}>
       <Face name={comment.authorName} url={comment.avatarUrl} />
       <View style={{ flex: 1 }}>
         <View style={styles.bubbleRow}>
@@ -58,13 +57,13 @@ function Comment({ comment, onOptions }) {
             </View>
             <LinkText style={styles.body}>{comment.body}</LinkText>
           </View>
-          {comment.canDelete || !comment.mine ? (
+          {!comment.pending && (comment.canDelete || !comment.mine) ? (
             <Pressable onPress={onOptions} style={styles.more} hitSlop={6} accessibilityLabel="Comment options">
-              <Ionicons name="ellipsis-horizontal" size={20} color={SLATE_500} />
+              <Ionicons name="ellipsis-horizontal" size={20} color={colors.subtle} />
             </Pressable>
           ) : null}
         </View>
-        <Text style={styles.time}>{timeAgo(comment.createdAt)}</Text>
+        <Text style={styles.time}>{comment.pending ? "Sending…" : timeAgo(comment.createdAt)}</Text>
       </View>
     </View>
   );
@@ -73,6 +72,8 @@ function Comment({ comment, onOptions }) {
 // A post on its own page, then its comments (oldest first, styled like the website's), and the box to add one at the
 // bottom of the screen.
 export default function PostScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { id } = useLocalSearchParams();
   const { user } = useAuth();
   const [post, setPost] = useState(null);
@@ -80,8 +81,8 @@ export default function PostScreen() {
   const [comments, setComments] = useState(null);
   const [hasMore, setHasMore] = useState(false);
   const [text, setText] = useState("");
-  const [sending, setSending] = useState(false);
   const mod = useModeration();
+  const scroller = useRef(null);
 
   const load = useCallback(async () => {
     setError("");
@@ -109,23 +110,30 @@ export default function PostScreen() {
     }
   }
 
+  // The comment shows at once, faded with "Sending…", while it goes to the server; if that fails it is taken out and
+  // the text goes back in the box.
   async function send() {
     const body = text.trim();
-    if (!body || sending) return;
-    setSending(true);
+    if (!body) return;
+    const temp = { id: `pending-${Date.now()}`, authorName: user?.name || user?.email, avatarUrl: user?.avatarUrl, body, createdAt: new Date().toISOString(), mine: true, pending: true };
+    setText("");
+    setComments((list) => [...(list ?? []), temp]);
+    setTimeout(() => scroller.current?.scrollToEnd({ animated: true }), 50);
     const res = await api.addComment(id, body);
     if (res.ok) {
-      setText("");
       // Reload the list so the new comment shows with its name and picture, as the server has it.
       const c = await api.comments(id);
       if (c.ok) {
         setComments(c.data.comments);
         setHasMore(c.data.hasMore);
-      }
+      } else setComments((list) => list.map((x) => (x.id === temp.id ? { ...x, pending: false } : x)));
       patch({ comments: res.data.comments });
       postChanged({ id, comments: res.data.comments });
-    } else Alert.alert("Could not post", res.data?.error ?? "Please try again.");
-    setSending(false);
+    } else {
+      setComments((list) => list.filter((x) => x.id !== temp.id));
+      setText((now) => now || body);
+      Alert.alert("Could not post", res.data?.error ?? "Please try again.");
+    }
   }
 
   // The comment's ⋯ menu: delete your own; report someone else's, or block a fellow student.
@@ -165,7 +173,7 @@ export default function PostScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }} edges={["top", "bottom"]}>
       <TopBar title="Post" />
       {!post && !error ? (
-        <FeedSkeleton />
+        <PostSkeleton />
       ) : !post ? (
         <View style={styles.center}>
           <Text style={styles.muted}>{error}</Text>
@@ -175,7 +183,7 @@ export default function PostScreen() {
         </View>
       ) : (
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-          <ScrollView contentContainerStyle={{ padding: 12 }} keyboardShouldPersistTaps="handled">
+          <ScrollView ref={scroller} contentContainerStyle={{ padding: 12 }} keyboardShouldPersistTaps="handled">
             <PostCard post={post} full onLike={() => toggleLike(post, patch)} />
             <Text style={styles.heading}>Comments{post.comments ? ` (${post.comments})` : ""}</Text>
             {post.commentsOff ? <Text style={[styles.muted, { marginBottom: 12 }]}>Comments are turned off for this post.</Text> : null}
@@ -204,14 +212,14 @@ export default function PostScreen() {
                   value={text}
                   onChangeText={setText}
                   placeholder="Add a comment…"
-                  placeholderTextColor={SLATE_500}
+                  placeholderTextColor={colors.subtle}
                   maxLength={MAX}
                   multiline
                   style={styles.input}
                   accessibilityLabel="Add a comment"
                 />
-                <Pressable onPress={send} disabled={!text.trim() || sending} style={[styles.send, (!text.trim() || sending) && { opacity: 0.4 }]} accessibilityLabel="Send comment">
-                  {sending ? <ActivityIndicator color={SLATE_700} size="small" /> : <Ionicons name="paper-plane-outline" size={22} color={SLATE_700} />}
+                <Pressable onPress={send} disabled={!text.trim()} style={[styles.send, !text.trim() && { opacity: 0.4 }]} accessibilityLabel="Send comment">
+                  <Ionicons name="paper-plane-outline" size={22} color={colors.textSoft} />
                 </Pressable>
               </View>
             </View>
@@ -223,27 +231,27 @@ export default function PostScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
-  muted: { fontSize: 14, color: SLATE_500 },
+  muted: { fontSize: 14, color: colors.subtle },
   heading: { marginTop: 16, marginBottom: 12, paddingHorizontal: 2, fontSize: 16, fontWeight: "700", color: colors.text },
   form: { flexDirection: "row", alignItems: "center", gap: 12 },
-  input: { flex: 1, minHeight: 44, maxHeight: 120, borderRadius: 22, backgroundColor: SLATE_100, paddingHorizontal: 18, paddingTop: 11, paddingBottom: 11, fontSize: 16, color: colors.text },
+  input: { flex: 1, minHeight: 44, maxHeight: 120, borderRadius: 22, backgroundColor: colors.fill, paddingHorizontal: 18, paddingTop: 11, paddingBottom: 11, fontSize: 16, color: colors.text },
   send: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   face: { width: 36, height: 36, borderRadius: 18 },
   faceEmpty: { backgroundColor: colors.brand100, alignItems: "center", justifyContent: "center" },
   faceText: { fontSize: 12, fontWeight: "600", color: colors.brand700 },
   list: { gap: 16 },
-  bar: { paddingHorizontal: 12, paddingVertical: 8, backgroundColor: "#fff", borderTopWidth: 1, borderTopColor: colors.border },
+  bar: { paddingHorizontal: 12, paddingVertical: 8, backgroundColor: colors.card },
   comment: { flexDirection: "row", gap: 12 },
   bubbleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  bubble: { flexShrink: 1, maxWidth: "85%", backgroundColor: BUBBLE, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 10 },
+  bubble: { flexShrink: 1, maxWidth: "85%", backgroundColor: colors.bubble, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 10 },
   nameRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 8 },
   name: { fontSize: 15, fontWeight: "600", color: colors.text },
   tag: { backgroundColor: colors.brand600, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
-  tagText: { fontSize: 10, fontWeight: "700", letterSpacing: 0.5, color: "#fff" },
+  tagText: { fontSize: 10, fontWeight: "700", letterSpacing: 0.5, color: colors.onBrand },
   body: { fontSize: 15, lineHeight: 21, color: colors.text },
   more: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
-  time: { marginTop: 4, paddingLeft: 8, fontSize: 12, fontWeight: "600", color: SLATE_500 },
+  time: { marginTop: 4, paddingLeft: 8, fontSize: 12, fontWeight: "600", color: colors.subtle },
   loadMore: { marginTop: 12, fontSize: 14, fontWeight: "600", color: colors.brand600 },
-});
+}));

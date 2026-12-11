@@ -60,7 +60,7 @@ export function VideoTile({ url, label, width, onPress, onLongPress }) {
 }
 
 const styles = StyleSheet.create({
-  tile: { borderRadius: 12, backgroundColor: "#1e293b", alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  tile: { borderRadius: 8, backgroundColor: "#1e293b", alignItems: "center", justifyContent: "center", overflow: "hidden" },
   play: { width: 54, height: 54, borderRadius: 27, backgroundColor: "rgba(0,0,0,0.45)", alignItems: "center", justifyContent: "center", zIndex: 1 },
   shade: { position: "absolute", left: 0, right: 0, bottom: 0, height: 34, backgroundColor: "rgba(0,0,0,0.35)" },
   label: { position: "absolute", left: 10, right: 10, bottom: 8, fontSize: 12, color: "#fff" },

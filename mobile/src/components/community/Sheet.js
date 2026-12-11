@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Animated, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { createStyles } from "@/theme";
 
 // A white sheet that slides up from the bottom over a dimmed screen. `onClosed` runs once it has slid away, so the
 // next sheet can open without the two overlapping.
 export function Sheet({ open, onClose, onClosed, children, locked = false }) {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const slide = useRef(new Animated.Value(0)).current;
   const [shown, setShown] = useState(open);
@@ -39,9 +41,9 @@ export function Sheet({ open, onClose, onClosed, children, locked = false }) {
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: { backgroundColor: "rgba(15,23,42,0.45)" },
+const useStyles = createStyles((colors) => ({
+  backdrop: { backgroundColor: colors.backdrop },
   holder: { flex: 1, justifyContent: "flex-end" },
-  sheet: { backgroundColor: "#fff", borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 10, paddingHorizontal: 18 },
-  handle: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: "#cbd5e1", marginBottom: 12 },
-});
+  sheet: { backgroundColor: colors.card, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingTop: 10, paddingHorizontal: 18 },
+  handle: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: colors.line, marginBottom: 12 },
+}));

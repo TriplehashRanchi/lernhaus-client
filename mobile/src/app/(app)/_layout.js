@@ -1,14 +1,16 @@
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 import { Text } from "@/components/Text";
 import { Redirect, Stack } from "expo-router";
 import { Button } from "@/components/Button";
 import { useAuth } from "@/lib/auth";
 import { AppStartSkeleton } from "@/components/Skeleton";
-import { colors } from "@/theme";
+import { createStyles, useColors } from "@/theme";
 
 // Everything behind the sign-in. While the saved session is being checked there is a spinner; with no session, the
 // sign-in screen; when the server cannot be reached, a retry button.
 export default function AppLayout() {
+  const colors = useColors();
+  const styles = useStyles();
   const { status, retry } = useAuth();
   if (status === "loading") {
     return (
@@ -30,8 +32,8 @@ export default function AppLayout() {
   return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface } }} />;
 }
 
-const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#fff", padding: 24 },
+const useStyles = createStyles((colors) => ({
+  center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.card, padding: 24 },
   title: { fontSize: 20, fontWeight: "600", color: colors.text },
   text: { fontSize: 15, color: colors.muted, textAlign: "center", marginTop: 8 },
-});
+}));

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 import { Text, TextInput } from "@/components/Text";
 import { Ionicons } from "@expo/vector-icons";
 import * as WebBrowser from "expo-web-browser";
@@ -8,9 +8,11 @@ import { AuthShell } from "@/components/AuthShell";
 import { Button } from "@/components/Button";
 import { api } from "@/lib/api";
 import { SITE_URL } from "@/lib/config";
-import { colors } from "@/theme";
+import { createStyles, useColors } from "@/theme";
 
 export default function SignIn() {
+  const colors = useColors();
+  const styles = useStyles();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [focused, setFocused] = useState(false);
@@ -60,7 +62,7 @@ export default function SignIn() {
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           placeholder="you@example.com"
-          placeholderTextColor="#94a3b8"
+          placeholderTextColor={colors.faint}
           autoCapitalize="none"
           autoCorrect={false}
           autoComplete="email"
@@ -79,20 +81,20 @@ export default function SignIn() {
       ) : null}
 
       <View style={{ marginTop: 20 }}>
-        <Button family="jakarta" title="Request OTP" onPress={submit} loading={busy} />
+        <Button family="jakarta" title="Request OTP" loadingTitle="Sending OTP…" onPress={submit} loading={busy} />
       </View>
     </AuthShell>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   label: { fontSize: 13, fontWeight: "600", color: colors.text, marginTop: 28, marginBottom: 8 },
-  field: { flexDirection: "row", alignItems: "center", height: 52, borderWidth: 1, borderColor: "#cbd5e1", borderRadius: 8, paddingHorizontal: 14, backgroundColor: "#fff" },
+  field: { flexDirection: "row", alignItems: "center", height: 52, borderWidth: 1, borderColor: colors.line, borderRadius: 8, paddingHorizontal: 14, backgroundColor: colors.card },
   fieldFocused: { borderColor: colors.brand600, borderWidth: 2, paddingHorizontal: 13 },
   fieldError: { borderColor: colors.danger },
   input: { flex: 1, fontSize: 16, color: colors.text, height: "100%" },
   errorRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 10 },
-  legal: { fontSize: 14, lineHeight: 21, color: "#1e293b", textAlign: "center" },
+  legal: { fontSize: 14, lineHeight: 21, color: colors.muted, textAlign: "center" },
   legalLink: { color: colors.brand600, fontWeight: "600" },
   error: { color: colors.danger, fontSize: 13, flex: 1 },
-});
+}));

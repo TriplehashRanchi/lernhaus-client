@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { Text, TextInput } from "@/components/Text";
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -7,9 +7,11 @@ import { AuthShell } from "@/components/AuthShell";
 import { Button } from "@/components/Button";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { colors } from "@/theme";
+import { createStyles, useColors } from "@/theme";
 
 export default function Verify() {
+  const colors = useColors();
+  const styles = useStyles();
   const router = useRouter();
   const { signedIn } = useAuth();
   const params = useLocalSearchParams();
@@ -98,7 +100,7 @@ export default function Verify() {
       ) : null}
 
       <View style={{ marginTop: 24 }}>
-        <Button family="jakarta" title="Verify and sign in" onPress={() => submit(code)} loading={busy} disabled={code.length !== length} />
+        <Button family="jakarta" title="Verify and sign in" loadingTitle="Verifying…" onPress={() => submit(code)} loading={busy} disabled={code.length !== length} />
       </View>
 
       <View style={styles.links}>
@@ -113,10 +115,10 @@ export default function Verify() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   boxes: { flexDirection: "row", justifyContent: "space-between", gap: 8, marginTop: 32 },
-  box: { flex: 1, height: 56, maxWidth: 52, borderRadius: 8, borderWidth: 1, borderColor: "#cbd5e1", backgroundColor: "#fff", alignItems: "center", justifyContent: "center" },
-  boxFilled: { borderColor: "#94a3b8" },
+  box: { flex: 1, height: 56, maxWidth: 52, borderRadius: 8, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.card, alignItems: "center", justifyContent: "center" },
+  boxFilled: { borderColor: colors.faint },
   boxActive: { borderColor: colors.brand600, borderWidth: 2 },
   boxError: { borderColor: colors.danger },
   digit: { fontSize: 22, fontWeight: "600", color: colors.text },
@@ -125,4 +127,4 @@ const styles = StyleSheet.create({
   error: { color: colors.danger, fontSize: 13, flex: 1 },
   links: { marginTop: 26, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   link: { color: colors.brand700, fontSize: 14, fontWeight: "600" },
-});
+}));

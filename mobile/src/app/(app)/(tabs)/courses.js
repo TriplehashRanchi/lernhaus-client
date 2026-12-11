@@ -2,10 +2,9 @@ import { useCallback, useState } from "react";
 import {
   FlatList,
   Pressable,
-  RefreshControl,
-  StyleSheet,
   View,
 } from "react-native";
+import { Refresh } from "@/components/Refresh";
 import { Ionicons } from "@expo/vector-icons";
 import { Text, TextInput } from "@/components/Text";
 import * as WebBrowser from "expo-web-browser";
@@ -17,11 +16,13 @@ import { CourseCard } from "@/components/CourseCard";
 import { api } from "@/lib/api";
 import { SITE_URL } from "@/lib/config";
 import { CoursesListSkeleton } from "@/components/Skeleton";
-import { colors } from "@/theme";
+import { createStyles, useColors } from "@/theme";
 
 const openSite = () => WebBrowser.openBrowserAsync(SITE_URL);
 
 export default function MyCourses() {
+  const colors = useColors();
+  const styles = useStyles();
   const router = useRouter();
   const [courses, setCourses] = useState(null);
   const [error, setError] = useState("");
@@ -79,12 +80,12 @@ export default function MyCourses() {
           {courses.length ? (
             <View style={styles.searchWrap}>
               <View style={[styles.search, focused && styles.searchOn]}>
-                <Ionicons name="search" size={19} color={focused ? colors.brand600 : "#94a3b8"} />
+                <Ionicons name="search" size={19} color={focused ? colors.brand600 : colors.faint} />
                 <TextInput
                   value={query}
                   onChangeText={setQuery}
                   placeholder="Search your courses"
-                  placeholderTextColor="#94a3b8"
+                  placeholderTextColor={colors.faint}
                   onFocus={() => setFocused(true)}
                   onBlur={() => setFocused(false)}
                   selectionColor={colors.brand600}
@@ -101,7 +102,7 @@ export default function MyCourses() {
                     accessibilityLabel="Clear search"
                   >
                     <View style={styles.clear}>
-                      <Ionicons name="close" size={13} color="#fff" />
+                      <Ionicons name="close" size={13} color={colors.onBrand} />
                     </View>
                   </Pressable>
                 ) : null}
@@ -113,13 +114,9 @@ export default function MyCourses() {
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
             keyExtractor={(c) => c.id}
-            contentContainerStyle={{ padding: 16, gap: 16, flexGrow: 1 }}
+            contentContainerStyle={{ padding: 12, gap: 12, flexGrow: 1 }}
             refreshControl={
-              <RefreshControl
-                refreshing={refreshing}
-                onRefresh={refresh}
-                tintColor={colors.brand600}
-              />
+              <Refresh refreshing={refreshing} onRefresh={refresh} />
             }
             renderItem={({ item }) => (
               <Pressable
@@ -156,8 +153,8 @@ export default function MyCourses() {
   );
 }
 
-const styles = StyleSheet.create({
-  searchWrap: { paddingHorizontal: 16, paddingTop: 12 },
+const useStyles = createStyles((colors) => ({
+  searchWrap: { paddingHorizontal: 12, paddingTop: 12 },
   // White and borderless with the same soft shadow as the course cards; an orange outline while typing.
   search: {
     flexDirection: "row",
@@ -168,12 +165,12 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     borderWidth: 1.5,
     borderColor: "transparent",
-    backgroundColor: "#fff",
-    boxShadow: "0px 2px 10px rgba(15, 23, 42, 0.08)",
+    backgroundColor: colors.card,
+    boxShadow: colors.cardShadow,
   },
   searchOn: { borderColor: colors.brand600 },
   searchInput: { flex: 1, height: 46, fontSize: 15.5, color: colors.text },
-  clear: { width: 20, height: 20, borderRadius: 10, backgroundColor: "#94a3b8", alignItems: "center", justifyContent: "center" },
+  clear: { width: 20, height: 20, borderRadius: 10, backgroundColor: colors.faint, alignItems: "center", justifyContent: "center" },
   center: {
     flex: 1,
     alignItems: "center",
@@ -187,4 +184,4 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginTop: 6,
   },
-});
+}));

@@ -1,20 +1,21 @@
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { Button } from "@/components/Button";
 import { Text } from "@/components/Text";
+import { QuestionsSkeleton } from "@/components/Skeleton";
 import { Avatar } from "@/components/community/Avatar";
 import { AskSheet } from "@/components/lesson/AskSheet";
 import { api } from "@/lib/api";
 import { timeAgo } from "@/lib/time";
-import { colors } from "@/theme";
-
-const SLATE_500 = "#64748b";
+import { createStyles, useColors } from "@/theme";
 
 // One question in the list: who asked, the title and the start of the text, how many replies, and "Answered" once the
 // coach has replied. Tapping it opens the question.
 function QuestionCard({ q, onOpen }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       onPress={onOpen}
@@ -39,14 +40,14 @@ function QuestionCard({ q, onOpen }) {
           <Text style={styles.time}>· {timeAgo(q.createdAt)}</Text>
           {q.answered ? (
             <View style={styles.answered}>
-              <Ionicons name="checkmark-circle" size={13} color="#15803d" />
+              <Ionicons name="checkmark-circle" size={13} color={colors.successText} />
               <Text style={styles.answeredText}>Answered</Text>
             </View>
           ) : null}
         </View>
       </View>
       <View style={styles.count}>
-        <Ionicons name="chatbubbles-outline" size={20} color={SLATE_500} />
+        <Ionicons name="chatbubbles-outline" size={20} color={colors.subtle} />
         <Text style={styles.countText}>{q.replies}</Text>
       </View>
     </Pressable>
@@ -55,6 +56,8 @@ function QuestionCard({ q, onOpen }) {
 
 // The Q&A tab under a lesson: "Ask a question", then the lesson's questions, newest first, ten at a time.
 export function LessonQnA({ lessonId }) {
+  const colors = useColors();
+  const styles = useStyles();
   const router = useRouter();
   const [page, setPage] = useState(1);
   const [data, setData] = useState(null); // { questions, total, page, pages } or { error }
@@ -103,10 +106,7 @@ export function LessonQnA({ lessonId }) {
         }}
       />
       {!data ? (
-        <ActivityIndicator
-          color={colors.brand600}
-          style={{ marginVertical: 16 }}
-        />
+        <QuestionsSkeleton />
       ) : data.error ? (
         <Text style={styles.muted}>{data.error}</Text>
       ) : data.questions.length === 0 ? (
@@ -156,15 +156,15 @@ export function LessonQnA({ lessonId }) {
   );
 }
 
-const styles = StyleSheet.create({
-  muted: { fontSize: 14, color: SLATE_500 },
+const useStyles = createStyles((colors) => ({
+  muted: { fontSize: 14, color: colors.subtle },
   card: {
     flexDirection: "row",
     gap: 12,
-    backgroundColor: "#fff",
+    backgroundColor: colors.card,
     borderRadius: 8,
     padding: 14,
-    boxShadow: "0px 2px 10px rgba(15, 23, 42, 0.08)",
+    boxShadow: colors.cardShadow,
   },
   title: {
     fontSize: 15.5,
@@ -172,7 +172,7 @@ const styles = StyleSheet.create({
     color: colors.text,
     lineHeight: 21,
   },
-  excerpt: { fontSize: 14, color: "#475569", marginTop: 3, lineHeight: 19 },
+  excerpt: { fontSize: 14, color: colors.textMuted, marginTop: 3, lineHeight: 19 },
   meta: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -181,20 +181,20 @@ const styles = StyleSheet.create({
     rowGap: 4,
     marginTop: 8,
   },
-  author: { fontSize: 13, fontWeight: "600", color: "#334155", maxWidth: 140 },
-  time: { fontSize: 13, color: SLATE_500 },
+  author: { fontSize: 13, fontWeight: "600", color: colors.textSoft, maxWidth: 140 },
+  time: { fontSize: 13, color: colors.subtle },
   answered: {
     flexDirection: "row",
     alignItems: "center",
     gap: 3,
-    backgroundColor: "#dcfce7",
+    backgroundColor: colors.successSoft,
     borderRadius: 999,
     paddingHorizontal: 7,
     paddingVertical: 2,
   },
-  answeredText: { fontSize: 11.5, fontWeight: "600", color: "#15803d" },
+  answeredText: { fontSize: 11.5, fontWeight: "600", color: colors.successText },
   count: { alignItems: "center", gap: 2, paddingTop: 2 },
-  countText: { fontSize: 12.5, color: SLATE_500 },
+  countText: { fontSize: 12.5, color: colors.subtle },
   pager: {
     flexDirection: "row",
     alignItems: "center",
@@ -206,10 +206,10 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: "#fff",
+    backgroundColor: colors.card,
     alignItems: "center",
     justifyContent: "center",
-    boxShadow: "0px 1px 4px rgba(15, 23, 42, 0.1)",
+    boxShadow: `0px 1px 4px ${colors.shadow}`,
   },
-  pageText: { fontSize: 13.5, color: "#475569" },
-});
+  pageText: { fontSize: 13.5, color: colors.textMuted },
+}));

@@ -1,10 +1,12 @@
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@/components/Text";
-import { colors } from "@/theme";
+import { createStyles, useColors } from "@/theme";
 
 // A page that is not built yet in the app.
 export function ComingSoon({ icon, title, text }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.wrap}>
       <View style={styles.icon}>
@@ -16,9 +18,9 @@ export function ComingSoon({ icon, title, text }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   wrap: { flex: 1, alignItems: "center", justifyContent: "center", padding: 32, gap: 8 },
   icon: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center", marginBottom: 8 },
   title: { fontSize: 20, fontWeight: "700", color: colors.text },
   text: { fontSize: 15, color: colors.muted, textAlign: "center", lineHeight: 22 },
-});
+}));

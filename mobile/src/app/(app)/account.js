@@ -1,18 +1,19 @@
 import { useState } from "react";
-import { Pressable, ScrollView, Share, StyleSheet, Switch, View } from "react-native";
+import { Pressable, ScrollView, Share, View } from "react-native";
 import Constants from "expo-constants";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { AppearanceSheet, appearanceLabel } from "@/components/AppearanceSheet";
 import { DeleteAccountSheet } from "@/components/DeleteAccountSheet";
 import { useModeration } from "@/components/community/ReportSheet";
 import { Text } from "@/components/Text";
 import { TopBar } from "@/components/TopBar";
 import { useAuth } from "@/lib/auth";
 import { SITE_URL } from "@/lib/config";
-import { colors } from "@/theme";
+import { createStyles, useColors, useTheme } from "@/theme";
 
 const initials = (name) =>
   (name || "?")
@@ -23,6 +24,8 @@ const initials = (name) =>
     .toUpperCase();
 
 function Info({ icon, label, value, last }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={[styles.info, !last && styles.line]}>
       <View style={styles.infoIcon}>
@@ -30,7 +33,7 @@ function Info({ icon, label, value, last }) {
       </View>
       <View style={{ flex: 1 }}>
         <Text style={styles.infoLabel}>{label}</Text>
-        <Text style={[styles.infoValue, !value && { color: "#94a3b8" }]} numberOfLines={1}>
+        <Text style={[styles.infoValue, !value && { color: colors.faint }]} numberOfLines={1}>
           {value || "Not added"}
         </Text>
       </View>
@@ -38,27 +41,17 @@ function Info({ icon, label, value, last }) {
   );
 }
 
-// A row with an on/off switch.
-function Toggle({ icon, label, value, onChange, last }) {
+function Link({ icon, label, value, onPress, danger, inside, last }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
-    <View style={[styles.link, !last && styles.line, { paddingVertical: 8 }]}>
-      <View style={styles.infoIcon}>
-        <Ionicons name={icon} size={18} color="#475569" />
-      </View>
-      <Text style={styles.linkText}>{label}</Text>
-      <Switch value={value} onValueChange={onChange} trackColor={{ true: colors.brand500, false: "#cbd5e1" }} thumbColor="#fff" accessibilityLabel={label} />
-    </View>
-  );
-}
-
-function Link({ icon, label, onPress, danger, inside, last }) {
-  return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.link, !last && styles.line, pressed && { backgroundColor: "#f8fafc" }]} accessibilityRole="button" accessibilityLabel={label}>
-      <View style={[styles.infoIcon, danger && { backgroundColor: "#fef2f2" }]}>
-        <Ionicons name={icon} size={18} color={danger ? colors.danger : "#475569"} />
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.link, !last && styles.line, pressed && { backgroundColor: colors.fillSoft }]} accessibilityRole="button" accessibilityLabel={label}>
+      <View style={[styles.infoIcon, danger && { backgroundColor: colors.dangerBg }]}>
+        <Ionicons name={icon} size={18} color={danger ? colors.danger : colors.textMuted} />
       </View>
       <Text style={[styles.linkText, danger && { color: colors.danger }]}>{label}</Text>
-      <Ionicons name={danger || inside ? "chevron-forward" : "open-outline"} size={17} color="#94a3b8" />
+      {value ? <Text style={styles.linkValue}>{value}</Text> : null}
+      <Ionicons name={danger || inside ? "chevron-forward" : "open-outline"} size={17} color={colors.faint} />
     </Pressable>
   );
 }
@@ -66,12 +59,15 @@ function Link({ icon, label, onPress, danger, inside, last }) {
 // My account: who is signed in (name, e-mail, phone, member since), the terms and privacy policy, and deleting the
 // account.
 export default function Account() {
+  const colors = useColors();
+  const styles = useStyles();
   const { user, features, signOut } = useAuth();
   const sheets = useModeration();
   const logout = () =>
     sheets.confirm({ title: "Log out?", message: "You will need a new code from your email to sign in again.", icon: "log-out-outline", action: "Log out", onConfirm: signOut });
   const [deleting, setDeleting] = useState(false);
-  const [dark, setDark] = useState(false);
+  const { choice } = useTheme();
+  const [look, setLook] = useState(false); // the Appearance sheet
   const version = Constants.expoConfig?.version ?? "";
   const shareApp = () => Share.share({ message: `Learn with me on AcademyPilot: ${SITE_URL}` }).catch(() => {});
   const since = user?.memberSince ? new Date(user.memberSince).toLocaleDateString([], { day: "numeric", month: "long", year: "numeric" }) : "";
@@ -81,7 +77,7 @@ export default function Account() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }} edges={["top"]}>
       <TopBar title="My account" />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 18, paddingBottom: 32 }}>
+      <ScrollView contentContainerStyle={{ padding: 12, gap: 18, paddingBottom: 32 }}>
         <View style={styles.profile}>
           {user?.avatarUrl ? (
             <Image source={{ uri: user.avatarUrl }} style={styles.avatar} contentFit="cover" />
@@ -129,7 +125,7 @@ export default function Account() {
           <View style={styles.card}>
             <Link icon="help-buoy-outline" label="Help & support" onPress={() => {}} inside />
             <Link icon="share-social-outline" label="Share the app" onPress={shareApp} inside />
-            <Toggle icon="moon-outline" label="Dark mode" value={dark} onChange={setDark} last />
+            <Link icon="contrast-outline" label="Appearance" value={appearanceLabel(choice)} onPress={() => setLook(true)} inside last />
           </View>
         </View>
 
@@ -158,30 +154,32 @@ export default function Account() {
         {version ? <Text style={styles.version}>AcademyPilot v{version}</Text> : null}
       </ScrollView>
       <DeleteAccountSheet open={deleting} onClose={() => setDeleting(false)} />
+      <AppearanceSheet open={look} onClose={() => setLook(false)} />
       {sheets.sheets}
     </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
-  version: { textAlign: "center", fontSize: 12.5, color: "#94a3b8", marginTop: -4 },
-  logout: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, height: 56, borderRadius: 10, backgroundColor: "#fef2f2", marginTop: 6 },
+const useStyles = createStyles((colors) => ({
+  version: { textAlign: "center", fontSize: 12.5, color: colors.faint, marginTop: -4 },
+  logout: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, height: 56, borderRadius: 8, backgroundColor: colors.dangerBg, marginTop: 6 },
   logoutText: { fontSize: 17, fontWeight: "700", color: colors.danger },
-  editBtn: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 12, paddingHorizontal: 16, height: 36, borderRadius: 18, borderWidth: 1.5, borderColor: colors.brand100, backgroundColor: "#fff" },
+  editBtn: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 12, paddingHorizontal: 16, height: 36, borderRadius: 8, borderWidth: 1.5, borderColor: colors.brand100, backgroundColor: colors.card },
   editText: { fontSize: 14, fontWeight: "600", color: colors.brand600 },
-  profile: { alignItems: "center", gap: 4, paddingVertical: 20, backgroundColor: "#fff", borderRadius: 8, boxShadow: "0px 1px 3px rgba(15, 23, 42, 0.08)" },
+  profile: { alignItems: "center", gap: 4, paddingVertical: 20, backgroundColor: colors.card, borderRadius: 8, boxShadow: colors.cardShadow },
   avatar: { width: 76, height: 76, borderRadius: 38, backgroundColor: colors.brand100, alignItems: "center", justifyContent: "center", marginBottom: 8 },
   avatarText: { fontSize: 28, fontWeight: "700", color: colors.brand700 },
   name: { fontSize: 19, fontWeight: "700", color: colors.text, paddingHorizontal: 16 },
-  email: { fontSize: 14, color: "#64748b", paddingHorizontal: 16 },
-  heading: { fontSize: 11.5, fontWeight: "500", letterSpacing: 0.6, textTransform: "uppercase", color: "#64748b", marginBottom: 8, paddingHorizontal: 4 },
-  card: { backgroundColor: "#fff", borderRadius: 8, overflow: "hidden", boxShadow: "0px 1px 3px rgba(15, 23, 42, 0.08)" },
-  line: { borderBottomWidth: 1, borderBottomColor: "#f1f5f9" },
+  email: { fontSize: 14, color: colors.subtle, paddingHorizontal: 16 },
+  heading: { fontSize: 11.5, fontWeight: "500", letterSpacing: 0.6, textTransform: "uppercase", color: colors.subtle, marginBottom: 8, paddingHorizontal: 4 },
+  card: { backgroundColor: colors.card, borderRadius: 8, overflow: "hidden", boxShadow: colors.cardShadow },
+  line: { borderBottomWidth: 1, borderBottomColor: colors.fill },
   info: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 12 },
   infoIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
-  infoLabel: { fontSize: 12.5, color: "#64748b" },
+  infoLabel: { fontSize: 12.5, color: colors.subtle },
   infoValue: { fontSize: 15.5, fontWeight: "500", color: colors.text, marginTop: 1 },
   link: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 13 },
   linkText: { flex: 1, fontSize: 15.5, fontWeight: "600", color: colors.text },
-  hint: { fontSize: 12.5, lineHeight: 18, color: "#64748b", marginTop: 8, paddingHorizontal: 4 },
-});
+  linkValue: { fontSize: 14, color: colors.subtle },
+  hint: { fontSize: 12.5, lineHeight: 18, color: colors.subtle, marginTop: 8, paddingHorizontal: 4 },
+}));

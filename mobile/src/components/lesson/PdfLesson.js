@@ -1,12 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  Dimensions,
-  Modal,
-  Pressable,
-  StyleSheet,
-  View,
-} from "react-native";
+import { Dimensions, Modal, Pressable, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as FileSystem from "expo-file-system/legacy";
 import * as WebBrowser from "expo-web-browser";
@@ -14,7 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 import { Text } from "@/components/Text";
 import { localCopy } from "@/lib/download";
-import { colors } from "@/theme";
+import { createStyles, useColors } from "@/theme";
 
 // A PDF lesson, shown right on the lesson page like the website's (which shows it in the browser's PDF viewer). Phones
 // can't show a PDF in a web view by themselves, so the pages are drawn with PDF.js (Mozilla's PDF reader, loaded from
@@ -22,11 +15,13 @@ import { colors } from "@/theme";
 
 const PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174";
 
-const page = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=4">
+const page = (
+  colors,
+) => `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=4">
 <style>
-html,body{margin:0;padding:0;background:#e2e8f0}
+html,body{margin:0;padding:0;background:${colors.border}}
 #pages{padding:8px;display:flex;flex-direction:column;gap:8px}
-canvas{display:block;width:100%;height:auto;background:#fff;box-shadow:0 1px 3px rgba(15,23,42,.15)}
+canvas{display:block;width:100%;height:auto;background:#fff;box-shadow:0 1px 3px ${colors.shadow}}
 </style>
 <script src="${PDFJS}/pdf.min.js"></script></head><body><div id="pages"></div>
 <script>
@@ -63,6 +58,8 @@ send({ type: "loaded" });
 
 // The pages in a web view. `data` is the PDF as base64.
 function Viewer({ data, style, onError }) {
+  const colors = useColors();
+  const styles = useStyles();
   const web = useRef(null);
   const [shown, setShown] = useState(false);
   function onMessage(e) {
@@ -82,16 +79,15 @@ function Viewer({ data, style, onError }) {
       <WebView
         ref={web}
         originWhitelist={["*"]}
-        source={{ html: page }}
+        source={{ html: page(colors) }}
         onMessage={onMessage}
-        style={{ flex: 1, backgroundColor: "#e2e8f0" }}
+        style={{ flex: 1, backgroundColor: colors.border }}
         nestedScrollEnabled
         javaScriptEnabled
         setBuiltInZoomControls={false}
       />
       {!shown ? (
         <View style={styles.cover} pointerEvents="none">
-          <ActivityIndicator color={colors.brand600} />
           <Text style={styles.coverText}>Opening the PDF…</Text>
         </View>
       ) : null}
@@ -100,6 +96,8 @@ function Viewer({ data, style, onError }) {
 }
 
 export function PdfLesson({ url, name }) {
+  const colors = useColors();
+  const styles = useStyles();
   const [data, setData] = useState(null); // the PDF as base64
   const [failed, setFailed] = useState(false);
   const [full, setFull] = useState(false);
@@ -128,7 +126,7 @@ export function PdfLesson({ url, name }) {
   if (failed) {
     return (
       <View style={styles.failed}>
-        <Ionicons name="document-text-outline" size={28} color="#94a3b8" />
+        <Ionicons name="document-text-outline" size={28} color={colors.faint} />
         <Text style={styles.failedText}>This PDF could not be shown here.</Text>
         <Pressable
           onPress={openOutside}
@@ -151,7 +149,6 @@ export function PdfLesson({ url, name }) {
         />
       ) : (
         <View style={[styles.cover, { position: "relative", height }]}>
-          <ActivityIndicator color={colors.brand600} />
           <Text style={styles.coverText}>Opening the PDF…</Text>
         </View>
       )}
@@ -178,7 +175,7 @@ export function PdfLesson({ url, name }) {
         onRequestClose={() => setFull(false)}
       >
         <SafeAreaView
-          style={{ flex: 1, backgroundColor: "#fff" }}
+          style={{ flex: 1, backgroundColor: colors.card }}
           edges={["top", "bottom"]}
         >
           <View style={styles.fullHead}>
@@ -207,24 +204,24 @@ export function PdfLesson({ url, name }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   cover: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "#e2e8f0",
+    backgroundColor: colors.border,
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
   },
-  coverText: { fontSize: 13.5, color: "#64748b" },
+  coverText: { fontSize: 13.5, color: colors.subtle },
   bar: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
     paddingHorizontal: 16,
     paddingVertical: 10,
-    backgroundColor: "#fff",
+    backgroundColor: colors.card,
     borderBottomWidth: 1,
-    borderBottomColor: "#f1f5f9",
+    borderBottomColor: colors.fill,
   },
   name: { flex: 1, fontSize: 14, fontWeight: "600", color: colors.text },
   fullBtn: {
@@ -253,18 +250,18 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#f1f5f9",
+    backgroundColor: colors.fill,
   },
   failed: {
-    margin: 16,
+    margin: 12,
     marginBottom: 0,
     padding: 20,
-    borderRadius: 12,
-    backgroundColor: "#fff",
+    borderRadius: 8,
+    backgroundColor: colors.card,
     alignItems: "center",
     gap: 10,
   },
-  failedText: { fontSize: 14, color: "#475569", textAlign: "center" },
+  failedText: { fontSize: 14, color: colors.textMuted, textAlign: "center" },
   outside: {
     height: 40,
     paddingHorizontal: 18,
@@ -273,5 +270,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  outsideText: { fontSize: 14.5, fontWeight: "600", color: "#fff" },
-});
+  outsideText: { fontSize: 14.5, fontWeight: "600", color: colors.onBrand },
+}));

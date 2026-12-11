@@ -1,10 +1,12 @@
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 import { Image } from "expo-image";
 import { Text } from "@/components/Text";
-import { colors } from "@/theme";
+import { createStyles, useColors } from "@/theme";
 
 // A round picture, or the first letter of the name when there is none.
 export function Avatar({ name, url, size = 40 }) {
+  const colors = useColors();
+  const styles = useStyles();
   const box = { width: size, height: size, borderRadius: size / 2 };
   if (url) return <Image source={{ uri: url }} style={[box, styles.bg]} contentFit="cover" />;
   return (
@@ -14,7 +16,7 @@ export function Avatar({ name, url, size = 40 }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   bg: { backgroundColor: colors.brand50 },
   center: { alignItems: "center", justifyContent: "center" },
-});
+}));

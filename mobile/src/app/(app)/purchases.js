@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
-import { FlatList, Pressable, RefreshControl, StyleSheet, View } from "react-native";
+import { FlatList, Pressable, View } from "react-native";
+import { Refresh } from "@/components/Refresh";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "expo-router";
@@ -9,7 +10,7 @@ import { Skeleton } from "@/components/Skeleton";
 import { Text } from "@/components/Text";
 import { TopBar } from "@/components/TopBar";
 import { api } from "@/lib/api";
-import { colors } from "@/theme";
+import { createStyles, useColors } from "@/theme";
 
 // Paise to "₹1,499" (or "₹1,499.50" when there are paise).
 const rupees = (paise) => {
@@ -18,13 +19,15 @@ const rupees = (paise) => {
 };
 const when = (d) => new Date(d).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });
 
+// Colours are names of theme colours.
 const STATUS = {
-  PAID: { label: "Paid", color: colors.success, bg: "#f0fdf4" },
-  FREE: { label: "Free", color: "#2563eb", bg: "#eff6ff" },
-  REFUNDED: { label: "Refunded", color: "#b45309", bg: "#fffbeb" },
+  PAID: { label: "Paid", color: "success", bg: "successBg" },
+  FREE: { label: "Free", color: "info", bg: "infoBg" },
+  REFUNDED: { label: "Refunded", color: "warningText", bg: "warningBg" },
 };
 
 function Row({ label, value, mono }) {
+  const styles = useStyles();
   return (
     <View style={styles.row}>
       <Text style={styles.rowLabel}>{label}</Text>
@@ -36,11 +39,13 @@ function Row({ label, value, mono }) {
 }
 
 function Purchase({ p }) {
+  const colors = useColors();
+  const styles = useStyles();
   const [open, setOpen] = useState(false);
   const status = p.status === "PAID" && p.amountInr === 0 ? STATUS.FREE : STATUS[p.status] ?? STATUS.PAID;
   return (
     <View style={styles.card}>
-      <Pressable onPress={() => setOpen((o) => !o)} style={({ pressed }) => [styles.head, pressed && { backgroundColor: "#fafafa" }]} accessibilityRole="button" accessibilityLabel={`${p.title}, ${status.label}`} accessibilityState={{ expanded: open }}>
+      <Pressable onPress={() => setOpen((o) => !o)} style={({ pressed }) => [styles.head, pressed && { backgroundColor: colors.fillSoft }]} accessibilityRole="button" accessibilityLabel={`${p.title}, ${status.label}`} accessibilityState={{ expanded: open }}>
         {p.coverUrl ? (
           <Image source={{ uri: p.coverUrl }} style={styles.cover} contentFit="cover" transition={150} />
         ) : (
@@ -57,12 +62,12 @@ function Purchase({ p }) {
           </Text>
           <View style={styles.priceLine}>
             <Text style={[styles.price, p.status === "REFUNDED" && styles.struck]}>{p.amountInr ? rupees(p.amountInr) : "Free"}</Text>
-            <View style={[styles.pill, { backgroundColor: status.bg }]}>
-              <Text style={[styles.pillText, { color: status.color }]}>{status.label}</Text>
+            <View style={[styles.pill, { backgroundColor: colors[status.bg] }]}>
+              <Text style={[styles.pillText, { color: colors[status.color] }]}>{status.label}</Text>
             </View>
           </View>
         </View>
-        <Ionicons name={open ? "chevron-up" : "chevron-down"} size={18} color="#94a3b8" />
+        <Ionicons name={open ? "chevron-up" : "chevron-down"} size={18} color={colors.faint} />
       </Pressable>
 
       {open ? (
@@ -97,8 +102,9 @@ function Purchase({ p }) {
 }
 
 function ListSkeleton() {
+  const styles = useStyles();
   return (
-    <View style={{ padding: 16, gap: 12 }}>
+    <View style={{ padding: 12, gap: 12 }}>
       {[0, 1, 2].map((i) => (
         <View key={i} style={[styles.card, styles.head]}>
           <Skeleton style={[styles.cover, { borderRadius: 6 }]} />
@@ -116,6 +122,8 @@ function ListSkeleton() {
 // Purchase history: everything the student bought (or got free), newest first. Tap one for its courses, coupon,
 // payment and order IDs.
 export default function Purchases() {
+  const colors = useColors();
+  const styles = useStyles();
   const [items, setItems] = useState(null);
   const [error, setError] = useState("");
   const [refreshing, setRefreshing] = useState(false);
@@ -157,8 +165,8 @@ export default function Purchases() {
           data={items}
           keyExtractor={(p) => p.id}
           renderItem={({ item }) => <Purchase p={item} />}
-          contentContainerStyle={{ padding: 16, gap: 12, flexGrow: 1 }}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.brand600} />}
+          contentContainerStyle={{ padding: 12, gap: 12, flexGrow: 1 }}
+          refreshControl={<Refresh refreshing={refreshing} onRefresh={refresh} />}
           ListEmptyComponent={
             <View style={styles.center}>
               <View style={styles.emptyIcon}>
@@ -174,27 +182,27 @@ export default function Purchases() {
   );
 }
 
-const styles = StyleSheet.create({
-  card: { backgroundColor: "#fff", borderRadius: 8, overflow: "hidden", boxShadow: "0px 1px 3px rgba(15, 23, 42, 0.08)" },
+const useStyles = createStyles((colors) => ({
+  card: { backgroundColor: colors.card, borderRadius: 8, overflow: "hidden", boxShadow: colors.cardShadow },
   head: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12 },
-  cover: { width: 84, height: 56, borderRadius: 6, backgroundColor: "#f1f5f9" },
+  cover: { width: 84, height: 56, borderRadius: 6, backgroundColor: colors.fill },
   coverEmpty: { backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
   title: { fontSize: 15.5, fontWeight: "600", color: colors.text },
-  sub: { fontSize: 13, color: "#64748b" },
+  sub: { fontSize: 13, color: colors.subtle },
   priceLine: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4 },
   price: { fontSize: 15, fontWeight: "700", color: colors.text },
-  struck: { textDecorationLine: "line-through", color: "#94a3b8" },
-  pill: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10 },
+  struck: { textDecorationLine: "line-through", color: colors.faint },
+  pill: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
   pillText: { fontSize: 12, fontWeight: "600" },
-  details: { borderTopWidth: 1, borderTopColor: "#f1f5f9", paddingHorizontal: 14, paddingVertical: 12, gap: 8 },
+  details: { borderTopWidth: 1, borderTopColor: colors.fill, paddingHorizontal: 14, paddingVertical: 12, gap: 8 },
   courseLine: { flexDirection: "row", alignItems: "center", gap: 8 },
   courseText: { flex: 1, fontSize: 14.5, color: colors.text },
   row: { flexDirection: "row", justifyContent: "space-between", gap: 12 },
-  rowLabel: { fontSize: 13.5, color: "#64748b" },
+  rowLabel: { fontSize: 13.5, color: colors.subtle },
   rowValue: { flexShrink: 1, fontSize: 14, fontWeight: "500", color: colors.text, textAlign: "right" },
-  mono: { fontSize: 12.5, color: "#475569" },
+  mono: { fontSize: 12.5, color: colors.textMuted },
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
   emptyIcon: { width: 60, height: 60, borderRadius: 30, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center", marginBottom: 12 },
   emptyTitle: { fontSize: 18, fontWeight: "600", color: colors.text },
-  emptyText: { fontSize: 14.5, color: "#64748b", textAlign: "center", marginTop: 6 },
-});
+  emptyText: { fontSize: 14.5, color: colors.subtle, textAlign: "center", marginTop: 6 },
+}));

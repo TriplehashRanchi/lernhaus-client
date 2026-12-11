@@ -3,19 +3,20 @@ import { Animated, Keyboard, Pressable, StyleSheet, View } from "react-native";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/components/Text";
-import { colors } from "@/theme";
+import { createStyles, useColors } from "@/theme";
 
 const PAD = 7; // space inside the bar
 const TAB_HEIGHT = 62; // each tab: icon and name
 const GAP = 1; // space between the highlight and its neighbours
 const SPRING = { friction: 8, tension: 70, useNativeDriver: true };
-const GREY = "#64748b";
 
 function Tab({ label, outline, solid, set, focused, onPress }) {
+  const colors = useColors();
+  const styles = useStyles();
   const Icon = set === "mci" ? MaterialCommunityIcons : Ionicons;
   return (
     <Pressable onPress={onPress} accessibilityRole="tab" accessibilityState={{ selected: focused }} accessibilityLabel={label} style={styles.tab}>
-      <Icon name={focused ? solid : outline} size={set === "mci" ? 23 : 21} color={focused ? colors.brand600 : GREY} />
+      <Icon name={focused ? solid : outline} size={set === "mci" ? 23 : 21} color={focused ? colors.brand600 : colors.subtle} />
       <Text style={[styles.label, focused && styles.labelOn]} numberOfLines={1}>
         {label}
       </Text>
@@ -26,6 +27,7 @@ function Tab({ label, outline, solid, set, focused, onPress }) {
 // The bottom bar: a white bar with icons and names. A light orange highlight slides behind the selected tab.
 // `tabs` gives each route's label and icons; routes not in it (or hidden) are left out.
 export function TabBar({ state, descriptors, emitter, navigateToTab, tabs }) {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const [width, setWidth] = useState(0);
 
@@ -84,18 +86,18 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, tabs }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   outer: { backgroundColor: colors.surface, paddingHorizontal: 10, paddingTop: 8 },
   bar: {
     flexDirection: "row",
-    backgroundColor: "#fff",
+    backgroundColor: colors.card,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
     borderRadius: (TAB_HEIGHT + PAD * 2) / 2,
     padding: PAD,
   },
   tab: { flex: 1, height: TAB_HEIGHT, alignItems: "center", justifyContent: "center", gap: 3 },
-  label: { fontSize: 11, fontWeight: "500", color: GREY },
+  label: { fontSize: 11, fontWeight: "500", color: colors.subtle },
   labelOn: { fontWeight: "700", color: colors.brand600 },
   highlight: {
     position: "absolute",
@@ -105,4 +107,4 @@ const styles = StyleSheet.create({
     borderRadius: TAB_HEIGHT / 2,
     backgroundColor: colors.brand100,
   },
-});
+}));

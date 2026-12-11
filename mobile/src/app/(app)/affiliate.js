@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, Share, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, Share, View } from "react-native";
+import { Refresh } from "@/components/Refresh";
 import { Ionicons } from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -11,28 +12,29 @@ import { TopBar } from "@/components/TopBar";
 import { api } from "@/lib/api";
 import { SITE_URL } from "@/lib/config";
 import { rupees } from "@/lib/money";
-import { colors } from "@/theme";
+import { createStyles, useColors } from "@/theme";
 
 const day = (d) => new Date(d).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });
 
-// The same six figures as the website, each with its colour.
+// The same six figures as the website, each with its colour (names of theme colours).
 const FIGURES = [
-  { key: "clicks", name: "Clicks", icon: "finger-print-outline", bg: "#f1f5f9", fg: "#334155", count: true },
-  { key: "saleCount", name: "Sales", icon: "bag-handle-outline", bg: "#ede9fe", fg: "#6d28d9", count: true },
-  { key: "earned", name: "Earned", icon: "cash-outline", bg: colors.brand100, fg: colors.brand700 },
-  { key: "onHold", name: "On hold", icon: "time-outline", bg: "#fef3c7", fg: "#b45309" },
-  { key: "ready", name: "Ready", icon: "wallet-outline", bg: "#e0f2fe", fg: "#0369a1" },
-  { key: "paid", name: "Paid", icon: "checkmark-circle-outline", bg: "#dcfce7", fg: "#15803d" },
+  { key: "clicks", name: "Clicks", icon: "finger-print-outline", bg: "fill", fg: "textSoft", count: true },
+  { key: "saleCount", name: "Sales", icon: "bag-handle-outline", bg: "fill", fg: "purple", count: true },
+  { key: "earned", name: "Earned", icon: "cash-outline", bg: "brand100", fg: "brand700" },
+  { key: "onHold", name: "On hold", icon: "time-outline", bg: "warningSoft", fg: "warningText" },
+  { key: "ready", name: "Ready", icon: "wallet-outline", bg: "infoBg", fg: "info" },
+  { key: "paid", name: "Paid", icon: "checkmark-circle-outline", bg: "successSoft", fg: "successText" },
 ];
 
 const STATUS = {
-  "On hold": { bg: "#e2e8f0", fg: "#334155" },
-  Ready: { bg: "#e0f2fe", fg: "#075985" },
-  Paid: { bg: "#16a34a", fg: "#fff" },
-  Cancelled: { bg: "#fee2e2", fg: "#b91c1c" },
+  "On hold": { bg: "border", fg: "textSoft" },
+  Ready: { bg: "infoBg", fg: "info" },
+  Paid: { bg: "success", fg: "onBrand" },
+  Cancelled: { bg: "dangerSoft", fg: "danger" },
 };
 
 function Section({ title, hint, children }) {
+  const styles = useStyles();
   return (
     <View style={styles.section}>
       <Text style={styles.sectionTitle}>{title}</Text>
@@ -44,6 +46,8 @@ function Section({ title, hint, children }) {
 
 // One link to share: what the affiliate earns from it, Copy and Share.
 function LinkCard({ link }) {
+  const colors = useColors();
+  const styles = useStyles();
   const [copied, setCopied] = useState(false);
   const timer = useRef(null);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -67,8 +71,8 @@ function LinkCard({ link }) {
       </Text>
       <View style={styles.linkActions}>
         <Pressable onPress={copy} style={({ pressed }) => [styles.linkBtn, copied && styles.linkBtnDone, pressed && { opacity: 0.8 }]} accessibilityRole="button" accessibilityLabel="Copy link">
-          <Ionicons name={copied ? "checkmark" : "copy-outline"} size={17} color={copied ? "#15803d" : colors.text} />
-          <Text style={[styles.linkBtnText, copied && { color: "#15803d" }]}>{copied ? "Copied" : "Copy link"}</Text>
+          <Ionicons name={copied ? "checkmark" : "copy-outline"} size={17} color={copied ? colors.successText : colors.text} />
+          <Text style={[styles.linkBtnText, copied && { color: colors.successText }]}>{copied ? "Copied" : "Copy link"}</Text>
         </Pressable>
         <Pressable
           onPress={() => Share.share({ message: `${link.title}: ${url}` }).catch(() => {})}
@@ -76,8 +80,8 @@ function LinkCard({ link }) {
           accessibilityRole="button"
           accessibilityLabel="Share link"
         >
-          <Ionicons name="share-social-outline" size={17} color="#fff" />
-          <Text style={[styles.linkBtnText, { color: "#fff" }]}>Share</Text>
+          <Ionicons name="share-social-outline" size={17} color={colors.onBrand} />
+          <Text style={[styles.linkBtnText, { color: colors.onBrand }]}>Share</Text>
         </Pressable>
       </View>
     </View>
@@ -85,6 +89,8 @@ function LinkCard({ link }) {
 }
 
 function SaleRow({ sale, last }) {
+  const colors = useColors();
+  const styles = useStyles();
   const tone = STATUS[sale.status] ?? STATUS["On hold"];
   return (
     <View style={[styles.saleRow, !last && styles.line]}>
@@ -97,8 +103,8 @@ function SaleRow({ sale, last }) {
       </View>
       <View style={{ alignItems: "flex-end", gap: 6 }}>
         <Text style={styles.saleEarn}>{rupees(sale.commissionInr)}</Text>
-        <View style={[styles.pill, { backgroundColor: tone.bg }]}>
-          <Text style={[styles.pillText, { color: tone.fg }]}>{sale.status.toUpperCase()}</Text>
+        <View style={[styles.pill, { backgroundColor: colors[tone.bg] }]}>
+          <Text style={[styles.pillText, { color: colors[tone.fg] }]}>{sale.status.toUpperCase()}</Text>
         </View>
       </View>
     </View>
@@ -107,13 +113,15 @@ function SaleRow({ sale, last }) {
 
 // Where this coach pays the affiliate: the saved details with Edit, or a tile to add them.
 function PaymentDetails({ block }) {
+  const colors = useColors();
+  const styles = useStyles();
   const router = useRouter();
   const open = () => router.push({ pathname: "/affiliate-payment", params: { id: block.id } });
   if (!block.bank && !block.upiId) {
     return (
-      <Pressable onPress={open} style={({ pressed }) => [styles.addTile, pressed && { backgroundColor: "#f1f5f9" }]} accessibilityRole="button">
+      <Pressable onPress={open} style={({ pressed }) => [styles.addTile, pressed && { backgroundColor: colors.fill }]} accessibilityRole="button">
         <View style={styles.addIcon}>
-          <Ionicons name="add" size={22} color="#334155" />
+          <Ionicons name="add" size={22} color={colors.textSoft} />
         </View>
         <Text style={styles.addText}>Add bank account or UPI</Text>
       </Pressable>
@@ -122,7 +130,7 @@ function PaymentDetails({ block }) {
   return (
     <View style={styles.payCard}>
       <View style={styles.payIcon}>
-        <Ionicons name="business-outline" size={20} color="#334155" />
+        <Ionicons name="business-outline" size={20} color={colors.textSoft} />
       </View>
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={styles.payName}>{block.bank ? block.bank.name : "UPI"}</Text>
@@ -140,6 +148,8 @@ function PaymentDetails({ block }) {
 
 // One coach's block: figures, links, sales, payments and payment details.
 function Block({ block }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.block}>
       <Text style={styles.coach}>{block.creatorName}</Text>
@@ -149,8 +159,8 @@ function Block({ block }) {
         {FIGURES.map((f) => (
           <View key={f.key} style={styles.figure}>
             <View style={styles.figureHead}>
-              <View style={[styles.figureIcon, { backgroundColor: f.bg }]}>
-                <Ionicons name={f.icon} size={16} color={f.fg} />
+              <View style={[styles.figureIcon, { backgroundColor: colors[f.bg] }]}>
+                <Ionicons name={f.icon} size={16} color={colors[f.fg]} />
               </View>
               <Text style={styles.figureName}>{f.name}</Text>
             </View>
@@ -203,19 +213,29 @@ function Block({ block }) {
 }
 
 function AffiliateSkeleton() {
+  const styles = useStyles();
   return (
-    <View style={{ padding: 16 }}>
+    <View style={{ padding: 12 }}>
       <View style={styles.block}>
-        <Skeleton style={{ height: 20, width: 160, borderRadius: 4 }} />
-        <View style={[styles.figures, { marginTop: 14 }]}>
+        {/* Like a coach's block: the name, the four figures (icon, name, amount), then "Your links" with a link card. */}
+        <Skeleton style={{ height: 18, width: 160, borderRadius: 4 }} />
+        <View style={styles.figures}>
           {FIGURES.map((f) => (
             <View key={f.key} style={styles.figure}>
-              <Skeleton style={{ height: 14, width: 80, borderRadius: 4 }} />
-              <Skeleton style={{ height: 22, width: 70, borderRadius: 4, marginTop: 12 }} />
+              <View style={styles.figureHead}>
+                <Skeleton style={{ width: 28, height: 28, borderRadius: 7 }} />
+                <Skeleton style={{ height: 12, width: 60, borderRadius: 4 }} />
+              </View>
+              <Skeleton style={{ height: 21, width: 80, borderRadius: 4, marginTop: 10 }} />
             </View>
           ))}
         </View>
-        <Skeleton style={{ height: 120, borderRadius: 10, marginTop: 18 }} />
+        <Skeleton style={{ height: 15, width: 90, borderRadius: 4, marginTop: 20 }} />
+        <View style={[styles.linkCard, { marginTop: 12, gap: 8 }]}>
+          <Skeleton style={{ height: 15, width: "70%", borderRadius: 4 }} />
+          <Skeleton style={{ height: 12, width: "45%", borderRadius: 4 }} />
+          <Skeleton style={{ height: 40, borderRadius: 8, marginTop: 4 }} />
+        </View>
       </View>
     </View>
   );
@@ -223,6 +243,8 @@ function AffiliateSkeleton() {
 
 // Affiliate: the student's links, sales and earnings for each coach who invited them (the same as the website).
 export default function Affiliate() {
+  const colors = useColors();
+  const styles = useStyles();
   const [blocks, setBlocks] = useState(null);
   const [error, setError] = useState("");
   const [refreshing, setRefreshing] = useState(false);
@@ -261,7 +283,7 @@ export default function Affiliate() {
           </View>
         </View>
       ) : (
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 16, flexGrow: 1 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.brand600} />}>
+        <ScrollView contentContainerStyle={{ padding: 12, gap: 12, flexGrow: 1 }} refreshControl={<Refresh refreshing={refreshing} onRefresh={refresh} />}>
           {blocks.length ? (
             blocks.map((b) => <Block key={b.id} block={b} />)
           ) : (
@@ -279,51 +301,51 @@ export default function Affiliate() {
   );
 }
 
-const card = { backgroundColor: "#fff", borderRadius: 8, boxShadow: "0px 1px 3px rgba(15, 23, 42, 0.08)" };
+const card = (colors) => ({ backgroundColor: colors.card, borderRadius: 8, boxShadow: colors.cardShadow });
 
-const styles = StyleSheet.create({
-  block: { ...card, padding: 16 },
+const useStyles = createStyles((colors) => ({
+  block: { ...card(colors), padding: 16 },
   coach: { fontSize: 18, fontWeight: "700", color: colors.text },
-  paused: { marginTop: 10, padding: 12, borderRadius: 8, backgroundColor: "#fffbeb", color: "#92400e", fontSize: 13.5, lineHeight: 19 },
+  paused: { marginTop: 10, padding: 12, borderRadius: 8, backgroundColor: colors.warningBg, color: colors.warningText, fontSize: 13.5, lineHeight: 19 },
   figures: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 14 },
-  figure: { width: "48%", flexGrow: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 12 },
+  figure: { width: "48%", flexGrow: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 8, padding: 12 },
   figureHead: { flexDirection: "row", alignItems: "center", gap: 8 },
   figureIcon: { width: 28, height: 28, borderRadius: 7, alignItems: "center", justifyContent: "center" },
-  figureName: { fontSize: 13, fontWeight: "500", color: "#64748b" },
+  figureName: { fontSize: 13, fontWeight: "500", color: colors.subtle },
   figureValue: { fontSize: 21, fontWeight: "700", color: colors.text, marginTop: 10 },
   section: { marginTop: 20 },
   sectionTitle: { fontSize: 15.5, fontWeight: "700", color: colors.text },
-  hint: { fontSize: 13, color: "#64748b", marginTop: 2 },
-  empty: { fontSize: 14, color: "#64748b" },
-  linkCard: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 12, gap: 4 },
+  hint: { fontSize: 13, color: colors.subtle, marginTop: 2 },
+  empty: { fontSize: 14, color: colors.subtle },
+  linkCard: { borderWidth: 1, borderColor: colors.border, borderRadius: 8, padding: 12, gap: 4 },
   linkTitle: { fontSize: 15, fontWeight: "600", color: colors.text },
-  linkEarn: { fontSize: 13, color: "#64748b" },
-  url: { marginTop: 6, padding: 10, borderRadius: 8, backgroundColor: colors.surface, fontSize: 12.5, color: "#334155" },
+  linkEarn: { fontSize: 13, color: colors.subtle },
+  url: { marginTop: 6, padding: 10, borderRadius: 8, backgroundColor: colors.surface, fontSize: 12.5, color: colors.textSoft },
   linkActions: { flexDirection: "row", gap: 8, marginTop: 8 },
-  linkBtn: { flex: 1, height: 40, borderRadius: 20, borderWidth: 1, borderColor: colors.border, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: "#fff" },
-  linkBtnDone: { borderColor: "#bbf7d0", backgroundColor: "#f0fdf4" },
+  linkBtn: { flex: 1, height: 40, borderRadius: 20, borderWidth: 1, borderColor: colors.border, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: colors.card },
+  linkBtnDone: { borderColor: colors.successLine, backgroundColor: colors.successBg },
   linkBtnBrand: { backgroundColor: colors.brand600, borderColor: colors.brand600 },
   linkBtnText: { fontSize: 14, fontWeight: "600", color: colors.text },
-  listCard: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, overflow: "hidden" },
-  line: { borderBottomWidth: 1, borderBottomColor: "#f1f5f9" },
+  listCard: { borderWidth: 1, borderColor: colors.border, borderRadius: 8, overflow: "hidden" },
+  line: { borderBottomWidth: 1, borderBottomColor: colors.fill },
   saleRow: { flexDirection: "row", gap: 12, padding: 12 },
   saleBuyer: { fontSize: 14.5, fontWeight: "600", color: colors.text },
-  saleSub: { fontSize: 12.5, color: "#64748b", flexShrink: 1 },
+  saleSub: { fontSize: 12.5, color: colors.subtle, flexShrink: 1 },
   saleEarn: { fontSize: 15, fontWeight: "700", color: colors.text },
-  pill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10 },
+  pill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
   pillText: { fontSize: 10.5, fontWeight: "700", letterSpacing: 0.4 },
   payRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, padding: 12 },
-  addTile: { height: 120, borderRadius: 10, borderWidth: 1.5, borderStyle: "dashed", borderColor: "#cbd5e1", backgroundColor: "#f8fafc", alignItems: "center", justifyContent: "center", gap: 10 },
-  addIcon: { width: 34, height: 34, borderRadius: 17, borderWidth: 2, borderColor: "#475569", alignItems: "center", justifyContent: "center" },
-  addText: { fontSize: 15, fontWeight: "600", color: "#1e293b" },
-  payCard: { flexDirection: "row", alignItems: "flex-start", gap: 12, borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 12 },
-  payIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: "#f1f5f9", alignItems: "center", justifyContent: "center" },
+  addTile: { height: 120, borderRadius: 8, borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.line, backgroundColor: colors.fillSoft, alignItems: "center", justifyContent: "center", gap: 10 },
+  addIcon: { width: 34, height: 34, borderRadius: 17, borderWidth: 2, borderColor: colors.textMuted, alignItems: "center", justifyContent: "center" },
+  addText: { fontSize: 15, fontWeight: "600", color: colors.muted },
+  payCard: { flexDirection: "row", alignItems: "flex-start", gap: 12, borderWidth: 1, borderColor: colors.border, borderRadius: 8, padding: 12 },
+  payIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
   payName: { fontSize: 15, fontWeight: "600", color: colors.text },
-  paySub: { fontSize: 13, color: "#64748b" },
+  paySub: { fontSize: 13, color: colors.subtle },
   editBtn: { flexDirection: "row", alignItems: "center", gap: 5, height: 34, paddingHorizontal: 12, borderRadius: 17, borderWidth: 1, borderColor: colors.border },
   editText: { fontSize: 13.5, fontWeight: "600", color: colors.text },
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
   emptyIcon: { width: 60, height: 60, borderRadius: 30, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center", marginBottom: 12 },
   emptyTitle: { fontSize: 18, fontWeight: "600", color: colors.text, textAlign: "center" },
-  emptyText: { fontSize: 14.5, color: "#64748b", textAlign: "center", marginTop: 6 },
-});
+  emptyText: { fontSize: 14.5, color: colors.subtle, textAlign: "center", marginTop: 6 },
+}));

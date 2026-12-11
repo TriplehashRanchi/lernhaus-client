@@ -1,11 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
-  StyleSheet,
   View,
 } from "react-native";
 import { Image } from "expo-image";
@@ -19,15 +17,15 @@ import { TopBar } from "@/components/TopBar";
 import { Avatar } from "@/components/community/Avatar";
 import { LinkText } from "@/components/community/LinkText";
 import { useModeration } from "@/components/community/ReportSheet";
+import { QuestionSkeleton } from "@/components/Skeleton";
 import { ReplySheet } from "@/components/lesson/ReplySheet";
 import { api } from "@/lib/api";
 import { timeAgo } from "@/lib/time";
-import { colors } from "@/theme";
-
-const SLATE_500 = "#64748b";
+import { createStyles, useColors } from "@/theme";
 
 // A picture in a question or reply, as wide as the text, keeping its shape.
 function Picture({ url }) {
+  const styles = useStyles();
   const [ratio, setRatio] = useState(4 / 3);
   return (
     <Image
@@ -46,6 +44,7 @@ function Picture({ url }) {
 
 // The text of a question or reply with its formatting (bold, lists, links), in the website's text style.
 function Body({ row }) {
+  const styles = useStyles();
   if (row.html) {
     return (
       <View style={{ marginTop: 8 }}>
@@ -59,6 +58,8 @@ function Body({ row }) {
 // One question with all its replies, like the website's. Only the student who asked (and the coach) can reply, with
 // the "Write a reply" button under the replies, which opens the reply form in a sheet from the bottom.
 export default function Question() {
+  const colors = useColors();
+  const styles = useStyles();
   const { id } = useLocalSearchParams();
   const router = useRouter();
   const [data, setData] = useState(null);
@@ -114,7 +115,7 @@ export default function Question() {
     >
       <TopBar title="Question" subtitle={data?.chapter} />
       {!data && !error ? (
-        <ActivityIndicator color={colors.brand600} style={{ marginTop: 40 }} />
+        <QuestionSkeleton />
       ) : !data ? (
         <View style={styles.center}>
           <Text style={styles.muted}>{error}</Text>
@@ -149,7 +150,7 @@ export default function Question() {
                     style={styles.bin}
                     accessibilityLabel="Remove question"
                   >
-                    <Ionicons name="trash-outline" size={18} color="#94a3b8" />
+                    <Ionicons name="trash-outline" size={18} color={colors.faint} />
                   </Pressable>
                 ) : null}
               </View>
@@ -196,7 +197,7 @@ export default function Question() {
                       <Ionicons
                         name="trash-outline"
                         size={17}
-                        color="#94a3b8"
+                        color={colors.faint}
                       />
                     </Pressable>
                   ) : null}
@@ -232,20 +233,20 @@ export default function Question() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createStyles((colors) => ({
   center: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
     padding: 24,
   },
-  muted: { fontSize: 14, color: SLATE_500, textAlign: "center" },
-  page: { padding: 16, gap: 12, paddingBottom: 24 },
+  muted: { fontSize: 14, color: colors.subtle, textAlign: "center" },
+  page: { padding: 12, gap: 12, paddingBottom: 24 },
   card: {
-    backgroundColor: "#fff",
+    backgroundColor: colors.card,
     borderRadius: 8,
     padding: 14,
-    boxShadow: "0px 2px 10px rgba(15, 23, 42, 0.08)",
+    boxShadow: colors.cardShadow,
   },
   fromCreator: { borderLeftWidth: 3, borderLeftColor: colors.brand600 },
   head: { flexDirection: "row", alignItems: "center", gap: 12 },
@@ -256,7 +257,7 @@ const styles = StyleSheet.create({
     columnGap: 6,
   },
   author: { fontSize: 14.5, fontWeight: "600", color: colors.text },
-  time: { fontSize: 12.5, color: SLATE_500, marginTop: 1 },
+  time: { fontSize: 12.5, color: colors.subtle, marginTop: 1 },
   bin: {
     width: 30,
     height: 30,
@@ -270,16 +271,16 @@ const styles = StyleSheet.create({
     lineHeight: 23,
     marginTop: 12,
   },
-  body: { fontSize: 15, lineHeight: 22, color: "#1e293b", marginTop: 8 },
+  body: { fontSize: 15, lineHeight: 22, color: colors.muted, marginTop: 8 },
   picture: {
     width: "100%",
     marginTop: 12,
     borderRadius: 8,
-    backgroundColor: "#f1f5f9",
+    backgroundColor: colors.fill,
   },
   replyCount: {
     fontSize: 14,
-    color: SLATE_500,
+    color: colors.subtle,
     marginTop: 4,
     paddingHorizontal: 2,
   },
@@ -293,7 +294,7 @@ const styles = StyleSheet.create({
     fontSize: 9.5,
     fontWeight: "700",
     letterSpacing: 0.5,
-    color: "#fff",
+    color: colors.onBrand,
   },
   replyLabel: {
     fontSize: 15,
@@ -302,4 +303,4 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   error: { fontSize: 13, color: colors.danger, marginTop: 8 },
-});
+}));
