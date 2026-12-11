@@ -8,8 +8,9 @@ import { useAuth } from "@/lib/auth";
 import { SITE_URL } from "@/lib/config";
 import { colors } from "@/theme";
 
-// The bar at the bottom of the main pages: Community (the first page), Courses, Storefront (only for a student who has
-// a school's course, like on the website) and Menu, which opens the "More" sheet with the other pages.
+// The bar at the bottom of the main pages: Community (the first page), Courses, Achievements and Menu, which opens the
+// "More" sheet with the other pages. The Storefront (only for a student who has a school's course, like on the website)
+// is in that sheet; it is a page of the website, so it opens in the browser and the student stays where they were.
 export default function TabsLayout() {
   const router = useRouter();
   const { features, signOut } = useAuth();
@@ -19,12 +20,14 @@ export default function TabsLayout() {
   const tabs = {
     index: { label: "Community", icon: "people-outline", iconOn: "people" },
     courses: { label: "Courses", icon: "school-outline", iconOn: "school" },
-    storefront: { label: "Storefront", icon: "storefront-outline", iconOn: "storefront", hidden: !slug },
+    achievements: { label: "Achievements", icon: "trophy-outline", iconOn: "trophy" },
     menu: { label: "Menu", icon: "grid-outline", iconOn: "grid" },
   };
   const items = [
     { label: "Certificates", icon: "ribbon-outline", onPress: () => router.push("/certificates") },
-    { label: "Achievements", icon: "trophy-outline", onPress: () => router.push("/achievements") },
+    ...(slug
+      ? [{ label: "Storefront", icon: "storefront-outline", onPress: () => WebBrowser.openBrowserAsync(`${SITE_URL}/c/${encodeURIComponent(slug)}`) }]
+      : []),
     ...(features?.isAffiliate ? [{ label: "Affiliate", icon: "people-circle-outline", onPress: () => router.push("/affiliate") }] : []),
   ];
 
@@ -36,17 +39,7 @@ export default function TabsLayout() {
       >
         <Tabs.Screen name="index" />
         <Tabs.Screen name="courses" />
-        <Tabs.Screen
-          name="storefront"
-          options={{ href: slug ? undefined : null }}
-          listeners={{
-            // The storefront is a page of the website: it opens in the browser, the student stays where they were.
-            tabPress: (e) => {
-              e.preventDefault();
-              if (slug) WebBrowser.openBrowserAsync(`${SITE_URL}/c/${encodeURIComponent(slug)}`);
-            },
-          }}
-        />
+        <Tabs.Screen name="achievements" />
         <Tabs.Screen
           name="menu"
           listeners={{

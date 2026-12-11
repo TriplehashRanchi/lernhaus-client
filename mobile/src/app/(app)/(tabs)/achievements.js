@@ -7,7 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "@/components/Button";
 import { Skeleton } from "@/components/Skeleton";
 import { Text } from "@/components/Text";
-import { TopBar } from "@/components/TopBar";
+import { AppHeader } from "@/components/AppHeader";
 import { Medal } from "@/components/gamification/Medal";
 import { PointCoin } from "@/components/gamification/PointCoin";
 import { api } from "@/lib/api";
@@ -170,7 +170,7 @@ export default function Achievements() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }} edges={["top"]}>
-      <TopBar title="Achievements" />
+      <AppHeader title="Achievements" />
       {blocks === null && !error ? (
         <AchievementsSkeleton />
       ) : blocks === null ? (

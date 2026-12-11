@@ -1,10 +1,12 @@
 import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
+import * as WebBrowser from "expo-web-browser";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AppHeader } from "@/components/AppHeader";
 import { Text } from "@/components/Text";
 import { useAuth } from "@/lib/auth";
+import { SITE_URL } from "@/lib/config";
 import { colors } from "@/theme";
 
 function Row({ icon, label, onPress, danger }) {
@@ -53,7 +55,13 @@ export default function Menu() {
         <View style={styles.group}>
           <Row icon="person-circle-outline" label="My account" onPress={() => router.push("/account")} />
           <Row icon="ribbon-outline" label="Certificates" onPress={() => router.push("/certificates")} />
-          <Row icon="trophy-outline" label="Achievements" onPress={() => router.push("/achievements")} />
+          {features?.storefrontSlug ? (
+            <Row
+              icon="storefront-outline"
+              label="Storefront"
+              onPress={() => WebBrowser.openBrowserAsync(`${SITE_URL}/c/${encodeURIComponent(features.storefrontSlug)}`)}
+            />
+          ) : null}
           {features?.isAffiliate ? <Row icon="people-circle-outline" label="Affiliate" onPress={() => router.push("/affiliate")} /> : null}
         </View>
 
