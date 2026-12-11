@@ -14,7 +14,7 @@
     "android": {
       "package": "in.triplehash.academypilot",
       "adaptiveIcon": {
-        "backgroundColor": "#ffffff",
+        "backgroundColor": "#ec6615",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -40,14 +40,17 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#ffffff",
-          "image": "./assets/logo.png",
-          "imageWidth": 200
+          "backgroundColor": "#f1f5f9",
+          "image": "./assets/splash-blank.png",
+          "imageWidth": 200,
+          "dark": { "backgroundColor": "#0b1220", "image": "./assets/splash-blank.png" }
         }
       ],
       "expo-font",
       "expo-video",
       ["expo-audio", { "microphonePermission": false, "recordAudioAndroid": false, "enableBackgroundPlayback": false }]
-    ]
+    ],
+    "owner": "sagar4995",
+    "extra": { "eas": { "projectId": "3121f98a-c963-44ad-a3e0-c931fc7699fa" } }
   }
 }

@@ -1,0 +1,28 @@
+{
+  "cli": {
+    "version": ">= 16.28.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "preview": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://academypilot.hashboard.in",
+        "EXPO_PUBLIC_SITE_URL": "https://academypilot.hashboard.in"
+      }
+    },
+    "production": {
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://academypilot.hashboard.in",
+        "EXPO_PUBLIC_SITE_URL": "https://academypilot.hashboard.in"
+      }
+    }
+  },
+  "submit": {
+    "production": {}
+  }
+}

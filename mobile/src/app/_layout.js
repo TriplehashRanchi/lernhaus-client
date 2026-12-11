@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -16,6 +16,7 @@ import {
 } from "@expo-google-fonts/plus-jakarta-sans";
 import { AuthProvider } from "@/lib/auth";
 import { ThemeProvider, useTheme } from "@/theme";
+import { SplashIntro } from "@/components/SplashIntro";
 
 // The splash screen stays up until the font is ready, so text never flashes in a different font.
 SplashScreen.preventAutoHideAsync();
@@ -52,10 +53,14 @@ function Screens() {
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(colors.card).catch(() => {});
   }, [colors.card]);
+  // The animated logo, once, when the app opens; the app loads underneath it.
+  const [intro, setIntro] = useState(true);
+  const introDone = useCallback(() => setIntro(false), []);
   return (
     <>
       <StatusBar style={dark ? "light" : "dark"} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface } }} />
+      {intro ? <SplashIntro onDone={introDone} /> : null}
     </>
   );
 }
