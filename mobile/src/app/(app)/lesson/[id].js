@@ -13,10 +13,13 @@ import { TopBar } from "@/components/TopBar";
 import { api } from "@/lib/api";
 import { SITE_URL } from "@/lib/config";
 import { fileSize } from "@/lib/format";
+import { downloadFile } from "@/lib/download";
 import { LessonSkeleton } from "@/components/Skeleton";
 import { LessonComments } from "@/components/lesson/LessonComments";
 import { LessonQnA } from "@/components/lesson/LessonQnA";
 import { CompletionModal } from "@/components/lesson/CompletionModal";
+import { AudioLesson } from "@/components/lesson/AudioLesson";
+import { PdfLesson } from "@/components/lesson/PdfLesson";
 import { colors } from "@/theme";
 
 const openUrl = (url) => url && WebBrowser.openBrowserAsync(url);
@@ -97,15 +100,9 @@ function Content({ lesson, onQuiz, onVideoEnded }) {
       </View>
     );
   }
-  if (c.kind === "audio" || c.kind === "pdf") {
-    return (
-      <View style={styles.pad}>
-        {c.name ? <Text style={styles.fileName}>{c.name}{c.size ? ` · ${fileSize(c.size)}` : ""}</Text> : null}
-        <Button title={c.kind === "audio" ? "Play audio" : "Open PDF"} onPress={() => openUrl(c.url)} disabled={!c.url} />
-        {!c.url ? <Text style={styles.small}>This file is not available right now.</Text> : null}
-      </View>
-    );
-  }
+  // Audio plays and a PDF shows right here, like on the website.
+  if (c.kind === "audio") return c.url ? <AudioLesson url={c.url} name={c.name} size={c.size} /> : <Notice text="This audio file is not available." />;
+  if (c.kind === "pdf") return c.url ? <PdfLesson url={c.url} name={c.name} /> : <Notice text="This document is not available." />;
   if (c.kind === "assignment") {
     return (
       <View style={styles.pad}>
@@ -120,6 +117,48 @@ function Content({ lesson, onQuiz, onVideoEnded }) {
       <View style={{ marginTop: 12 }}>
         <Button title="Open on the website" onPress={() => openUrl(`${SITE_URL}/learn/${lesson.courseId}/${lesson.id}`)} />
       </View>
+    </View>
+  );
+}
+
+// "sa-1.pdf" -> "PDF", like the website.
+const fileKind = (name) => (/\.([A-Za-z0-9]{1,5})$/.exec(name ?? "")?.[1] ?? "file").toUpperCase();
+
+// One file in the Resources tab, like the website's: a document icon, the name, its type and size, and a round button
+// that saves it on the phone under its own name.
+function Resource({ file, last }) {
+  const [state, setState] = useState("idle"); // idle | busy | done
+  async function save() {
+    if (state === "busy") return;
+    setState("busy");
+    const res = await downloadFile({ url: file.url, name: file.name, mime: file.mime });
+    if (res.ok) {
+      setState("done");
+      setTimeout(() => setState("idle"), 2500);
+    } else {
+      setState("idle");
+      if (res.error) Alert.alert("Download failed", res.error);
+    }
+  }
+  return (
+    <View style={[styles.resource, !last && styles.resourceLine]}>
+      <Ionicons name="document" size={34} color="#cbd5e1" />
+      <View style={{ flex: 1 }}>
+        <Text style={styles.resName} numberOfLines={1}>
+          {file.name}
+        </Text>
+        <Text style={styles.resMeta}>
+          {fileKind(file.name)}
+          {file.size ? ` · ${fileSize(file.size)}` : ""}
+        </Text>
+      </View>
+      {file.url ? (
+        <Pressable onPress={save} style={({ pressed }) => [styles.download, state === "done" && styles.downloadDone, pressed && { opacity: 0.8 }]} accessibilityRole="button" accessibilityLabel={`Download ${file.name}`}>
+          {state === "busy" ? <ActivityIndicator size="small" color="#fff" /> : <Ionicons name={state === "done" ? "checkmark" : "download-outline"} size={20} color="#fff" />}
+        </Pressable>
+      ) : (
+        <Text style={styles.unavailable}>Unavailable</Text>
+      )}
     </View>
   );
 }
@@ -272,7 +311,7 @@ export default function Lesson() {
         </View>
       ) : (
         <>
-          <ScrollView contentContainerStyle={{ paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
+          <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
             <Content lesson={lesson} onQuiz={() => router.push(`/quiz/${lesson.id}`)} onVideoEnded={videoEnded} />
             {/* The title, and beside it the complete button (like the bar under a lesson on the website). A quiz is
                 completed by handing it in, so it only shows that it is done. */}
@@ -325,16 +364,7 @@ export default function Lesson() {
                       lesson.resources.length ? (
                         <View style={[styles.card, { paddingVertical: 4 }]}>
                           {lesson.resources.map((r, i) => (
-                            <Pressable key={r.id} onPress={() => openUrl(r.url)} disabled={!r.url} style={[styles.resource, i > 0 && styles.resourceLine]}>
-                              <View style={styles.resIcon}>
-                                <Ionicons name="document-attach-outline" size={18} color={colors.brand600} />
-                              </View>
-                              <View style={{ flex: 1 }}>
-                                <Text style={styles.resName} numberOfLines={2}>{r.name}</Text>
-                                {r.size ? <Text style={[styles.small, { textAlign: "left" }]}>{fileSize(r.size)}</Text> : null}
-                              </View>
-                              <Text style={styles.open}>{r.url ? "Open" : "Unavailable"}</Text>
-                            </Pressable>
+                            <Resource key={r.id} file={r} last={i === lesson.resources.length - 1} />
                           ))}
                         </View>
                       ) : (
@@ -405,7 +435,6 @@ const styles = StyleSheet.create({
   navText: { fontSize: 15, fontWeight: "600", color: colors.text },
   notice: { backgroundColor: colors.surface, padding: 16, borderRadius: 12, margin: 0 },
   noticeText: { fontSize: 15, color: colors.muted, textAlign: "center", lineHeight: 21 },
-  fileName: { fontSize: 14, color: colors.text, marginBottom: 10 },
   small: { fontSize: 13, color: colors.muted, textAlign: "center" },
   lockedTitle: { fontSize: 20, fontWeight: "600", color: colors.text, marginTop: 8 },
   tabs: { flexDirection: "row", gap: TAB_GAP, paddingHorizontal: TAB_PAD, paddingVertical: 6, marginTop: 8, backgroundColor: "#fff" },
@@ -413,15 +442,18 @@ const styles = StyleSheet.create({
   tab: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: 10, paddingHorizontal: 4, borderRadius: 999 },
   tabText: { fontSize: 15, fontWeight: "600", color: "#64748b" },
   tabTextOn: { color: colors.brand700 },
-  panel: { backgroundColor: colors.surface, padding: 16, minHeight: 280 },
+  // The grey area under the tabs reaches down to the bottom bar, however short the tab is.
+  panel: { flexGrow: 1, backgroundColor: colors.surface, padding: 16, paddingBottom: 40, minHeight: 280 },
   card: { backgroundColor: "#fff", borderRadius: 8, padding: 14, boxShadow: "0px 2px 10px rgba(15, 23, 42, 0.08)" },
   // As on the website: a white rounded box, no border or shadow, with roomy padding.
   description: { backgroundColor: "#fff", borderRadius: 12, padding: 20 },
   none: { fontSize: 14, color: "#64748b", textAlign: "center", paddingVertical: 16 },
   resource: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
-  resourceLine: { borderTopWidth: 1, borderTopColor: "#f1f5f9" },
-  resIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center" },
-  resName: { fontSize: 15, color: colors.text },
-  open: { fontSize: 14, fontWeight: "600", color: colors.brand700 },
+  resourceLine: { borderBottomWidth: 1, borderBottomColor: "#f1f5f9" },
+  resMeta: { fontSize: 13, color: "#64748b", marginTop: 2 },
+  download: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.brand600, alignItems: "center", justifyContent: "center" },
+  downloadDone: { backgroundColor: "#16a34a" },
+  unavailable: { fontSize: 12, color: "#64748b" },
+  resName: { fontSize: 15, fontWeight: "600", color: colors.text },
   footer: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 120, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: "#fff" },
 });

@@ -12,18 +12,19 @@ import { Button } from "@/components/Button";
 import { Text, TextInput } from "@/components/Text";
 import { TopBar } from "@/components/TopBar";
 import { PicturePicker } from "@/components/lesson/PicturePicker";
+import { RichEditor } from "@/components/lesson/RichEditor";
 import { api } from "@/lib/api";
 import { colors } from "@/theme";
 
-const TITLE_MAX = 150; // the website's limits
-const TEXT_MAX = 5000;
+const TITLE_MAX = 150; // the website's limit (the description's is checked on the server)
 
-// Ask a question about a lesson, like the website's form: a title, a description and one optional picture.
+// Ask a question about a lesson, like the website's form: a title, a description (bold, italic, lists and links, as on
+// the website) and one optional picture.
 export default function Ask() {
   const { lessonId } = useLocalSearchParams();
   const router = useRouter();
   const [title, setTitle] = useState("");
-  const [text, setText] = useState("");
+  const [body, setBody] = useState(""); // the description, as HTML
   const [picture, setPicture] = useState(null);
   const [error, setError] = useState(null); // { error, field? }
   const [sending, setSending] = useState(false);
@@ -34,7 +35,7 @@ export default function Ask() {
     setError(null);
     const res = await api.askQuestion(String(lessonId), {
       title: title.trim(),
-      text,
+      body,
       image: picture?.base64,
     });
     setSending(false);
@@ -80,22 +81,15 @@ export default function Ask() {
             />
 
             <Text style={[styles.label, { marginTop: 18 }]}>Description</Text>
-            <TextInput
-              value={text}
-              onChangeText={setText}
-              placeholder="Add a description"
-              placeholderTextColor="#94a3b8"
-              maxLength={TEXT_MAX}
-              multiline
-              textAlignVertical="top"
-              editable={!sending}
-              style={[
-                styles.input,
-                styles.area,
-                error?.field === "body" && styles.invalid,
-              ]}
-              accessibilityLabel="Description"
-            />
+            <View style={{ marginTop: 8 }}>
+              <RichEditor
+                placeholder="Add a description"
+                onChange={setBody}
+                minHeight={130}
+                editable={!sending}
+                invalid={error?.field === "body"}
+              />
+            </View>
 
             <Text style={[styles.label, { marginTop: 18 }]}>
               Attachment{" "}
@@ -150,7 +144,6 @@ const styles = StyleSheet.create({
     fontSize: 15.5,
     color: colors.text,
   },
-  area: { minHeight: 130 },
   invalid: { borderColor: colors.danger },
   error: { marginTop: 14, fontSize: 14, color: colors.danger },
 });

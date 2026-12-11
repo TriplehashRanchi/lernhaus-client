@@ -15,12 +15,13 @@ export async function GET(request, { params }) {
   return json({ questions: res.questions, total: res.total, page: res.page, pages: res.pages });
 }
 
-// POST { title, text?, image? (base64 of a JPG, PNG or WebP of up to 2 MB) }: asks a question. Returns { id }.
+// POST { title, body? (formatted text, as HTML) or text? (plain), image? (base64 of a JPG, PNG or WebP of up to 2 MB) }:
+// asks a question. The HTML is cleaned the same way as the website's editor. Returns { id }.
 export async function POST(request, { params }) {
   const who = await mobileUser(request);
   if (who.response) return who.response;
   const { id } = await params;
-  const { title, text, image } = await readJson(request);
-  const input = { userId: who.user.id, lessonId: String(id ?? ""), title, body: textToHtml(text) };
+  const { title, body, text, image } = await readJson(request);
+  const input = { userId: who.user.id, lessonId: String(id ?? ""), title, body: typeof body === "string" ? body : textToHtml(text) };
   return withPicture(request, who.user.id, image, () => checkQuestion(input), (imageUrl) => askQuestion({ ...input, imageUrl }));
 }

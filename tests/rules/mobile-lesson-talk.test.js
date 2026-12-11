@@ -152,6 +152,27 @@ describe("lesson questions", () => {
     expect(one.canReply).toBe(false);
   });
 
+  it("takes formatted text from the app's editor, cleaned like the website's, and gives it back formatted", async () => {
+    const { lesson, a } = await school();
+    const html = '<p><strong>Bold</strong> and <em>italic</em></p><ul><li>One</li></ul><script>alert(1)</script><p onclick="x()">Hi <a href="javascript:alert(1)">bad</a></p>';
+    const made = await askPOST(req(`/lessons/${lesson.id}/questions`, a.token, { method: "POST", body: { title: "Formatted", body: html } }), ctx(lesson.id));
+    expect(made.status).toBe(201);
+    const { id } = await made.json();
+    const reply = await replyPOST(req(`/questions/${id}/replies`, a.token, { method: "POST", body: { body: "<ol><li><b>Step</b></li></ol>" } }), ctx(id));
+    expect(reply.status).toBe(201);
+
+    const one = await (await questionGET(req(`/questions/${id}`, a.token), ctx(id))).json();
+    expect(one.question.html).toContain("<strong>Bold</strong>");
+    expect(one.question.html).toContain("<li>One</li>");
+    expect(one.question.html).not.toMatch(/script|onclick|javascript:/);
+    expect(one.question.text).toContain("Bold and italic");
+    expect(one.replies[0].html).toContain("<ol>");
+
+    // An editor with nothing in it counts as empty.
+    const empty = await replyPOST(req(`/questions/${id}/replies`, a.token, { method: "POST", body: { body: "<p></p>" } }), ctx(id));
+    expect(empty.status).toBe(400);
+  });
+
   it("only the asker (or the creator) replies; people remove what they wrote, with its picture", async () => {
     const { lesson, a, b, outsider } = await school();
     const { id } = await (await askPOST(req(`/lessons/${lesson.id}/questions`, a.token, { method: "POST", body: { title: "Help" } }), ctx(lesson.id))).json();

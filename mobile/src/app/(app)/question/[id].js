@@ -13,17 +13,18 @@ import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "@/components/Button";
-import { Text, TextInput } from "@/components/Text";
+import { Html } from "@/components/Html";
+import { Text } from "@/components/Text";
 import { TopBar } from "@/components/TopBar";
 import { Avatar } from "@/components/community/Avatar";
 import { LinkText } from "@/components/community/LinkText";
 import { useModeration } from "@/components/community/ReportSheet";
-import { choosePicture } from "@/components/lesson/PicturePicker";
+import { PicturePicker } from "@/components/lesson/PicturePicker";
+import { RichEditor } from "@/components/lesson/RichEditor";
 import { api } from "@/lib/api";
 import { timeAgo } from "@/lib/time";
 import { colors } from "@/theme";
 
-const TEXT_MAX = 5000;
 const SLATE_500 = "#64748b";
 
 // A picture in a question or reply, as wide as the text, keeping its shape.
@@ -44,13 +45,27 @@ function Picture({ url }) {
   );
 }
 
-// One question with all its replies, like the website's. Only the student who asked (and the coach) can reply.
+// The text of a question or reply with its formatting (bold, lists, links), in the website's text style.
+function Body({ row }) {
+  if (row.html) {
+    return (
+      <View style={{ marginTop: 8 }}>
+        <Html html={row.html} look="website" />
+      </View>
+    );
+  }
+  return row.text ? <LinkText style={styles.body}>{row.text}</LinkText> : null;
+}
+
+// One question with all its replies, like the website's. Only the student who asked (and the coach) can reply, in the
+// form under the replies (formatted text and one picture, like the website's).
 export default function Question() {
   const { id } = useLocalSearchParams();
   const router = useRouter();
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
-  const [text, setText] = useState("");
+  const [body, setBody] = useState(""); // the reply, as HTML
+  const [round, setRound] = useState(0); // a fresh editor after each reply
   const [picture, setPicture] = useState(null);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState("");
@@ -76,22 +91,13 @@ export default function Question() {
     };
   }, [id]);
 
-  async function addPicture() {
-    const chosen = await choosePicture();
-    if (chosen?.error) setSendError(chosen.error);
-    else if (chosen) {
-      setSendError("");
-      setPicture(chosen);
-    }
-  }
-
-  const ready = (text.trim() || picture) && !sending;
+  const ready = (body || picture) && !sending;
   async function send() {
     if (!ready) return;
     setSending(true);
     setSendError("");
     const res = await api.replyToQuestion(String(id), {
-      text,
+      body,
       image: picture?.base64,
     });
     setSending(false);
@@ -99,7 +105,8 @@ export default function Question() {
       return setSendError(
         res.data?.error ?? "Could not post. Please try again.",
       );
-    setText("");
+    setBody("");
+    setRound((n) => n + 1);
     setPicture(null);
     load();
   }
@@ -172,9 +179,7 @@ export default function Question() {
                 ) : null}
               </View>
               <Text style={styles.title}>{q.title}</Text>
-              {q.text ? (
-                <LinkText style={styles.body}>{q.text}</LinkText>
-              ) : null}
+              <Body row={q} />
               {q.imageUrl ? <Picture url={q.imageUrl} /> : null}
             </View>
 
@@ -221,69 +226,45 @@ export default function Question() {
                     </Pressable>
                   ) : null}
                 </View>
-                {r.text ? (
-                  <LinkText style={styles.body}>{r.text}</LinkText>
-                ) : null}
+                <Body row={r} />
                 {r.imageUrl ? <Picture url={r.imageUrl} /> : null}
               </View>
             ))}
-          </ScrollView>
-
-          {data.canReply ? (
-            <View style={styles.bar}>
-              {picture ? (
-                <View style={styles.chosen}>
-                  <Image
-                    source={{ uri: picture.uri }}
-                    style={StyleSheet.absoluteFill}
-                    contentFit="cover"
-                  />
-                  <Pressable
-                    onPress={() => setPicture(null)}
-                    style={styles.unpick}
-                    hitSlop={8}
-                    accessibilityLabel="Remove picture"
-                  >
-                    <Ionicons name="close" size={14} color="#fff" />
-                  </Pressable>
-                </View>
-              ) : null}
-              {sendError ? <Text style={styles.error}>{sendError}</Text> : null}
-              <View style={styles.form}>
-                <Pressable
-                  onPress={addPicture}
-                  disabled={sending}
-                  style={styles.iconBtn}
-                  hitSlop={6}
-                  accessibilityLabel="Add a picture"
-                >
-                  <Ionicons name="image-outline" size={22} color={SLATE_500} />
-                </Pressable>
-                <TextInput
-                  value={text}
-                  onChangeText={setText}
-                  placeholder="Add a reply…"
-                  placeholderTextColor={SLATE_500}
-                  maxLength={TEXT_MAX}
-                  multiline
-                  style={styles.input}
-                  accessibilityLabel="Your reply"
+            {data.canReply ? (
+              <View style={styles.card}>
+                <Text style={styles.replyLabel}>Your reply</Text>
+                <RichEditor
+                  key={round}
+                  placeholder="Add a reply"
+                  onChange={setBody}
+                  minHeight={100}
+                  editable={!sending}
                 />
-                <Pressable
-                  onPress={send}
-                  disabled={!ready}
-                  style={[styles.send, !ready && { opacity: 0.4 }]}
-                  accessibilityLabel="Send reply"
-                >
-                  {sending ? (
-                    <ActivityIndicator color="#fff" size="small" />
-                  ) : (
-                    <Ionicons name="arrow-up" size={20} color="#fff" />
-                  )}
-                </Pressable>
+                <View style={{ marginTop: 12 }}>
+                  <PicturePicker
+                    picture={picture}
+                    onChange={(p) => {
+                      setSendError("");
+                      setPicture(p);
+                    }}
+                    onError={setSendError}
+                    disabled={sending}
+                  />
+                </View>
+                {sendError ? (
+                  <Text style={styles.error}>{sendError}</Text>
+                ) : null}
+                <View style={{ marginTop: 14 }}>
+                  <Button
+                    title="Publish"
+                    onPress={send}
+                    loading={sending}
+                    disabled={!ready}
+                  />
+                </View>
               </View>
-            </View>
-          ) : null}
+            ) : null}
+          </ScrollView>
         </KeyboardAvoidingView>
       )}
       {mod.sheets}
@@ -354,59 +335,11 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
     color: "#fff",
   },
-  bar: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    backgroundColor: "#fff",
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    gap: 8,
-  },
-  form: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
-  iconBtn: {
-    width: 40,
-    height: 40,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  input: {
-    flex: 1,
-    minHeight: 40,
-    maxHeight: 120,
-    borderRadius: 20,
-    backgroundColor: "#f1f5f9",
-    paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: 10,
+  replyLabel: {
     fontSize: 15,
+    fontWeight: "600",
     color: colors.text,
+    marginBottom: 8,
   },
-  send: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.brand600,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  chosen: {
-    width: 72,
-    height: 72,
-    borderRadius: 8,
-    overflow: "hidden",
-    backgroundColor: "#e2e8f0",
-    marginLeft: 48,
-  },
-  unpick: {
-    position: "absolute",
-    top: 4,
-    right: 4,
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: "rgba(15, 23, 42, 0.65)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  error: { fontSize: 13, color: colors.danger, marginLeft: 48 },
+  error: { fontSize: 13, color: colors.danger, marginTop: 8 },
 });

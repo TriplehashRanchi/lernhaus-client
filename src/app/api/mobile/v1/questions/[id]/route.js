@@ -3,7 +3,7 @@ import { deletePublicUrls } from "@/lib/r2";
 import { fail, json, mobileUser } from "@/lib/mobile-api";
 import { htmlToLines } from "@/lib/mobile-qna";
 
-// GET: one question with all its replies, oldest first. The text comes as plain text (`text`) for the app.
+// GET: one question with all its replies, oldest first. The text comes formatted (`html`, cleaned) and as plain text (`text`).
 export async function GET(request, { params }) {
   const who = await mobileUser(request);
   if (who.response) return who.response;
@@ -15,8 +15,8 @@ export async function GET(request, { params }) {
     canReply: res.canReply,
     section: res.section,
     chapter: res.chapter,
-    question: { ...question, text: htmlToLines(body) },
-    replies: res.replies.map(({ body: html, ...reply }) => ({ ...reply, text: htmlToLines(html) })),
+    question: { ...question, html: body, text: htmlToLines(body) },
+    replies: res.replies.map(({ body: html, ...reply }) => ({ ...reply, html, text: htmlToLines(html) })),
   });
 }
 
