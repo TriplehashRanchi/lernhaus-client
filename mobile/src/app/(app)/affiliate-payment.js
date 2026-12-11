@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -84,7 +85,7 @@ export default function AffiliatePayment() {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }} edges={["top", "bottom"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }} edges={["bottom"]}>
       <TopBar title="Payment details" subtitle={block?.creatorName} />
       {!block && !loadError ? (
         // Like the form: the intro, the bank account card with its fields, and the UPI card.
@@ -117,7 +118,7 @@ export default function AffiliatePayment() {
           </View>
         </View>
       ) : (
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
           <ScrollView contentContainerStyle={{ padding: 12, gap: 14 }} keyboardShouldPersistTaps="handled">
             <Text style={styles.intro}>Add a bank account, a UPI ID, or both. {block.creatorName} pays your commission to these details.</Text>
 

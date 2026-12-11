@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Pressable, ScrollView, View } from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { Text, TextInput } from "@/components/Text";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Image } from "expo-image";
@@ -229,7 +230,7 @@ export default function Quiz() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }} edges={["top", "bottom"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }} edges={["bottom"]}>
       <TopBar title="Quiz" onBack={leave} />
       {!view && !error ? (
         <View style={{ flex: 1, overflow: "hidden" }}><QuizSkeleton /></View>
@@ -247,7 +248,7 @@ export default function Quiz() {
         </View>
       ) : (
         <>
-          <ScrollView contentContainerStyle={{ paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
+          <KeyboardAwareScrollView bottomOffset={12} contentContainerStyle={{ paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
             {view.open ? (
               <Attempt open={view.open} answers={answers} setAnswers={setAnswers} secondsLeft={secondsLeft} />
             ) : (
@@ -262,7 +263,7 @@ export default function Quiz() {
                 </View>
               </>
             )}
-          </ScrollView>
+          </KeyboardAwareScrollView>
           <View style={styles.footer}>
             {view.open ? (
               <Button title="Hand in" loadingTitle="Handing in…" onPress={confirmSubmit} loading={busy} />

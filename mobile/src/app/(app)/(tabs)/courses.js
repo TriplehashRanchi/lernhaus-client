@@ -10,6 +10,7 @@ import { Text, TextInput } from "@/components/Text";
 import * as WebBrowser from "expo-web-browser";
 import { useFocusEffect, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useTabBarSpace } from "@/components/TabBar";
 import { AppHeader } from "@/components/AppHeader";
 import { Button } from "@/components/Button";
 import { CourseCard } from "@/components/CourseCard";
@@ -21,6 +22,7 @@ import { createStyles, useColors } from "@/theme";
 const openSite = () => WebBrowser.openBrowserAsync(SITE_URL);
 
 export default function MyCourses() {
+  const space = useTabBarSpace(); // room for the floating tab bar under the last item
   const colors = useColors();
   const styles = useStyles();
   const router = useRouter();
@@ -62,7 +64,7 @@ export default function MyCourses() {
   return (
     <SafeAreaView
       style={{ flex: 1, backgroundColor: colors.surface }}
-      edges={["top"]}
+      edges={[]}
     >
       <AppHeader title="Courses" />
 
@@ -114,7 +116,7 @@ export default function MyCourses() {
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
             keyExtractor={(c) => c.id}
-            contentContainerStyle={{ padding: 12, gap: 12, flexGrow: 1 }}
+            contentContainerStyle={{ padding: 12, paddingBottom: space + 12, gap: 12, flexGrow: 1 }}
             refreshControl={
               <Refresh refreshing={refreshing} onRefresh={refresh} />
             }

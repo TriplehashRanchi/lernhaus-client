@@ -111,7 +111,7 @@ export default function Question() {
   return (
     <SafeAreaView
       style={{ flex: 1, backgroundColor: colors.surface }}
-      edges={["top", "bottom"]}
+      edges={["bottom"]}
     >
       <TopBar title="Question" subtitle={data?.chapter} />
       {!data && !error ? (

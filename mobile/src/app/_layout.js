@@ -4,6 +4,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { KeyboardProvider } from "react-native-keyboard-controller";
 import { useFonts, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Inter_800ExtraBold } from "@expo-google-fonts/inter";
 import {
   useFonts as useJakarta,
@@ -32,9 +33,12 @@ export default function RootLayout() {
   return (
     <ThemeProvider>
       <SafeAreaProvider>
-        <AuthProvider>
-          <Screens />
-        </AuthProvider>
+        {/* Moves the typing boxes above the keyboard the same way every time (Android no longer resizes the screen). */}
+        <KeyboardProvider statusBarTranslucent navigationBarTranslucent>
+          <AuthProvider>
+            <Screens />
+          </AuthProvider>
+        </KeyboardProvider>
       </SafeAreaProvider>
     </ThemeProvider>
   );
@@ -43,9 +47,11 @@ export default function RootLayout() {
 // The status bar, the window behind the app and every page follow the light or dark look.
 function Screens() {
   const { dark, colors } = useTheme();
+  // The window behind the app is the header colour: after a reload Android can leave the app a status-bar height lower
+  // for a while, and the strip it shows above the header then matches the header instead of being a grey band.
   useEffect(() => {
-    SystemUI.setBackgroundColorAsync(colors.surface).catch(() => {});
-  }, [colors.surface]);
+    SystemUI.setBackgroundColorAsync(colors.card).catch(() => {});
+  }, [colors.card]);
   return (
     <>
       <StatusBar style={dark ? "light" : "dark"} />

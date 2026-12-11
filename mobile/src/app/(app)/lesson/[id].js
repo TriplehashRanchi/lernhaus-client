@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Animated, Dimensions, Keyboard, Pressable, ScrollView, View } from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@/components/Text";
 import { Image } from "expo-image";
@@ -367,7 +368,7 @@ export default function Lesson() {
     ) : null;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.card }} edges={["top", "bottom"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.card }} edges={["bottom"]}>
       <TopBar title={lesson?.courseTitle ?? "Lesson"} onBack={() => (router.canGoBack() ? router.back() : router.replace("/courses"))} />
       {!lesson && !error ? (
         <View style={{ flex: 1, overflow: "hidden" }}><LessonSkeleton /></View>
@@ -399,7 +400,7 @@ export default function Lesson() {
         </>
       ) : (
         <>
-          <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
+          <KeyboardAwareScrollView bottomOffset={12} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
             <Content lesson={lesson} onQuiz={() => router.push(`/quiz/${lesson.id}`)} onVideoEnded={videoEnded} />
             {/* The title on the full width; the complete button is in the bar at the bottom. */}
             <View style={styles.titleRow}>
@@ -440,7 +441,7 @@ export default function Lesson() {
                 </>
               );
             })()}
-          </ScrollView>
+          </KeyboardAwareScrollView>
           {notice ? (
             <View style={styles.toast} accessibilityLiveRegion="polite">
               <Ionicons name="checkmark-circle" size={20} color={colors.success} />

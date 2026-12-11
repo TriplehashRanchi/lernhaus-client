@@ -149,7 +149,7 @@ export default function Purchases() {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }} edges={["top"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }} edges={[]}>
       <TopBar title="Purchase history" />
       {items === null && !error ? (
         <ListSkeleton />

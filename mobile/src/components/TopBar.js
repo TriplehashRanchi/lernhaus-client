@@ -1,4 +1,5 @@
 import { Pressable, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/components/Text";
 import { useRouter } from "expo-router";
 import { createStyles } from "@/theme";
@@ -7,8 +8,10 @@ import { createStyles } from "@/theme";
 export function TopBar({ title, subtitle, onBack, center = true }) {
   const styles = useStyles();
   const router = useRouter();
+  // The header reaches up behind the status bar, so the top of the phone is one bar in the header's colour.
+  const insets = useSafeAreaInsets();
   return (
-    <View style={styles.bar}>
+    <View style={[styles.bar, { paddingTop: insets.top + 8 }]}>
       <Pressable onPress={onBack ?? (() => (router.canGoBack() ? router.back() : router.replace("/courses")))} style={styles.back} accessibilityLabel="Back" hitSlop={8}>
         <Text style={styles.arrow}>‹</Text>
       </Pressable>

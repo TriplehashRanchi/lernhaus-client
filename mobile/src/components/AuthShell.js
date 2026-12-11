@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
-import { Animated, Easing, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Animated, Easing, Keyboard, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { Text } from "@/components/Text";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
@@ -64,7 +65,7 @@ export function AuthShell({ title, subtitle, onBack, children, footer }) {
         </Animated.View>
       </Animated.View>
 
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView
           style={styles.sheet}
           contentContainerStyle={[styles.sheetContent, { paddingBottom: insets.bottom + 24 }]}

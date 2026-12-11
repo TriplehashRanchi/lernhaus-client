@@ -3,7 +3,8 @@ import { Alert, Animated, BackHandler, FlatList, Pressable, ScrollView, View } f
 import { Refresh } from "@/components/Refresh";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useNavigation, useRouter } from "expo-router";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTabBarSpace } from "@/components/TabBar";
 import { Button } from "@/components/Button";
 import { FeedSkeleton, InboxSkeleton } from "@/components/Skeleton";
 import { Text, TextInput } from "@/components/Text";
@@ -20,6 +21,7 @@ import { createStyles, useColors } from "@/theme";
 
 // The posts of the feed or of one channel, a page at a time, newest first (pinned ones on top).
 function Posts({ load, header, empty }) {
+  const space = useTabBarSpace();
   const colors = useColors();
   const styles = useStyles();
   const router = useRouter();
@@ -94,7 +96,7 @@ function Posts({ load, header, empty }) {
     <FlatList
       data={posts}
       keyExtractor={(p) => p.id}
-      contentContainerStyle={{ padding: 12, gap: 12, flexGrow: 1 }}
+      contentContainerStyle={{ padding: 12, paddingBottom: space + 12, gap: 12, flexGrow: 1 }}
       refreshControl={<Refresh refreshing={refreshing} onRefresh={refresh} />}
       ListHeaderComponent={header}
       onEndReached={more}
@@ -165,6 +167,7 @@ function useMyTopic() {
 
 // Messages: the conversation with each school the student learns from, and the channel chats they are in.
 function Inbox() {
+  const space = useTabBarSpace();
   const colors = useColors();
   const styles = useStyles();
   const router = useRouter();
@@ -246,7 +249,7 @@ function Inbox() {
     <FlatList
       data={shown}
       keyExtractor={(item) => (item.kind === "dm" ? `dm-${item.creatorId}` : `ch-${item.id}`)}
-      contentContainerStyle={{ paddingBottom: 8, flexGrow: 1 }}
+      contentContainerStyle={{ paddingBottom: space + 8, flexGrow: 1 }}
       keyboardShouldPersistTaps="handled"
       refreshControl={<Refresh refreshing={refreshing} onRefresh={refresh} />}
       ListHeaderComponent={
@@ -336,6 +339,7 @@ function ChannelTabs({ tabs, current, onPick, unread }) {
 // The Community tab: a header with the menu button, and the feed or the chosen channel. The menu (sidebar) has the
 // Feed, Messages and the channels, like the website.
 export default function Community() {
+  const space = useTabBarSpace();
   const colors = useColors();
   const styles = useStyles();
   const [where, setWhere] = useState({ kind: "feed" });
@@ -397,11 +401,13 @@ export default function Community() {
   }, [navigation, chatOpen]);
   const tabs = where.kind === "channel" ? [where.feedOn !== false && { id: "feed", label: "Feed" }, where.messagesOn && { id: "messages", label: "Messages" }].filter(Boolean) : [];
   const unreadTotal = (menu.unread?.dm ?? 0) + Object.values(menu.unread?.channels ?? {}).reduce((a, b) => a + b, 0);
+  // The header reaches up behind the status bar, so the top of the phone is one bar in the header's colour.
+  const insets = useSafeAreaInsets();
   const title = where.kind === "feed" ? "Feed" : where.kind === "messages" ? "Messages" : where.name;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }} edges={["top"]}>
-      <View style={styles.header}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }} edges={[]}>
+      <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
         <Pressable onPress={() => setMenuOpen(true)} style={styles.menuBtn} hitSlop={{ top: 6, bottom: 6, left: 12, right: 10 }} accessibilityLabel="Open community menu">
           <Ionicons name="menu" size={24} color={colors.text} />
           {unreadTotal > 0 ? <View style={styles.dot} /> : null}
@@ -425,7 +431,7 @@ export default function Community() {
         <Posts load={feed} empty="Posts from your school will show up here." />
       ) : where.kind === "channel" ? (
         tab === "messages" && where.messagesOn ? (
-          <ChatRoom key={where.id} scope="channel" id={where.id} header={false} />
+          <ChatRoom key={where.id} scope="channel" id={where.id} header={false} bottomSpace={space} />
         ) : (
           <Channel id={where.id} onInfo={setChannelInfo} />
         )

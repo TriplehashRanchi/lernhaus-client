@@ -199,7 +199,7 @@ export default function Course() {
   const finished = data && data.progress.total > 0 && data.progress.done === data.progress.total;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }} edges={["top", "bottom"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }} edges={["bottom"]}>
       <TopBar title="Course overview" />
       {!data && !error ? (
         <View style={{ flex: 1, overflow: "hidden" }}><CourseSkeleton /></View>

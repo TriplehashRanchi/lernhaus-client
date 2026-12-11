@@ -271,7 +271,7 @@ export default function Affiliate() {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }} edges={["top"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }} edges={[]}>
       <TopBar title="Affiliate" />
       {blocks === null && !error ? (
         <AffiliateSkeleton />

@@ -1,4 +1,5 @@
 import { View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { HeaderActions } from "@/components/HeaderActions";
 import { Text } from "@/components/Text";
 import { createStyles } from "@/theme";
@@ -7,8 +8,10 @@ import { createStyles } from "@/theme";
 // menu, the same as on the Community tab.
 export function AppHeader({ title }) {
   const styles = useStyles();
+  // The header reaches up behind the status bar, so the top of the phone is one bar in the header's colour.
+  const insets = useSafeAreaInsets();
   return (
-    <View style={styles.bar}>
+    <View style={[styles.bar, { paddingTop: insets.top + 8 }]}>
       <Text style={styles.title} numberOfLines={1}>
         {title}
       </Text>

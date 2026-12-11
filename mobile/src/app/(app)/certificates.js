@@ -142,7 +142,7 @@ export default function Certificates() {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }} edges={["top"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }} edges={[]}>
       <TopBar title="My certificates" />
       {items === null && !error ? (
         <ListSkeleton />

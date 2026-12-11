@@ -2,11 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Alert,
   FlatList,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   View,
 } from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";
@@ -14,7 +13,7 @@ import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
 import * as WebBrowser from "expo-web-browser";
 import { useFocusEffect, useRouter } from "expo-router";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "@/components/Button";
 import { Text, TextInput } from "@/components/Text";
 import { ChatSkeleton } from "@/components/Skeleton";
@@ -212,7 +211,10 @@ function Message({ m, showName, showDay, onLongPress, onImage, onVideo, onRetry,
 // up live; older ones load when scrolling up. Long-press your own message to edit or delete it.
 // `header` shows the top bar with the back arrow and the chat's name (the chat's own screen); without it the chat fits
 // inside another page (a channel's Messages tab).
-export function ChatRoom({ scope, id, header = true }) {
+// `bottomSpace`: room to leave under the box to type in, when the chat sits above the floating tab bar.
+export function ChatRoom({ scope, id, header = true, bottomSpace = 0 }) {
+  // The header reaches up behind the status bar, so the top of the phone is one bar in the header's colour.
+  const insets = useSafeAreaInsets();
   const colors = useColors();
   const styles = useStyles();
   const router = useRouter();
@@ -493,11 +495,11 @@ export function ChatRoom({ scope, id, header = true }) {
 
   return (
     <SafeAreaView
-      style={{ flex: 1, backgroundColor: colors.surface }}
-      edges={header ? ["top", "bottom"] : ["bottom"]}
+      style={{ flex: 1, backgroundColor: colors.surface, paddingBottom: bottomSpace }}
+      edges={header ? ["bottom"] : []}
     >
       {header ? (
-        <View style={styles.header}>
+        <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
           <Pressable
             onPress={() =>
               router.canGoBack() ? router.back() : router.replace("/")
@@ -552,7 +554,7 @@ export function ChatRoom({ scope, id, header = true }) {
       ) : (
         <KeyboardAvoidingView
           style={{ flex: 1 }}
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          behavior="padding"
         >
           {rows.length === 0 ? (
             <View style={styles.center}>

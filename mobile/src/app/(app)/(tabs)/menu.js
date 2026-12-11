@@ -3,6 +3,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useTabBarSpace } from "@/components/TabBar";
 import { AppHeader } from "@/components/AppHeader";
 import { useModeration } from "@/components/community/ReportSheet";
 import { Text } from "@/components/Text";
@@ -26,6 +27,7 @@ function Row({ icon, label, onPress, danger }) {
 
 // The Menu tab: who is signed in, the other student pages, and log out.
 export default function Menu() {
+  const space = useTabBarSpace(); // room for the floating tab bar under the last item
   const colors = useColors();
   const styles = useStyles();
   const router = useRouter();
@@ -44,9 +46,9 @@ export default function Menu() {
     });
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }} edges={["top"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }} edges={[]}>
       <AppHeader title="Menu" />
-      <ScrollView contentContainerStyle={{ padding: 12, gap: 12 }}>
+      <ScrollView contentContainerStyle={{ padding: 12, paddingBottom: space + 12, gap: 12 }}>
         <View style={styles.profile}>
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>{initial}</Text>

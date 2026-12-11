@@ -75,7 +75,7 @@ export default function Account() {
   const open = (path) => WebBrowser.openBrowserAsync(`${SITE_URL}${path}`).catch(() => {});
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }} edges={["top"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }} edges={[]}>
       <TopBar title="My account" />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 18, paddingBottom: 32 }}>
         <View style={styles.profile}>

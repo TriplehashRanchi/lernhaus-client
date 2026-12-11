@@ -5,6 +5,7 @@ import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useTabBarSpace } from "@/components/TabBar";
 import { Button } from "@/components/Button";
 import { Skeleton } from "@/components/Skeleton";
 import { Text } from "@/components/Text";
@@ -166,6 +167,7 @@ function AchievementsSkeleton() {
 
 // Achievements: the student's points, badges, rank and leaderboard for each coach who switched points on.
 export default function Achievements() {
+  const space = useTabBarSpace(); // room for the floating tab bar under the last item
   const colors = useColors();
   const styles = useStyles();
   const [period, setPeriod] = useState("all");
@@ -203,7 +205,7 @@ export default function Achievements() {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }} edges={["top"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }} edges={[]}>
       <AppHeader title="Achievements" />
       {blocks === null && !error ? (
         <AchievementsSkeleton />
@@ -215,7 +217,7 @@ export default function Achievements() {
           </View>
         </View>
       ) : (
-        <ScrollView contentContainerStyle={{ padding: 12, gap: 12, flexGrow: 1 }} refreshControl={<Refresh refreshing={refreshing} onRefresh={refresh} />}>
+        <ScrollView contentContainerStyle={{ padding: 12, paddingBottom: space + 12, gap: 12, flexGrow: 1 }} refreshControl={<Refresh refreshing={refreshing} onRefresh={refresh} />}>
           {blocks.length ? (
             blocks.map((b) => <Block key={b.creator.id} b={b} period={period} onPeriod={choosePeriod} switching={switching} />)
           ) : (

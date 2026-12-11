@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
+import { Alert, Pressable, ScrollView, View } from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams } from "expo-router";
@@ -170,7 +171,7 @@ export default function PostScreen() {
 
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }} edges={["top", "bottom"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }} edges={["bottom"]}>
       <TopBar title="Post" />
       {!post && !error ? (
         <PostSkeleton />
@@ -182,7 +183,7 @@ export default function PostScreen() {
           </View>
         </View>
       ) : (
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
           <ScrollView ref={scroller} contentContainerStyle={{ padding: 12 }} keyboardShouldPersistTaps="handled">
             <PostCard post={post} full onLike={() => toggleLike(post, patch)} />
             <Text style={styles.heading}>Comments{post.comments ? ` (${post.comments})` : ""}</Text>
