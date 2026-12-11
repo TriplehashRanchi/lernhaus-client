@@ -125,8 +125,10 @@ function Thread({ comment, me, lessonId, onChanged, onRemove }) {
   }
 
   return (
-    <View style={styles.card}>
-      <Entry row={comment} onRemove={() => onRemove(comment.id)} />
+    <View style={styles.thread}>
+      <View style={styles.card}>
+        <Entry row={comment} onRemove={() => onRemove(comment.id)} />
+      </View>
       <View style={styles.links}>
         <Pressable
           onPress={() => setReplying((v) => !v)}
@@ -156,16 +158,20 @@ function Thread({ comment, me, lessonId, onChanged, onRemove }) {
         <View style={styles.replies}>
           {shown
             ? comment.replies.map((r) => (
-                <Entry key={r.id} row={r} onRemove={() => onRemove(r.id)} />
+                <View key={r.id} style={[styles.card, styles.replyCard]}>
+                  <Entry row={r} onRemove={() => onRemove(r.id)} />
+                </View>
               ))
             : null}
           {replying ? (
-            <Box
-              me={me}
-              placeholder="Write a reply…"
-              autoFocus
-              onSend={reply}
-            />
+            <View style={[styles.card, styles.replyCard]}>
+              <Box
+                me={me}
+                placeholder="Write a reply…"
+                autoFocus
+                onSend={reply}
+              />
+            </View>
           ) : null}
         </View>
       ) : null}
@@ -318,19 +324,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 18,
-    marginTop: 10,
-    paddingLeft: 48,
+    paddingHorizontal: 8,
   },
   linkRow: { flexDirection: "row", alignItems: "center", gap: 5 },
   link: { fontSize: 13.5, fontWeight: "600", color: SLATE_500 },
-  replies: {
-    marginTop: 14,
-    marginLeft: 24,
-    paddingLeft: 12,
-    borderLeftWidth: 2,
-    borderLeftColor: "#f1f5f9",
-    gap: 14,
-  },
+  thread: { gap: 8 },
+  replies: { marginLeft: 32, gap: 8 },
+  replyCard: { padding: 12 },
   form: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
   field: {
     flex: 1,

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Modal, Pressable, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { WebView } from "react-native-webview";
@@ -54,7 +54,11 @@ e.addEventListener("input", report);
 e.addEventListener("focus", function () { send({ type: "focus" }); });
 e.addEventListener("blur", function () { send({ type: "blur" }); });
 document.addEventListener("selectionchange", state);
+// Measure again whenever the box changes size: Android can load the page before it has its real width, and the text
+// wrapped in that narrow first layout would otherwise leave the box too tall.
 window.addEventListener("load", size);
+window.addEventListener("resize", size);
+if (window.ResizeObserver) new ResizeObserver(size).observe(e);
 size();
 </script></body></html>`;
 
@@ -88,6 +92,7 @@ export function RichEditor({
   minHeight = 110,
   editable = true,
   invalid = false,
+  onFocus,
 }) {
   const web = useRef(null);
   const [height, setHeight] = useState(minHeight);
@@ -95,7 +100,11 @@ export function RichEditor({
   const [focused, setFocused] = useState(false);
   const [asking, setAsking] = useState(false); // the "Add link" box
   const [url, setUrl] = useState("");
-  const [html] = useState(() => page(placeholder, minHeight));
+  // Built again only if the placeholder or height change (each rebuild starts an empty box).
+  const html = useMemo(
+    () => page(placeholder, minHeight),
+    [placeholder, minHeight],
+  );
 
   const run = (js) => web.current?.injectJavaScript(`${js};true;`);
 
@@ -109,8 +118,10 @@ export function RichEditor({
     if (m.type === "html") onChange?.(m.html);
     else if (m.type === "state") setState(m);
     else if (m.type === "height") setHeight(Math.max(minHeight, m.height));
-    else if (m.type === "focus") setFocused(true);
-    else if (m.type === "blur") setFocused(false);
+    else if (m.type === "focus") {
+      setFocused(true);
+      onFocus?.();
+    } else if (m.type === "blur") setFocused(false);
   }
 
   function addLink() {

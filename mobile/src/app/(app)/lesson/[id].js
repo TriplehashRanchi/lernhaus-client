@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Animated, Keyboard, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Alert, Animated, Dimensions, Keyboard, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@/components/Text";
 import { Image } from "expo-image";
@@ -89,7 +89,14 @@ function Content({ lesson, onQuiz, onVideoEnded }) {
       </View>
     );
   }
-  if (c.kind === "text") return <View style={styles.pad}><Html html={c.html} /></View>;
+  // A long text stops at half the screen and scrolls inside its box, so the title, tabs and comments stay close.
+  if (c.kind === "text") {
+    return (
+      <View style={styles.textBox}>
+        <Html html={c.html} look="website" maxHeight={Math.round(Dimensions.get("window").height * 0.5)} />
+      </View>
+    );
+  }
   if (c.kind === "image") {
     return c.url ? <Image source={{ uri: c.url }} style={styles.image} contentFit="contain" /> : <Notice text="This image is not available." />;
   }
@@ -291,6 +298,61 @@ export default function Lesson() {
     run(true, true);
   }
 
+  // On an open lesson, the complete button between Prev and Next (like the bar under a lesson on the website). A quiz
+  // is completed by handing it in, so it only shows that it is done.
+  const complete =
+    lesson && !lesson.locked
+      ? lesson.type === "ASSIGNMENT" ? (
+          lesson.done ? (
+            <View style={[styles.pill, styles.pillDone]}>
+              <Ionicons name="checkmark-circle" size={16} color="#15803d" />
+              <Text style={[styles.pillText, styles.pillTextDone]}>Completed</Text>
+            </View>
+          ) : null
+        ) : (
+          <Pressable
+            onPress={toggle}
+            disabled={saving}
+            style={({ pressed }) => [styles.pill, lesson.done && styles.pillDone, (pressed || saving) && { opacity: 0.7 }]}
+            accessibilityRole="button"
+            accessibilityState={{ checked: lesson.done, busy: saving }}
+            accessibilityLabel={lesson.done ? "Completed. Tap to undo" : "Mark as complete"}
+          >
+            {saving ? (
+              <ActivityIndicator size="small" color={lesson.done ? "#15803d" : "#fff"} />
+            ) : (
+              <Ionicons name={lesson.done ? "checkmark-circle" : "checkmark-circle-outline"} size={16} color={lesson.done ? "#15803d" : "#fff"} />
+            )}
+            <Text style={[styles.pillText, lesson.done && styles.pillTextDone]}>{lesson.done ? "Completed" : "Mark as complete"}</Text>
+          </Pressable>
+        )
+      : null;
+
+  // Prev / Next at the bottom, on an open lesson and on a locked one (so the student is never stuck there). With the
+  // complete button in the middle, Prev and Next go to the two sides.
+  const navBar =
+    lesson && (lesson.previousLessonId || lesson.nextLessonId || complete) ? (
+      <View style={[styles.footer, complete && styles.footerSides, typing && { display: "none" }]}>
+        {lesson.previousLessonId ? (
+          <Pressable onPress={() => go(lesson.previousLessonId)} hitSlop={8} style={({ pressed }) => [styles.navBtn, pressed && { opacity: 0.6 }]} accessibilityRole="button">
+            <Ionicons name="chevron-back" size={18} color={colors.text} />
+            <Text style={styles.navText}>Prev</Text>
+          </Pressable>
+        ) : complete ? (
+          <View style={styles.navSpace} />
+        ) : null}
+        {complete}
+        {lesson.nextLessonId ? (
+          <Pressable onPress={() => go(lesson.nextLessonId)} hitSlop={8} style={({ pressed }) => [styles.navBtn, pressed && { opacity: 0.6 }]} accessibilityRole="button">
+            <Text style={styles.navText}>Next</Text>
+            <Ionicons name="chevron-forward" size={18} color={colors.text} />
+          </Pressable>
+        ) : complete ? (
+          <View style={styles.navSpace} />
+        ) : null}
+      </View>
+    ) : null;
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }} edges={["top", "bottom"]}>
       <TopBar title={lesson?.courseTitle ?? "Lesson"} onBack={() => (router.canGoBack() ? router.back() : router.replace("/courses"))} />
@@ -304,43 +366,31 @@ export default function Lesson() {
           </View>
         </View>
       ) : lesson.locked ? (
-        <View style={styles.center}>
-          <Text style={{ fontSize: 40 }}>🔒</Text>
-          <Text style={styles.lockedTitle}>This lesson is locked</Text>
-          <Text style={styles.small}>{lesson.lockText}</Text>
-        </View>
+        <>
+          <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
+            <View style={styles.titleRow}>
+              <Text style={styles.title}>{lesson.title}</Text>
+            </View>
+            {/* Like the website: a white box with a lock, "not open yet", and when it opens. */}
+            <View style={styles.lockedPanel}>
+              <View style={styles.lockBox} accessibilityRole="summary">
+                <View style={styles.lockIcon}>
+                  <Ionicons name="lock-closed" size={22} color="#94a3b8" />
+                </View>
+                <Text style={styles.lockedTitle}>This lesson is not open yet</Text>
+                {lesson.lockText ? <Text style={styles.lockedText}>{lesson.lockText}</Text> : null}
+              </View>
+            </View>
+          </ScrollView>
+          {navBar}
+        </>
       ) : (
         <>
           <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
             <Content lesson={lesson} onQuiz={() => router.push(`/quiz/${lesson.id}`)} onVideoEnded={videoEnded} />
-            {/* The title, and beside it the complete button (like the bar under a lesson on the website). A quiz is
-                completed by handing it in, so it only shows that it is done. */}
+            {/* The title on the full width; the complete button is in the bar at the bottom. */}
             <View style={styles.titleRow}>
               <Text style={styles.title}>{lesson.title}</Text>
-              {lesson.type === "ASSIGNMENT" ? (
-                lesson.done ? (
-                  <View style={[styles.pill, styles.pillDone]}>
-                    <Ionicons name="checkmark-circle" size={16} color="#15803d" />
-                    <Text style={[styles.pillText, styles.pillTextDone]}>Completed</Text>
-                  </View>
-                ) : null
-              ) : (
-                <Pressable
-                  onPress={toggle}
-                  disabled={saving}
-                  style={({ pressed }) => [styles.pill, lesson.done && styles.pillDone, (pressed || saving) && { opacity: 0.7 }]}
-                  accessibilityRole="button"
-                  accessibilityState={{ checked: lesson.done, busy: saving }}
-                  accessibilityLabel={lesson.done ? "Completed. Tap to undo" : "Mark as complete"}
-                >
-                  {saving ? (
-                    <ActivityIndicator size="small" color={lesson.done ? "#15803d" : "#fff"} />
-                  ) : (
-                    <Ionicons name={lesson.done ? "checkmark-circle" : "checkmark-circle-outline"} size={16} color={lesson.done ? "#15803d" : "#fff"} />
-                  )}
-                  <Text style={[styles.pillText, lesson.done && styles.pillTextDone]}>{lesson.done ? "Completed" : "Mark as complete"}</Text>
-                </Pressable>
-              )}
             </View>
             {(() => {
               // The page opens on the description, unless only the resources have something (like the website).
@@ -393,22 +443,7 @@ export default function Lesson() {
               </Pressable>
             </View>
           ) : null}
-          {lesson.previousLessonId || lesson.nextLessonId ? (
-            <View style={[styles.footer, typing && { display: "none" }]}>
-              {lesson.previousLessonId ? (
-                <Pressable onPress={() => go(lesson.previousLessonId)} hitSlop={8} style={({ pressed }) => [styles.navBtn, pressed && { opacity: 0.6 }]} accessibilityRole="button">
-                  <Ionicons name="chevron-back" size={18} color={colors.text} />
-                  <Text style={styles.navText}>Prev</Text>
-                </Pressable>
-              ) : null}
-              {lesson.nextLessonId ? (
-                <Pressable onPress={() => go(lesson.nextLessonId)} hitSlop={8} style={({ pressed }) => [styles.navBtn, pressed && { opacity: 0.6 }]} accessibilityRole="button">
-                  <Text style={styles.navText}>Next</Text>
-                  <Ionicons name="chevron-forward" size={18} color={colors.text} />
-                </Pressable>
-              ) : null}
-            </View>
-          ) : null}
+          {navBar}
         </>
       )}
       <CompletionModal info={celebrate} onClose={() => setCelebrate(null)} />
@@ -425,9 +460,10 @@ const styles = StyleSheet.create({
   video: { aspectRatio: 16 / 9, backgroundColor: "#000" },
   image: { width: "100%", aspectRatio: 4 / 3, backgroundColor: colors.surface },
   pad: { paddingHorizontal: 16, paddingTop: 16 },
+  textBox: { marginHorizontal: 16, marginTop: 16, backgroundColor: "#fff" },
   titleRow: { flexDirection: "row", alignItems: "flex-start", gap: 12, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 4 },
   title: { flex: 1, fontSize: 20, fontWeight: "700", color: colors.text, lineHeight: 26 },
-  pill: { flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 999, backgroundColor: colors.brand600, borderWidth: 1, borderColor: colors.brand600, marginTop: -2 },
+  pill: { flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 12, borderRadius: 999, backgroundColor: colors.brand600, borderWidth: 1, borderColor: colors.brand600 },
   pillDone: { backgroundColor: "#f0fdf4", borderColor: "#bbf7d0" },
   pillText: { fontSize: 13, fontWeight: "600", color: "#fff" },
   pillTextDone: { color: "#15803d" },
@@ -436,7 +472,11 @@ const styles = StyleSheet.create({
   notice: { backgroundColor: colors.surface, padding: 16, borderRadius: 12, margin: 0 },
   noticeText: { fontSize: 15, color: colors.muted, textAlign: "center", lineHeight: 21 },
   small: { fontSize: 13, color: colors.muted, textAlign: "center" },
-  lockedTitle: { fontSize: 20, fontWeight: "600", color: colors.text, marginTop: 8 },
+  lockedPanel: { flexGrow: 1, backgroundColor: colors.surface, padding: 16, marginTop: 12 },
+  lockBox: { backgroundColor: "#fff", borderRadius: 12, paddingHorizontal: 24, paddingVertical: 36, alignItems: "center" },
+  lockIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: "#f1f5f9", alignItems: "center", justifyContent: "center" },
+  lockedTitle: { fontSize: 17, fontWeight: "600", color: colors.text, marginTop: 12, textAlign: "center" },
+  lockedText: { fontSize: 14, color: "#64748b", marginTop: 4, textAlign: "center", lineHeight: 20 },
   tabs: { flexDirection: "row", gap: TAB_GAP, paddingHorizontal: TAB_PAD, paddingVertical: 6, marginTop: 8, backgroundColor: "#fff" },
   tabHighlight: { position: "absolute", left: 0, top: 6, bottom: 6, borderRadius: 999, backgroundColor: colors.brand50 },
   tab: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: 10, paddingHorizontal: 4, borderRadius: 999 },
@@ -456,4 +496,6 @@ const styles = StyleSheet.create({
   unavailable: { fontSize: 12, color: "#64748b" },
   resName: { fontSize: 15, fontWeight: "600", color: colors.text },
   footer: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 120, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: "#fff" },
+  footerSides: { justifyContent: "space-between", gap: 8 },
+  navSpace: { width: 64 },
 });

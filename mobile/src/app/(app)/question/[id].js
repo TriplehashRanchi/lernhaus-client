@@ -19,8 +19,7 @@ import { TopBar } from "@/components/TopBar";
 import { Avatar } from "@/components/community/Avatar";
 import { LinkText } from "@/components/community/LinkText";
 import { useModeration } from "@/components/community/ReportSheet";
-import { PicturePicker } from "@/components/lesson/PicturePicker";
-import { RichEditor } from "@/components/lesson/RichEditor";
+import { ReplySheet } from "@/components/lesson/ReplySheet";
 import { api } from "@/lib/api";
 import { timeAgo } from "@/lib/time";
 import { colors } from "@/theme";
@@ -57,18 +56,14 @@ function Body({ row }) {
   return row.text ? <LinkText style={styles.body}>{row.text}</LinkText> : null;
 }
 
-// One question with all its replies, like the website's. Only the student who asked (and the coach) can reply, in the
-// form under the replies (formatted text and one picture, like the website's).
+// One question with all its replies, like the website's. Only the student who asked (and the coach) can reply, with
+// the "Write a reply" button under the replies, which opens the reply form in a sheet from the bottom.
 export default function Question() {
   const { id } = useLocalSearchParams();
   const router = useRouter();
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
-  const [body, setBody] = useState(""); // the reply, as HTML
-  const [round, setRound] = useState(0); // a fresh editor after each reply
-  const [picture, setPicture] = useState(null);
-  const [sending, setSending] = useState(false);
-  const [sendError, setSendError] = useState("");
+  const [replying, setReplying] = useState(false); // the reply sheet is open
   const mod = useModeration();
 
   const load = useCallback(async () => {
@@ -90,26 +85,6 @@ export default function Question() {
       live = false;
     };
   }, [id]);
-
-  const ready = (body || picture) && !sending;
-  async function send() {
-    if (!ready) return;
-    setSending(true);
-    setSendError("");
-    const res = await api.replyToQuestion(String(id), {
-      body,
-      image: picture?.base64,
-    });
-    setSending(false);
-    if (!res.ok)
-      return setSendError(
-        res.data?.error ?? "Could not post. Please try again.",
-      );
-    setBody("");
-    setRound((n) => n + 1);
-    setPicture(null);
-    load();
-  }
 
   function remove(kind, rowId) {
     mod.confirm({
@@ -231,42 +206,27 @@ export default function Question() {
               </View>
             ))}
             {data.canReply ? (
-              <View style={styles.card}>
-                <Text style={styles.replyLabel}>Your reply</Text>
-                <RichEditor
-                  key={round}
-                  placeholder="Add a reply"
-                  onChange={setBody}
-                  minHeight={100}
-                  editable={!sending}
+              <View style={{ marginTop: 4 }}>
+                <Button
+                  title="Write a reply"
+                  icon="chatbubble-outline"
+                  size="small"
+                  onPress={() => setReplying(true)}
                 />
-                <View style={{ marginTop: 12 }}>
-                  <PicturePicker
-                    picture={picture}
-                    onChange={(p) => {
-                      setSendError("");
-                      setPicture(p);
-                    }}
-                    onError={setSendError}
-                    disabled={sending}
-                  />
-                </View>
-                {sendError ? (
-                  <Text style={styles.error}>{sendError}</Text>
-                ) : null}
-                <View style={{ marginTop: 14 }}>
-                  <Button
-                    title="Publish"
-                    onPress={send}
-                    loading={sending}
-                    disabled={!ready}
-                  />
-                </View>
               </View>
             ) : null}
           </ScrollView>
         </KeyboardAvoidingView>
       )}
+      <ReplySheet
+        questionId={id}
+        open={replying}
+        onClose={() => setReplying(false)}
+        onReplied={() => {
+          setReplying(false);
+          load();
+        }}
+      />
       {mod.sheets}
     </SafeAreaView>
   );

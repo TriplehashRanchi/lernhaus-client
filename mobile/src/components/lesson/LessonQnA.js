@@ -5,6 +5,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { Button } from "@/components/Button";
 import { Text } from "@/components/Text";
 import { Avatar } from "@/components/community/Avatar";
+import { AskSheet } from "@/components/lesson/AskSheet";
 import { api } from "@/lib/api";
 import { timeAgo } from "@/lib/time";
 import { colors } from "@/theme";
@@ -57,6 +58,8 @@ export function LessonQnA({ lessonId }) {
   const router = useRouter();
   const [page, setPage] = useState(1);
   const [data, setData] = useState(null); // { questions, total, page, pages } or { error }
+  const [asking, setAsking] = useState(false); // the "Ask a question" sheet is open
+  const [round, setRound] = useState(0); // bumped after asking, to read the list again
 
   // Read again whenever the lesson comes back into view (after asking, replying or removing).
   useFocusEffect(
@@ -76,7 +79,9 @@ export function LessonQnA({ lessonId }) {
       return () => {
         live = false;
       };
-    }, [lessonId, page]),
+      // `round` is not read inside; changing it is what makes the list load again after asking.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [lessonId, page, round]),
   );
 
   return (
@@ -84,7 +89,18 @@ export function LessonQnA({ lessonId }) {
       <Button
         title="Ask a question"
         icon="add"
-        onPress={() => router.push(`/ask/${lessonId}`)}
+        size="small"
+        onPress={() => setAsking(true)}
+      />
+      <AskSheet
+        lessonId={lessonId}
+        open={asking}
+        onClose={() => setAsking(false)}
+        onAsked={() => {
+          setAsking(false);
+          setPage(1);
+          setRound((r) => r + 1);
+        }}
       />
       {!data ? (
         <ActivityIndicator

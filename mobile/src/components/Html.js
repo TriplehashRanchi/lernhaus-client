@@ -41,16 +41,26 @@ document.addEventListener('load',send,true);
 send();setInterval(send,400);
 </script></body></html>`;
 
-// `look="website"` uses the website's text styles instead of the app's.
-export function Html({ html, look }) {
+// `look="website"` uses the website's text styles instead of the app's. With `maxHeight`, longer text stops at that
+// height and scrolls inside.
+export function Html({ html, look, maxHeight }) {
   const [height, setHeight] = useState(1);
   if (!html) return null;
+  const capped = maxHeight != null && height > maxHeight;
   return (
     <WebView
       originWhitelist={["*"]}
-      source={{ html: page(html, look === "website" ? WEBSITE : "") }}
-      style={{ height, backgroundColor: "transparent" }}
-      scrollEnabled={false}
+      source={{
+        html: page(
+          html,
+          (look === "website" ? WEBSITE : "") +
+            // With a height limit the page inside must be allowed to scroll.
+            (maxHeight != null ? "html,body{overflow-y:auto}" : ""),
+        ),
+      }}
+      style={{ height: capped ? maxHeight : height, backgroundColor: "transparent" }}
+      scrollEnabled={capped}
+      nestedScrollEnabled={capped}
       javaScriptEnabled
       onMessage={(e) => setHeight(Math.max(1, Number(e.nativeEvent.data) || 1))}
       onShouldStartLoadWithRequest={(req) => {
