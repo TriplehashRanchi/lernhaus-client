@@ -99,15 +99,15 @@ const dark = {
 
 export const palettes = { light, dark };
 
-// The student's choice: "system" (follow the phone), "light" or "dark". Read at start-up before anything is drawn, so
+// The student's choice: "system" (follow the phone), "light" or "dark"; light until they pick one. Read at start-up before anything is drawn, so
 // the app never flashes the wrong look.
 const KEY = "ap.appearance";
 const readChoice = () => {
   try {
     const v = SecureStore.getItem(KEY);
-    return v === "light" || v === "dark" ? v : "system";
+    return v === "system" || v === "dark" ? v : "light";
   } catch {
-    return "system";
+    return "light";
   }
 };
 const apply = (choice) => Appearance.setColorScheme(choice === "system" ? "auto" : choice);

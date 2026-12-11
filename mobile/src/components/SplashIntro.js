@@ -6,8 +6,8 @@ const MARK = require("../../assets/splash-mark.png"); // the orange arrow from t
 const SIZE = 88;
 
 // The opening animation: the orange arrow shoots up from below, overshoots a little and settles, holds a moment, then
-// the whole screen fades away to show the app, which loads underneath. Android's own splash screen (just the page
-// colour) shows before it. Calls onDone when it has gone.
+// the whole screen fades away to show the app, which loads underneath. Android's own splash screen (a plain
+// background in the header colour) shows before it, and the cover is the same colour, like the window behind the app. Calls onDone when it has gone.
 export function SplashIntro({ onDone }) {
   const { colors } = useTheme();
   const [arrow] = useState(() => new Animated.Value(0)); // 0 → 1: below and hidden → in place
@@ -33,7 +33,7 @@ export function SplashIntro({ onDone }) {
   };
 
   return (
-    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.cover, { backgroundColor: colors.surface, opacity: screen }]}>
+    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.cover, { backgroundColor: colors.card, opacity: screen }]}>
       <Animated.Image source={MARK} resizeMode="contain" style={[{ width: SIZE, height: SIZE }, arrowStyle]} />
     </Animated.View>
   );

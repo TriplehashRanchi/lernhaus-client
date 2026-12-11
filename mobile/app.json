@@ -40,10 +40,9 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#f1f5f9",
+          "backgroundColor": "#ffffff",
           "image": "./assets/splash-blank.png",
-          "imageWidth": 200,
-          "dark": { "backgroundColor": "#0b1220", "image": "./assets/splash-blank.png" }
+          "imageWidth": 200
         }
       ],
       "expo-font",

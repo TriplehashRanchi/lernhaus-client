@@ -6,6 +6,7 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { StatusBar } from "expo-status-bar";
+import * as SystemUI from "expo-system-ui";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { createStyles, palettes, useColors } from "@/theme";
 
@@ -17,6 +18,14 @@ export function AuthShell({ title, subtitle, onBack, children, footer }) {
   const colors = useColors();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
+  // The window behind the app is orange here, like the top of the gradient: after a reload Android can leave the app a
+  // status-bar height lower for a while, and the strip above then matches the orange. Back to the header colour after.
+  useEffect(() => {
+    SystemUI.setBackgroundColorAsync(palettes.light.brand500).catch(() => {});
+    return () => {
+      SystemUI.setBackgroundColorAsync(colors.card).catch(() => {});
+    };
+  }, [colors.card]);
   const t = useRef(new Animated.Value(0)).current; // 0 = full header, 1 = slim header
 
   useEffect(() => {
