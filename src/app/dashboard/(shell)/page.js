@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { requireCreator } from "@/lib/auth";
 import { hasModule } from "@/lib/team";
 import { siteUrl } from "@/lib/site-url";
+import { MobileNotice } from "@/components/dashboard/mobile-notice";
 import { StartCards } from "@/components/dashboard/start-cards";
 import { RANGES, loadDashboardStats, percentChange } from "@/lib/dashboard-stats";
 import { formatInr } from "@/lib/money";
@@ -31,8 +32,8 @@ function SetupChecklist({ steps }) {
     <Card className="gap-0 p-0 ring-0">
       <details className="group" open={completed < 3}>
         <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-5 gap-y-3 px-5 py-4 [&::-webkit-details-marker]:hidden">
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-3">
+          <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <h2 className="text-base font-semibold">Finish setting up</h2>
               <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-semibold text-brand-700">{completed} of {steps.length} done</span>
             </div>
@@ -73,7 +74,7 @@ function SetupChecklist({ steps }) {
 
 function Panel({ title, description, action, headline, children, className }) {
   return (
-    <Card className={cn("gap-0 p-5 ring-0", className)}>
+    <Card className={cn("min-w-0 gap-0 p-4 ring-0 sm:p-5", className)}>
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold">{title}</h2>
@@ -125,6 +126,7 @@ export default async function DashboardOverview({ searchParams }) {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
+      <MobileNotice />
       {!payoutReady && (
         <section aria-labelledby="payout-alert" className="flex flex-col gap-3 rounded-xl bg-amber-50 px-5 py-4 sm:flex-row sm:items-center">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700">
@@ -151,7 +153,7 @@ export default async function DashboardOverview({ searchParams }) {
 
       {!setupDone && <SetupChecklist steps={steps} />}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatCard tone="orange" label="Earnings" value={formatInr(totals.earned)} icon={Wallet} change={percentChange(totals.earned, totals.prevEarned)} now={totals.earned} versus={versus} spark={series.map((d) => d.earned)} />
         <StatCard tone="blue" label="Sales" value={totals.sales.toLocaleString("en-IN")} icon={ShoppingBag} change={percentChange(totals.sales, totals.prevSales)} now={totals.sales} versus={versus} spark={series.map((d) => d.sales)} />
         <StatCard tone="green" label="New students" value={totals.students.toLocaleString("en-IN")} icon={Users} change={percentChange(totals.students, totals.prevStudents)} now={totals.students} versus={versus} spark={series.map((d) => d.students)} />
@@ -166,7 +168,7 @@ export default async function DashboardOverview({ searchParams }) {
 
       <StartCards link={`${siteUrl()}/c/${creator.slug}`} show={{ offers: hasModule(member, "offers"), storefront: hasModule(member, "storefront"), courses: hasModule(member, "courses"), community: hasModule(member, "community") }} />
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Panel
           title="Earnings"
           description={`Your share of sales, per ${per}.`}
@@ -191,7 +193,7 @@ export default async function DashboardOverview({ searchParams }) {
         </Panel>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Panel
           title="New students"
           description={`People who joined one of your courses for the first time, per ${per}.`}
@@ -203,7 +205,7 @@ export default async function DashboardOverview({ searchParams }) {
         </Panel>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Panel
           title="Recent sales"
           className="lg:col-span-3"
@@ -212,9 +214,9 @@ export default async function DashboardOverview({ searchParams }) {
           {recent.length === 0 ? (
             <EmptyState icon={IndianRupee} title="No sales yet" description="When someone buys one of your offers, it will show up here." className="border-0 bg-muted py-10" />
           ) : (
-            <div className="-mx-5 overflow-x-auto px-3">
-              <table className="w-full min-w-[40rem] border-separate border-spacing-y-1 text-sm">
-                <thead className="text-left text-xs font-medium text-muted-foreground">
+            <div className="-mx-4 sm:-mx-5 md:overflow-x-auto md:px-3">
+              <table className="block w-full text-sm md:table md:min-w-[40rem] md:border-separate md:border-spacing-y-1">
+                <thead className="hidden text-left md:table-header-group text-xs font-medium text-muted-foreground">
                   <tr>
                     <th scope="col" className="px-3 py-2 font-medium">Buyer</th>
                     <th scope="col" className="px-3 py-2 font-medium">Offer</th>
@@ -223,24 +225,25 @@ export default async function DashboardOverview({ searchParams }) {
                     <th scope="col" className="px-3 py-2 text-right font-medium">You earn</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="block divide-y divide-border md:table-row-group md:divide-y-0">
                   {recent.map((o) => (
-                    <tr key={o.id} className="group">
-                      <td className="max-w-64 rounded-l-xl px-3 py-3 transition group-hover:bg-muted">
+                    <tr key={o.id} className="group flex items-center gap-3 px-4 py-2.5 md:table-row md:p-0">
+                      <td className="min-w-0 flex-1 md:max-w-64 md:rounded-l-xl md:px-3 md:py-3 transition group-hover:bg-muted">
                         <div className="flex items-center gap-3">
                           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-sm font-semibold text-brand-700">{(o.buyerName || o.buyerEmail || "?").trim().charAt(0).toUpperCase()}</span>
                           <div className="min-w-0">
                             <p className="truncate font-medium" title={o.buyerName}>{o.buyerName}</p>
-                            <p className="truncate text-xs text-muted-foreground" title={o.buyerEmail}>{o.buyerEmail}</p>
+                            <p className="hidden truncate text-xs text-muted-foreground md:block" title={o.buyerEmail}>{o.buyerEmail}</p>
+                            <p className="truncate text-xs text-muted-foreground md:hidden">{formatDateTime(o.createdAt)}</p>
                           </div>
                         </div>
                       </td>
-                      <td className="max-w-56 px-3 py-3 transition group-hover:bg-muted">
+                      <td className="hidden md:table-cell md:max-w-56 md:px-3 md:py-3 transition group-hover:bg-muted">
                         <Link href={`/dashboard/offers/${o.offerId}`} className="inline-block max-w-full truncate rounded-full bg-muted px-3 py-1 text-xs font-medium text-foreground hover:bg-brand-50 hover:text-brand-700 group-hover:bg-background" title={o.offer.title}>{o.offer.title}</Link>
                       </td>
-                      <td className="whitespace-nowrap px-3 py-3 text-muted-foreground transition group-hover:bg-muted">{formatDateTime(o.createdAt)}</td>
-                      <td className="whitespace-nowrap px-3 py-3 text-right font-semibold tabular-nums transition group-hover:bg-muted">{formatInr(o.amountInr)}</td>
-                      <td className="whitespace-nowrap rounded-r-xl px-3 py-3 text-right font-semibold tabular-nums text-green-700 transition group-hover:bg-muted">+{formatInr(o.creatorShareInr)}</td>
+                      <td className="hidden whitespace-nowrap md:table-cell md:px-3 md:py-3 text-muted-foreground transition group-hover:bg-muted">{formatDateTime(o.createdAt)}</td>
+                      <td className="hidden whitespace-nowrap md:table-cell md:px-3 md:py-3 text-right font-semibold tabular-nums transition group-hover:bg-muted">{formatInr(o.amountInr)}</td>
+                      <td className="shrink-0 whitespace-nowrap md:rounded-r-xl md:px-3 md:py-3 md:text-sm text-right font-semibold tabular-nums text-green-700 transition group-hover:bg-muted">+{formatInr(o.creatorShareInr)}</td>
                     </tr>
                   ))}
                 </tbody>

@@ -59,14 +59,14 @@ function Group({ item, pathname }) {
   const open = chosen ?? inside;
   const Icon = item.icon;
   return (
-    <div className="flex shrink-0 gap-1 md:flex-col">
+    <div className="flex shrink-0 flex-col gap-1">
       <button type="button" onClick={() => setChosen(!open)} aria-expanded={open} data-tour={item.label.toLowerCase()} className={cn(row, "w-full text-left", inside && !open ? current : idle, inside && "font-semibold text-slate-900")}>
         <Icon weight="fill" className={cn("h-6 w-6 shrink-0", inside ? "text-brand-600" : "text-[#656565]")} aria-hidden />
         <span className="flex-1">{item.label}</span>
         <ChevronDown className={cn("h-4 w-4 shrink-0 transition", open && "rotate-180")} aria-hidden />
       </button>
       {open && (
-        <ul className="flex gap-1 md:flex-col">
+        <ul className="flex flex-col gap-1">
           {item.children.map((c) => {
             const active = matches(c);
             return (
@@ -74,7 +74,7 @@ function Group({ item, pathname }) {
                 <Link
                   href={c.href}
                   aria-current={active ? "page" : undefined}
-                  className={cn("flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm font-medium transition md:pl-11", active ? current : idle)}
+                  className={cn("flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm font-medium transition pl-11", active ? current : idle)}
                 >
                   <span aria-hidden className={cn("h-1.5 w-1.5 rounded-full", active ? "bg-primary" : "bg-slate-400")} />
                   {c.label}
@@ -93,7 +93,7 @@ export function DashboardNav({ allowed = null }) {
   const pathname = usePathname();
   const shown = allowed ? items.filter((item) => !item.module || allowed.includes(item.module)) : items;
   return (
-    <nav aria-label="Dashboard" className="flex gap-1 overflow-x-auto md:flex-col">
+    <nav aria-label="Dashboard" className="flex flex-col gap-1">
       {shown.map((item) => {
         if (item.children) return <Group key={item.label} item={item} pathname={pathname} />;
         const { href, label, icon: Icon, exact } = item;

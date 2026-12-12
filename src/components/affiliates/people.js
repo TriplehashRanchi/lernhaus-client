@@ -82,7 +82,7 @@ export function AffiliatePeople({ people, offers, creatorSlug }) {
           <p className="px-6 py-14 text-center text-sm text-muted-foreground">Invite someone to promote your offers. They get an email with a login link.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-left text-sm">
+            <table className="stack-table w-full min-w-[760px] text-left text-sm">
               <thead>
                 <tr className="border-b border-border text-base">
                   <th scope="col" className="px-6 py-4 font-semibold">Name</th>
@@ -99,9 +99,9 @@ export function AffiliatePeople({ people, offers, creatorSlug }) {
                       <p className="font-semibold">{p.name}</p>
                       <p className="break-all text-muted-foreground">{p.email}</p>
                     </td>
-                    <td className="px-4 py-4 font-mono">{p.code}</td>
-                    <td className="whitespace-nowrap px-4 py-4">{formatDate(p.invitedAt)}</td>
-                    <td className="px-4 py-4">
+                    <td data-label="Code" className="px-4 py-4 font-mono">{p.code}</td>
+                    <td data-label="Invited" className="whitespace-nowrap px-4 py-4">{formatDate(p.invitedAt)}</td>
+                    <td data-label="Status" className="px-4 py-4">
                       <span className={cn("inline-block rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wide", p.status === "ACTIVE" ? "bg-green-600 text-white" : "bg-amber-100 text-amber-800")}>
                         {p.status === "ACTIVE" ? "Active" : "Paused"}
                       </span>

@@ -171,7 +171,7 @@ export function Leaderboard({ rows, period, pointName, pointIcon }) {
         </p>
       ) : (
         <div className="overflow-x-auto border-t border-border">
-          <table className="w-full min-w-[860px] text-left text-sm">
+          <table className="stack-table w-full min-w-[860px] text-left text-sm">
             <thead>
               <tr className="border-b border-border text-base">
                 <th scope="col" className="px-6 py-4 font-semibold">Rank</th>
@@ -186,18 +186,18 @@ export function Leaderboard({ rows, period, pointName, pointIcon }) {
             <tbody>
               {shown.map((r) => (
                 <tr key={r.userId} className="border-b border-border last:border-0">
-                  <td className="px-6 py-4 text-base font-semibold">{r.rank}</td>
-                  <td className="px-4 py-4">
+                  <td data-label="Rank" className="px-6 py-4 text-base font-semibold">{r.rank}</td>
+                  <td data-label="User" className="px-4 py-4">
                     <span className="flex items-center gap-3">
                       <Face row={r} />
                       <span className="font-semibold">{r.name}</span>
                     </span>
                   </td>
-                  <td className="px-4 py-4">
+                  <td data-label="Contact" className="px-4 py-4">
                     <p className="break-all">{r.email}</p>
                     {r.phone && <p className="text-muted-foreground">{r.phone}</p>}
                   </td>
-                  <td className="px-4 py-4">
+                  <td data-label="Badge" className="px-4 py-4">
                     {r.badges[0] ? (
                       <span className="flex items-center gap-2">
                         <BadgeIcon icon={r.badges[0].icon} className="h-8 w-8" />
@@ -210,8 +210,8 @@ export function Leaderboard({ rows, period, pointName, pointIcon }) {
                       <span className="text-muted-foreground">—</span>
                     )}
                   </td>
-                  <td className="whitespace-nowrap px-4 py-4 text-base font-semibold">{r.points.toLocaleString("en-IN")}</td>
-                  <td className="max-w-xs px-4 py-4">{r.courses.join(", ")}</td>
+                  <td data-label="Points" className="whitespace-nowrap px-4 py-4 text-base font-semibold">{r.points.toLocaleString("en-IN")}</td>
+                  <td data-label="Courses" className="max-w-xs px-4 py-4">{r.courses.join(", ")}</td>
                   <td className="px-4 py-4">
                     <div className="flex justify-end">
                       <button type="button" onClick={() => setManaging(r.userId)} aria-label={`Manage points of ${r.name}`} title="Manage points" className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-200 text-slate-800 outline-none transition hover:bg-slate-300/50 focus-visible:ring-3 focus-visible:ring-ring/50">

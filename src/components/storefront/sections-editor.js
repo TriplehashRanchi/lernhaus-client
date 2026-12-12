@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -67,6 +67,7 @@ function GroupOfferRow({ offer, on, onToggle }) {
 // The offers of one group: every published offer in one list, dragged into the order this group should show them, each
 // with a switch for whether it is in the group. Switching one on or off does not move it.
 function GroupOffers({ section, offers, onChange }) {
+  const dndId = useId();
   const sensors = useSensors(
     // A few pixels of movement start a drag, so a plain click on a grip does nothing.
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -101,7 +102,7 @@ function GroupOffers({ section, offers, onChange }) {
       {rows.length === 0 ? (
         <p className="rounded-lg bg-muted px-3 py-4 text-center text-sm text-muted-foreground">You have no published offers yet.</p>
       ) : (
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+        <DndContext id={dndId} sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
           <SortableContext items={order} strategy={verticalListSortingStrategy}>
             <ul className="space-y-3 p-1">
               {rows.map((offer) => (
@@ -206,6 +207,7 @@ function SectionCard({ section, offers, allSummary, allPanel, onPatch, onDelete 
 
 // `offers` are the published offers a group can hold. `sections` and `onChange` are the list and its setter.
 export function SectionsEditor({ sections, onChange, offers, allSummary, allPanel }) {
+  const dndId = useId();
   const sensors = useSensors(
     // A few pixels of movement start a drag, so a plain click on a grip does nothing.
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -249,7 +251,7 @@ export function SectionsEditor({ sections, onChange, offers, allSummary, allPane
         </button>
       </div>
 
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+      <DndContext id={dndId} sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
         <SortableContext items={sections.map((s) => s.key)} strategy={verticalListSortingStrategy}>
           <ul className="space-y-3 p-1">
             {sections.map((section) => (

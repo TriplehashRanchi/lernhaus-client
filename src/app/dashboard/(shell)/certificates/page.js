@@ -51,7 +51,7 @@ export default async function CertificatesPage() {
       ) : (
         <section aria-label="Certificates" className="overflow-hidden rounded-2xl border border-border bg-background">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-left text-sm">
+            <table className="stack-table w-full min-w-[720px] text-left text-sm">
               <thead>
                 <tr className="border-b border-border text-base">
                   <th scope="col" className="px-6 py-5 font-semibold">Course</th>
@@ -70,13 +70,13 @@ export default async function CertificatesPage() {
                       <p className="font-medium">{t.course.title}</p>
                       <p className="mt-0.5 text-muted-foreground">{t.title.replace(/<br\s*\/?>/gi, " ")}</p>
                     </td>
-                    <td className="px-4 py-4">
+                    <td data-label="Status" className="px-4 py-4">
                       <span className={cn("inline-block rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wide", t.active ? "bg-green-600 text-white" : "bg-slate-200 text-slate-700")}>
                         {t.active ? "Active" : "Paused"}
                       </span>
                     </td>
-                    <td className="px-4 py-4 font-medium">{sentByCourse.get(t.courseId) ?? 0}</td>
-                    <td className="whitespace-nowrap px-4 py-4">{formatDate(t.createdAt)}</td>
+                    <td data-label="Total sent" className="px-4 py-4 font-medium">{sentByCourse.get(t.courseId) ?? 0}</td>
+                    <td data-label="Created" className="whitespace-nowrap px-4 py-4">{formatDate(t.createdAt)}</td>
                     <td className="px-4 py-4">
                       <CertificateActions template={{ id: t.id, courseId: t.courseId, active: t.active, title: t.course.title }} />
                     </td>

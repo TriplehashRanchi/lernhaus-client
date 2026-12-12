@@ -59,7 +59,7 @@ export function GamificationSettings({ courses, showLeaderboard }) {
           <p className="border-t border-border px-6 py-12 text-center text-sm text-muted-foreground">{courses.length === 0 ? "You have no courses yet." : "No course matches your search."}</p>
         ) : (
           <div className="overflow-x-auto border-t border-border">
-            <table className="w-full min-w-[34rem] text-left text-sm">
+            <table className="stack-table w-full min-w-[34rem] text-left text-sm">
               <thead>
                 <tr className="border-b border-border text-base">
                   <th scope="col" className="px-6 py-5 font-semibold">Course</th>
@@ -71,12 +71,12 @@ export function GamificationSettings({ courses, showLeaderboard }) {
                 {shown.map((c) => (
                   <tr key={c.id} className="border-b border-border last:border-0">
                     <td className="px-6 py-5 text-lg font-semibold">{c.title}</td>
-                    <td className="px-4 py-5">
+                    <td data-label="Status" className="px-4 py-5">
                       <span className={cn("inline-block rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wide", c.status === "PUBLISHED" ? "bg-green-600 text-white" : "bg-slate-200 text-slate-700")}>
                         {c.status === "PUBLISHED" ? "Published" : "Draft"}
                       </span>
                     </td>
-                    <td className="px-4 py-5 text-center">
+                    <td data-label="Gamification" className="px-4 py-5 text-center">
                       <Switch on={c.enabled} disabled={pending} label={`Gamification for ${c.title}`} onClick={() => run(() => toggleCourse(c.id, !c.enabled), { success: c.enabled ? "Gamification turned off" : "Gamification turned on" })} />
                     </td>
                   </tr>

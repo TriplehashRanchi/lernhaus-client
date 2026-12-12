@@ -23,6 +23,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { MobileMenu } from "@/components/dashboard/mobile-menu";
 import { StoreIcon } from "@/components/dashboard/store-icon";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/components/auth-provider";
@@ -56,7 +57,7 @@ function initials(name) {
 
 // Round grey buttons on the right of the bar (apps, notifications).
 const roundButton =
-  "flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 text-slate-700 outline-none transition hover:bg-slate-200/60 focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:bg-slate-200";
+  "flex h-10 w-10 shrink-0 items-center sm:h-11 sm:w-11 justify-center rounded-full bg-slate-100 text-slate-700 outline-none transition hover:bg-slate-200/60 focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:bg-slate-200";
 
 // A menu row with its icon in a grey circle.
 const rowClass = "gap-4 rounded-xl px-3 py-2.5 text-base font-medium";
@@ -73,7 +74,8 @@ function RowIcon({ children, tone = "default" }) {
   );
 }
 
-export function DashboardTopbar() {
+// menu: what the phone drawer shows (on wider screens the sidebar is always there).
+export function DashboardTopbar({ menu }) {
   const pathname = usePathname();
   const { user } = useAuth();
   const { name, avatarUrl, slug, allowed = null } = user ?? {};
@@ -82,10 +84,13 @@ export function DashboardTopbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background">
-      <div className="flex h-[72px] items-stretch justify-between gap-4 px-4 sm:px-6">
-        <Link href="/dashboard" className="flex items-center">
-          <TextLogo className="h-9" />
-        </Link>
+      <div className="flex h-[72px] items-stretch justify-between gap-2 px-3 sm:gap-4 sm:px-6">
+        <div className="flex min-w-0 items-center gap-1">
+          {menu && <MobileMenu>{menu}</MobileMenu>}
+          <Link href="/dashboard" className="flex min-w-0 items-center">
+            <TextLogo className="h-7 sm:h-9" />
+          </Link>
+        </div>
 
         {/* A grid with equal columns: every tab, and so its hover background, is as wide as the widest one. */}
         <nav aria-label="Sections" className="hidden items-stretch md:grid md:auto-cols-fr md:grid-flow-col">
@@ -110,7 +115,7 @@ export function DashboardTopbar() {
           })}
         </nav>
 
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <DropdownMenu>
             <DropdownMenuTrigger aria-label="Quick actions" className={roundButton}>
               <LayoutGrid className="h-5 w-5" aria-hidden />
@@ -159,7 +164,7 @@ export function DashboardTopbar() {
               aria-label="Account menu"
               className="rounded-full outline-none transition hover:opacity-90 focus-visible:ring-3 focus-visible:ring-ring/50"
             >
-              <Avatar className="size-11">
+              <Avatar className="size-10 sm:size-11">
                 {avatarUrl && <AvatarImage src={avatarUrl} alt="" />}
                 <AvatarFallback className="bg-brand-100 text-sm font-semibold text-brand-700">
                   {initials(name)}

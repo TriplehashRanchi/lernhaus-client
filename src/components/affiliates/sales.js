@@ -92,7 +92,7 @@ export function AffiliateSales({ rows, totals, from, to }) {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[860px] text-left text-sm">
+            <table className="stack-table w-full min-w-[860px] text-left text-sm">
               <thead>
                 <tr className="border-b border-border text-base">
                   <th scope="col" className="px-6 py-4 font-semibold">Name</th>
@@ -110,12 +110,12 @@ export function AffiliateSales({ rows, totals, from, to }) {
                         <p className="font-semibold">{r.name}</p>
                         {r.status === "PAUSED" && <p className="text-xs font-semibold text-amber-700">Paused</p>}
                       </td>
-                      <td className="px-4 py-4">
+                      <td data-label="Contact" className="px-4 py-4">
                         <p className="break-all">{r.email}</p>
                         {r.phone && <p className="text-muted-foreground">{r.phone}</p>}
                       </td>
-                      <td className="px-4 py-4">{r.clicks.toLocaleString("en-IN")}</td>
-                      <td className="px-4 py-4">
+                      <td data-label="Link clicks" className="px-4 py-4">{r.clicks.toLocaleString("en-IN")}</td>
+                      <td data-label="Sales" className="px-4 py-4">
                         {r.sales.length > 0 ? (
                           <button type="button" onClick={() => setOpen(r.id)} aria-haspopup="dialog" aria-label={`See the ${r.sales.length} sales by ${r.name}`} className="font-semibold text-brand-600 underline">
                             {r.sales.length}
@@ -124,8 +124,8 @@ export function AffiliateSales({ rows, totals, from, to }) {
                           0
                         )}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-4">{formatInr(r.amountInr)}</td>
-                      <td className="whitespace-nowrap px-4 py-4 font-semibold">{formatInr(r.commissionInr)}</td>
+                      <td data-label="Amount" className="whitespace-nowrap px-4 py-4">{formatInr(r.amountInr)}</td>
+                      <td data-label="Commission" className="whitespace-nowrap px-4 py-4 font-semibold">{formatInr(r.commissionInr)}</td>
                     </tr>
                 ))}
               </tbody>

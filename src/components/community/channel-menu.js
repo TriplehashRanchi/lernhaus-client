@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useId, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
@@ -89,6 +89,7 @@ function ChannelRow({ channel, href, active, canManage, unread = 0 }) {
 // A group: its heading (draggable by the creator, opens and closes) and its channels (draggable inside it).
 function GroupBlock({ group, real, basePath, pathname, canManage, unread, onRename, onAddChannel, onDelete, onChannelsChange }) {
   const [open, setOpen] = useState(true);
+  const channelsDnd = useId();
   const sensors = useDragSensors();
   const { setNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({ id: group.id || "ungrouped", disabled: !canManage || !real });
 
@@ -140,7 +141,7 @@ function GroupBlock({ group, real, basePath, pathname, canManage, unread, onRena
         (group.channels.length === 0 ? (
           <p className="px-3 py-2 text-center text-sm text-muted-foreground">{canManage ? "You haven't added any channels yet." : "No channels."}</p>
         ) : (
-          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+          <DndContext id={channelsDnd} sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
             <SortableContext items={group.channels.map((c) => c.id)} strategy={verticalListSortingStrategy}>
               <ul className="space-y-0.5">
                 {group.channels.map((c) => (
@@ -163,6 +164,7 @@ function GroupBlock({ group, real, basePath, pathname, canManage, unread, onRena
 // The groups of one creator's menu (a student can learn from several creators).
 function MenuBlock({ block, heading, basePath, pathname, canManage, unread, dialogs }) {
   const router = useRouter();
+  const groupsDnd = useId();
   const sensors = useDragSensors();
   const [groups, setGroups] = useState(block.groups);
   const [ungrouped, setUngrouped] = useState(block.ungrouped);
@@ -192,7 +194,7 @@ function MenuBlock({ block, heading, basePath, pathname, canManage, unread, dial
     <div>
       {heading && <p className="px-3 pb-1 pt-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{heading}</p>}
       {ungrouped.length > 0 && <GroupBlock group={{ id: "", name: "Channels", channels: ungrouped }} real={false} onChannelsChange={(c) => channelsChanged("", c)} {...common} />}
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onGroupDragEnd}>
+      <DndContext id={groupsDnd} sensors={sensors} collisionDetection={closestCenter} onDragEnd={onGroupDragEnd}>
         <SortableContext items={groups.map((g) => g.id)} strategy={verticalListSortingStrategy}>
           {groups.map((g) => (
             <GroupBlock key={g.id} group={g} real onChannelsChange={(c) => channelsChanged(g.id, c)} {...common} />

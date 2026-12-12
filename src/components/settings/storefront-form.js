@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { useId, useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
@@ -108,6 +108,7 @@ export function StorefrontForm({ slug, displayName, avatarUrl, coverUrl, tagline
   const savedOrder = offers.map((o) => o.id);
   const [order, setOrder] = useState(savedOrder);
   const [rows, setRows] = useState(() => savedRows(sections));
+  const dndId = useId();
   const sensors = useSensors(
     // A few pixels of movement start a drag, so a plain click on the grip does nothing.
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -230,7 +231,7 @@ export function StorefrontForm({ slug, displayName, avatarUrl, coverUrl, tagline
       </p>
     ) : (
       <div>
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+        <DndContext id={dndId} sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
           <SortableContext items={order} strategy={verticalListSortingStrategy}>
             <ul className="space-y-3 p-1">
               {arranged.map((offer) => (

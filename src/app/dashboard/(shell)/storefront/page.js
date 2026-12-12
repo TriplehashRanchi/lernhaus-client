@@ -31,7 +31,7 @@ export default async function StorefrontPage() {
             </span>
             <div className="min-w-0">
               <p className="text-xl font-semibold tracking-tight">Your storefront is now active</p>
-              <p className="mt-0.5 text-sm text-muted-foreground">Your storefront link is given below.</p>
+              <p className="mt-0.5 text-sm text-muted-foreground"><span className="hidden md:inline">Your storefront link is given below.</span><span className="md:hidden">Copy your link and share it.</span></p>
             </div>
           </div>
 

@@ -119,7 +119,7 @@ export default async function StudentsPage({ searchParams }) {
     <div className="mx-auto max-w-7xl space-y-5">
       <h1 className="text-2xl font-semibold tracking-tight">Students</h1>
 
-      <dl className="grid gap-4 sm:grid-cols-3">
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 [&>*:first-child]:col-span-2 sm:[&>*:first-child]:col-span-1">
         {[
           ["Students", uniqueStudents],
           ["Enrollments", all.length],
@@ -159,7 +159,7 @@ export default async function StudentsPage({ searchParams }) {
           </p>
         ) : (
           <div className="overflow-x-auto border-t border-border">
-            <table className="w-full min-w-[820px] text-left text-sm">
+            <table className="stack-table w-full min-w-[820px] text-left text-sm">
               <thead>
                 <tr className="border-b border-border text-base">
                   <th scope="col" className="px-6 py-5 font-semibold">
@@ -220,11 +220,11 @@ export default async function StudentsPage({ searchParams }) {
                       <p className="break-all text-muted-foreground">{e.user.email}</p>
                       {e.user.phone && <p className="text-muted-foreground">{e.user.phone}</p>}
                     </td>
-                    <td className="max-w-xs px-4 py-4 align-middle">
+                    <td data-label="Course" className="max-w-xs px-4 py-4 align-middle">
                       <span className="break-words">{e.course.title}</span>
                     </td>
-                    <td className="whitespace-nowrap px-4 py-4 align-middle">{formatDate(e.createdAt)}</td>
-                    <td className="px-4 py-4 align-middle">
+                    <td data-label="Joined" className="whitespace-nowrap px-4 py-4 align-middle">{formatDate(e.createdAt)}</td>
+                    <td data-label="Progress" className="px-4 py-4 align-middle">
                       <div className="w-44">
                         <div role="progressbar" aria-label={`Progress of ${e.user.name || e.user.email}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={e.pct} className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
                           <div className="h-full rounded-full bg-primary" style={{ width: `${e.pct}%` }} />

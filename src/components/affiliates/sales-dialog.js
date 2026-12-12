@@ -21,7 +21,7 @@ function SalesTable({ row }) {
         {row.email} · {countSales(row.sales)} · {formatInr(total("amountInr"))} sales amount · {formatInr(total("commissionInr"))} commission
       </DialogDescription>
       <div className="min-h-0 overflow-auto rounded-2xl border border-border">
-        <table className="w-full min-w-[820px] text-left text-sm">
+        <table className="stack-table w-full min-w-[820px] text-left text-sm">
           <thead className="sticky top-0 z-10 bg-background shadow-[inset_0_-1px_0_var(--border)]">
             <tr className="text-base">
               <th scope="col" className="px-6 py-4 font-semibold">Buyer</th>
@@ -39,11 +39,11 @@ function SalesTable({ row }) {
                   <p className="font-semibold">{s.buyer}</p>
                   <p className="break-all text-muted-foreground">{s.email}</p>
                 </td>
-                <td className="px-4 py-4">{s.offer}</td>
-                <td className="whitespace-nowrap px-4 py-4">{formatDateTime(s.createdAt)}</td>
-                <td className="whitespace-nowrap px-4 py-4">{formatInr(s.amountInr)}</td>
-                <td className="whitespace-nowrap px-4 py-4 font-semibold">{formatInr(s.commissionInr)}</td>
-                <td className="px-4 py-4">
+                <td data-label="Offer" className="px-4 py-4">{s.offer}</td>
+                <td data-label="Sold on" className="whitespace-nowrap px-4 py-4">{formatDateTime(s.createdAt)}</td>
+                <td data-label="Price" className="whitespace-nowrap px-4 py-4">{formatInr(s.amountInr)}</td>
+                <td data-label="Commission" className="whitespace-nowrap px-4 py-4 font-semibold">{formatInr(s.commissionInr)}</td>
+                <td data-label="Status" className="px-4 py-4">
                   <SaleStatus status={s.status} />
                 </td>
               </tr>

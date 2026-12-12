@@ -52,7 +52,7 @@ function Images({ images }) {
 const footerButton = "inline-flex items-center gap-2 rounded-lg px-2 py-1.5 text-[15px] text-slate-600 transition hover:bg-slate-100/70";
 
 // A post, the same on both sides of the feed.
-//   role "creator": the three-dot menu with pin, edit, remove...; the heart only shows the count.
+//   role "creator": the three-dot menu with pin, edit, remove...; can like (a scheduled post cannot be liked).
 //   role "student": can like and comment; the view of the post is counted once.
 //   onEdit(post): the creator's "Edit post"
 //   onRepost(post): the creator's "Repost" button (shown on live posts when this is given)
@@ -66,6 +66,7 @@ export function PostCard({ post: initial, role, onEdit, onRepost, single = false
   const cardRef = useRef(null);
   const seen = useRef(false);
   const isCreator = role === "creator";
+  const footer = cn(footerButton, isCreator && "gap-1.5 px-1.5 sm:gap-2 sm:px-2");
 
   // A student's first look at the post is counted, once the card is mostly on screen.
   useEffect(() => {
@@ -226,27 +227,21 @@ export function PostCard({ post: initial, role, onEdit, onRepost, single = false
       </div>
 
       <div className="flex items-center gap-1 px-3 py-3 sm:px-4">
-        {isCreator ? (
-          <span className={cn(footerButton, "hover:bg-transparent")} aria-label={`${post.likes} likes`}>
-            <Heart className="h-6 w-6" aria-hidden /> {post.likes}
-          </span>
-        ) : (
-          <button type="button" onClick={like} aria-pressed={post.likedByMe} aria-label={post.likedByMe ? "Unlike" : "Like"} className={footerButton}>
-            <Heart className={cn("h-6 w-6", post.likedByMe && "fill-red-500 text-red-500")} aria-hidden /> {post.likes}
-          </button>
-        )}
-        <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-label="Comments" className={cn(footerButton, open && "bg-slate-100")}>
+        <button type="button" onClick={like} disabled={post.scheduled} aria-pressed={post.likedByMe} aria-label={post.likedByMe ? "Unlike" : "Like"} className={footer}>
+          <Heart className={cn("h-6 w-6", post.likedByMe && "fill-red-500 text-red-500")} aria-hidden /> {post.likes}
+        </button>
+        <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-label="Comments" className={cn(footer, open && "bg-slate-100")}>
           <MessageCircle className="h-6 w-6" aria-hidden /> {post.comments}
         </button>
         <span className="inline-flex items-center gap-2 px-2 py-1.5 text-[15px] text-slate-600" aria-label={`${post.views} views`}>
           <Eye className="h-6 w-6" aria-hidden /> {post.views}
         </span>
         <div className="ml-auto">
-          <ShareMenu postId={post.id} body={post.body} className={footerButton} />
+          <ShareMenu postId={post.id} body={post.body} className={footer} />
         </div>
         {isCreator && onRepost && !post.scheduled && (
-          <button type="button" onClick={() => onRepost(post)} className={footerButton}>
-            <Repeat2 className="h-5 w-5" aria-hidden /> Repost
+          <button type="button" onClick={() => onRepost(post)} className={footer}>
+            <Repeat2 className="h-5 w-5" aria-hidden /> <span className="sr-only sm:not-sr-only">Repost</span>
           </button>
         )}
       </div>

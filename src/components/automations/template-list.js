@@ -46,7 +46,7 @@ export function TemplateList({ templates }) {
     <section className="overflow-hidden rounded-2xl border border-border bg-background">
       <h2 className="px-6 pb-4 pt-6 text-2xl font-semibold tracking-tight">Templates</h2>
       <div className="overflow-x-auto border-t border-border">
-        <table className="w-full min-w-[34rem] text-left text-sm">
+        <table className="stack-table w-full min-w-[34rem] text-left text-sm">
           <thead>
             <tr className="border-b border-border text-base">
               <th scope="col" className="px-6 py-5 font-semibold">
@@ -89,7 +89,7 @@ export function TemplateList({ templates }) {
                       {meta.title}
                     </Link>
                   </td>
-                  <td className="px-4 py-5 text-center align-middle">
+                  <td data-label="Enabled" className="px-4 py-5 text-center align-middle">
                     <Switch
                       on={t.enabled}
                       disabled={pending}

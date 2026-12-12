@@ -36,7 +36,7 @@ const ALL_PAGES = [
 const PAGES = isAcademy() ? ALL_PAGES.filter((p) => !p.payouts) : ALL_PAGES;
 
 // allowed: the modules a team member may use, or null for everything.
-export function DashboardSearch({ allowed = null, isOwner = true }) {
+export function DashboardSearch({ allowed = null, isOwner = true, className = "hidden md:block" }) {
   const router = useRouter();
   const input = useRef(null);
   const latest = useRef(0);
@@ -99,7 +99,7 @@ export function DashboardSearch({ allowed = null, isOwner = true }) {
   let index = -1;
 
   return (
-    <div role="search" className="relative hidden shrink-0 border-b border-border px-2 py-4 md:block">
+    <div role="search" className={cn("relative shrink-0 border-b border-border px-2 py-4", className)}>
       <div className="relative">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-700" aria-hidden />
         <input

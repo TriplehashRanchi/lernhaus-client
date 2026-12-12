@@ -143,7 +143,7 @@ export default async function OrdersPage({ searchParams }) {
     <div className="mx-auto max-w-7xl space-y-5">
       <h1 className="text-2xl font-semibold tracking-tight">Orders</h1>
 
-      <dl className="grid gap-4 sm:grid-cols-3">
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 [&>*:first-child]:col-span-2 sm:[&>*:first-child]:col-span-1">
         <div className="rounded-2xl border border-border bg-background p-5">
           <dt className="text-sm text-muted-foreground">Revenue</dt>
           <dd className="mt-1 text-3xl font-semibold tracking-tight">{formatInr(revenue._sum.amountInr ?? 0)}</dd>
@@ -186,7 +186,7 @@ export default async function OrdersPage({ searchParams }) {
           </p>
         ) : (
           <div className="overflow-x-auto border-t border-border">
-            <table className="w-full min-w-[900px] text-left text-sm">
+            <table className="stack-table w-full min-w-[900px] text-left text-sm">
               <thead>
                 <tr className="border-b border-border text-base">
                   <th scope="col" className="px-6 py-5 font-semibold">
@@ -235,18 +235,18 @@ export default async function OrdersPage({ searchParams }) {
                   const s = STATES[stateOf(o)];
                   return (
                     <tr key={o.id} className="border-b border-border last:border-0">
-                      <td className="whitespace-nowrap px-6 py-4 align-middle">{formatDateTime(o.createdAt)}</td>
-                      <td className="max-w-xs px-4 py-4 align-middle">
+                      <td data-label="Date" className="whitespace-nowrap px-6 py-4 align-middle">{formatDateTime(o.createdAt)}</td>
+                      <td data-label="Buyer" className="max-w-xs px-4 py-4 align-middle">
                         <p className="break-words font-semibold">{o.buyerName}</p>
                         <p className="break-all text-muted-foreground">{o.buyerEmail}</p>
                         <p className="text-muted-foreground">{o.buyerPhone}</p>
                       </td>
-                      <td className="max-w-xs px-4 py-4 align-middle">
+                      <td data-label="Offer" className="max-w-xs px-4 py-4 align-middle">
                         <Link href={`/dashboard/offers/${o.offer.id}`} className="break-words font-medium hover:text-brand-700 hover:underline">
                           {o.offer.title}
                         </Link>
                       </td>
-                      <td className="whitespace-nowrap px-4 py-4 align-middle">
+                      <td data-label="Amount" className="whitespace-nowrap px-4 py-4 align-middle">
                         <p className="text-base font-semibold">{o.amountInr > 0 ? formatInr(o.amountInr) : "Free"}</p>
                         {o.couponCode && (
                           <p className="mt-0.5 text-xs text-green-700">
@@ -256,7 +256,7 @@ export default async function OrdersPage({ searchParams }) {
                         {o.creatorShareInr > 0 && <p className="text-xs text-muted-foreground">You earn {formatInr(o.creatorShareInr)}</p>}
                         {o.razorpayPaymentId && <p className="font-mono text-xs text-muted-foreground">{o.razorpayPaymentId}</p>}
                       </td>
-                      <td className="px-4 py-4 align-middle">
+                      <td data-label="Status" className="px-4 py-4 align-middle">
                         <span className={cn("inline-block rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wide", s.cls)}>{s.label}</span>
                         {canRefund && stateOf(o) === "paid" && o.razorpayPaymentId && <OwnerRefundButton orderId={o.id} label={formatInr(o.amountInr)} />}
                       </td>

@@ -130,7 +130,7 @@ export function AffiliatePayouts({ rows, holdDays }) {
           <p className="px-6 py-14 text-center text-sm text-muted-foreground">You have no affiliates yet.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[860px] text-left text-sm">
+            <table className="stack-table w-full min-w-[860px] text-left text-sm">
               <thead>
                 <tr className="border-b border-border text-base">
                   <th scope="col" className="px-6 py-4 font-semibold">Affiliate</th>
@@ -153,7 +153,7 @@ export function AffiliatePayouts({ rows, holdDays }) {
                         </button>
                       )}
                     </td>
-                    <td className="px-4 py-4">
+                    <td data-label="Pay to" className="px-4 py-4">
                       {r.upiId && <p className="break-all">{r.upiId}</p>}
                       {r.bank && (
                         <p className="text-muted-foreground">
@@ -162,12 +162,12 @@ export function AffiliatePayouts({ rows, holdDays }) {
                       )}
                       {!r.upiId && !r.bank && <span className="text-muted-foreground">Not added</span>}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-4">{formatInr(r.onHold)}</td>
-                    <td className="whitespace-nowrap px-4 py-4">
+                    <td data-label="On hold" className="whitespace-nowrap px-4 py-4">{formatInr(r.onHold)}</td>
+                    <td data-label="Ready to pay" className="whitespace-nowrap px-4 py-4">
                       <p className="text-base font-semibold">{formatInr(r.ready)}</p>
                       {r.recover > 0 && <p className="text-xs text-amber-700">{formatInr(r.recover)} paid for refunded sales, held back next time</p>}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-4">{formatInr(r.paid)}</td>
+                    <td data-label="Paid" className="whitespace-nowrap px-4 py-4">{formatInr(r.paid)}</td>
                     <td className="px-4 py-4">
                       <div className="flex justify-end">
                         <Button type="button" disabled={r.ready <= 0} onClick={() => setPaying(r.id)} className="h-10 px-4">

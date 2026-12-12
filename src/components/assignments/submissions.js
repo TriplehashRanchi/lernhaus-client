@@ -148,7 +148,7 @@ export function CourseSubmissions({ courseId, onToReview }) {
       )}
       {data?.ok && data.rows.length > 0 && (
         <div className="overflow-x-auto border-t border-border">
-          <table className="w-full min-w-[720px] text-left text-sm">
+          <table className="stack-table w-full min-w-[720px] text-left text-sm">
             <thead>
               <tr className="border-b border-border">
                 {["Student", "Assignment", "Score", "Status", "Handed in", ""].map((h, i) => (
@@ -163,10 +163,10 @@ export function CourseSubmissions({ courseId, onToReview }) {
                     <p className="font-semibold">{r.student.name}</p>
                     <p className="text-xs text-muted-foreground">{r.student.email}</p>
                   </td>
-                  <td className="px-6 py-4">{r.assignment}</td>
-                  <td className="whitespace-nowrap px-6 py-4">{r.status === "REVIEW" ? "—" : `${r.score} / ${r.total}`}</td>
-                  <td className="px-6 py-4"><Pill status={r.status} /></td>
-                  <td className="whitespace-nowrap px-6 py-4">{date(r.submittedAt)}</td>
+                  <td data-label="Assignment" className="px-6 py-4">{r.assignment}</td>
+                  <td data-label="Score" className="whitespace-nowrap px-6 py-4">{r.status === "REVIEW" ? "—" : `${r.score} / ${r.total}`}</td>
+                  <td data-label="Status" className="px-6 py-4"><Pill status={r.status} /></td>
+                  <td data-label="Handed in" className="whitespace-nowrap px-6 py-4">{date(r.submittedAt)}</td>
                   <td className="px-6 py-4 text-right">
                     <Button variant="outline" size="lg" onClick={() => setOpen(r.id)}>{r.status === "REVIEW" ? "Mark" : "View"}</Button>
                   </td>

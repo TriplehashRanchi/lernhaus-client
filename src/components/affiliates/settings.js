@@ -28,7 +28,7 @@ function Row({ offer }) {
           {offer.status !== "PUBLISHED" && " · Draft"}
         </p>
       </td>
-      <td className="px-4 py-4">
+      <td data-label="Affiliates" className="px-4 py-4">
         <button
           type="button"
           role="switch"
@@ -41,7 +41,7 @@ function Row({ offer }) {
           <span className={cn("inline-block h-5 w-5 rounded-full bg-white shadow transition", on ? "translate-x-5.5" : "translate-x-0.5")} />
         </button>
       </td>
-      <td className="px-4 py-4">
+      <td data-label="Commission" className="px-4 py-4">
         <form
           className="flex items-center gap-2"
           onSubmit={(e) => {
@@ -58,7 +58,7 @@ function Row({ offer }) {
           )}
         </form>
       </td>
-      <td className="whitespace-nowrap px-4 py-4">{formatInr(earns)} per sale</td>
+      <td data-label="They earn" className="whitespace-nowrap px-4 py-4">{formatInr(earns)} per sale</td>
     </tr>
   );
 }
@@ -72,7 +72,7 @@ export function AffiliateSettings({ offers }) {
           <p className="px-6 py-14 text-center text-sm text-muted-foreground">Create a paid offer first.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-left text-sm">
+            <table className="stack-table w-full min-w-[720px] text-left text-sm">
               <thead>
                 <tr className="border-b border-border text-base">
                   <th scope="col" className="px-6 py-4 font-semibold">Offer</th>

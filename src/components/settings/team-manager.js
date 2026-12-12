@@ -163,12 +163,12 @@ function MemberRow({ member, modules }) {
           </div>
         </div>
       </td>
-      <td className="px-4 py-4">
+      <td data-label="Status" className="px-4 py-4">
         <span className={cn("inline-block rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wide", member.joined ? "bg-green-600 text-white" : "bg-amber-100 text-amber-800")}>
           {member.joined ? "Active" : "Invited"}
         </span>
       </td>
-      <td className="px-4 py-4">
+      <td data-label="Access" className="px-4 py-4">
         <AccessTags list={member.modules} modules={modules} />
       </td>
       <td className="px-4 py-4">
@@ -254,7 +254,7 @@ export function TeamManager({ members, modules }) {
           </p>
         ) : (
           <div className="overflow-x-auto border-t border-border">
-            <table className="w-full min-w-[720px] text-left text-sm">
+            <table className="stack-table w-full min-w-[720px] text-left text-sm">
               <thead>
                 <tr className="border-b border-border text-base">
                   <th scope="col" className="px-6 py-4 font-semibold">Member</th>

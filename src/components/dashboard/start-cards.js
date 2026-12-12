@@ -40,7 +40,7 @@ export function StartCards({ link, show }) {
   return (
     <div className="space-y-6">
       {(offers || storefront) && (
-        <div className={offers && storefront ? "grid gap-4 lg:grid-cols-2" : "grid gap-4"}>
+        <div className={offers && storefront ? "grid grid-cols-1 gap-4 lg:grid-cols-2" : "grid grid-cols-1 gap-4"}>
           {offers && (
             <section className="flex flex-col rounded-xl bg-card p-6">
               <Title icon={Layers}>Create an offer</Title>
@@ -74,7 +74,7 @@ export function StartCards({ link, show }) {
       {(courses || community) && (
         <div>
           <h2 className="mb-3 text-xl font-semibold tracking-tight">Create digital products</h2>
-          <div className={courses && community ? "grid gap-4 lg:grid-cols-2" : "grid gap-4"}>
+          <div className={courses && community ? "grid grid-cols-1 gap-4 lg:grid-cols-2" : "grid grid-cols-1 gap-4"}>
             {courses && (
               <ProductCard
                 icon={BookOpen}

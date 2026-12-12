@@ -25,9 +25,9 @@ const TYPE_LABEL = { SALE: "Sale", REFUND: "Refund", PAYOUT: "Payout requested",
 
 function Stat({ label, value, hint }) {
   return (
-    <div className="rounded-2xl border border-border bg-background p-5">
+    <div className="rounded-2xl border border-border bg-background p-4 sm:p-5">
       <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="mt-1 text-3xl font-semibold tracking-tight">{value}</dd>
+      <dd className="mt-1 break-words text-xl sm:text-3xl font-semibold tracking-tight">{value}</dd>
       {hint && <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>}
     </div>
   );
@@ -107,7 +107,7 @@ export default async function EarningsPage({ searchParams }) {
     <div className="mx-auto max-w-7xl space-y-5">
       <h1 className="text-2xl font-semibold tracking-tight">Earnings</h1>
 
-      <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Stat label="Available to withdraw" value={formatInr(available)} hint={balance.available < 0 ? `A refund took your balance ${formatInr(-balance.available)} below zero. It is recovered from your next sales.` : undefined} />
         <Stat label="Pending" value={formatInr(Math.max(balance.pending, 0))} hint={`Sales are held for ${holdDays()} days before you can withdraw them`} />
         <Stat label="In review" value={formatInr(balance.inReview)} hint="Payouts we are sending" />
@@ -115,7 +115,7 @@ export default async function EarningsPage({ searchParams }) {
       </dl>
 
       <section aria-label="Request a payout" className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-background p-5">
-        <div className="min-w-0 flex-1 space-y-2">
+        <div className="min-w-0 basis-full space-y-2 sm:flex-1 sm:basis-0">
           <h2 className="flex items-center gap-2 text-lg font-semibold">
             <Wallet className="h-5 w-5 text-brand-600" aria-hidden /> Withdraw your earnings
           </h2>
@@ -133,7 +133,7 @@ export default async function EarningsPage({ searchParams }) {
           <p className="border-t border-border px-6 py-10 text-center text-sm text-muted-foreground">No payouts yet.</p>
         ) : (
           <div className="overflow-x-auto border-t border-border">
-            <table className="w-full min-w-[640px] text-left text-sm">
+            <table className="stack-table w-full min-w-[640px] text-left text-sm">
               <thead>
                 <tr className="border-b border-border">
                   <th scope="col" className="px-6 py-3 font-semibold">Requested</th>
@@ -148,14 +148,14 @@ export default async function EarningsPage({ searchParams }) {
                   const s = PAYOUT_STATUS[p.status];
                   return (
                     <tr key={p.id} className="border-b border-border last:border-0">
-                      <td className="whitespace-nowrap px-6 py-3.5">{formatDateTime(p.requestedAt)}</td>
-                      <td className="whitespace-nowrap px-4 py-3.5 font-semibold">{formatInr(p.amountInr)}</td>
-                      <td className="px-4 py-3.5 text-muted-foreground">{p.destination}</td>
-                      <td className="px-4 py-3.5">
+                      <td data-label="Requested" className="whitespace-nowrap px-6 py-3.5">{formatDateTime(p.requestedAt)}</td>
+                      <td data-label="Amount" className="whitespace-nowrap px-4 py-3.5 font-semibold">{formatInr(p.amountInr)}</td>
+                      <td data-label="Sent to" className="px-4 py-3.5 text-muted-foreground">{p.destination}</td>
+                      <td data-label="Status" className="px-4 py-3.5">
                         <span className={cn("inline-block rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wide", s.cls)}>{s.label}</span>
                         {p.status === "REJECTED" && p.note && <p className="mt-1 text-xs text-muted-foreground">{p.note}</p>}
                       </td>
-                      <td className="px-4 py-3.5 font-mono text-xs text-muted-foreground">{p.reference ?? "—"}</td>
+                      <td data-label="Reference" className="px-4 py-3.5 font-mono text-xs text-muted-foreground">{p.reference ?? "—"}</td>
                     </tr>
                   );
                 })}
@@ -173,7 +173,7 @@ export default async function EarningsPage({ searchParams }) {
           </p>
         ) : (
           <div className="overflow-x-auto border-t border-border">
-            <table className="w-full min-w-[680px] text-left text-sm">
+            <table className="stack-table w-full min-w-[680px] text-left text-sm">
               <thead>
                 <tr className="border-b border-border">
                   <th scope="col" className="px-6 py-3 font-semibold">Date</th>
@@ -185,8 +185,8 @@ export default async function EarningsPage({ searchParams }) {
               <tbody>
                 {entries.map((e) => (
                   <tr key={e.id} className="border-b border-border last:border-0">
-                    <td className="whitespace-nowrap px-6 py-3.5">{formatDateTime(e.createdAt)}</td>
-                    <td className="px-4 py-3.5">
+                    <td data-label="Date" className="whitespace-nowrap px-6 py-3.5">{formatDateTime(e.createdAt)}</td>
+                    <td data-label="Details" className="px-4 py-3.5">
                       <p className="font-medium">{TYPE_LABEL[e.type]}</p>
                       {e.order && (
                         <p className="break-words text-xs text-muted-foreground">
@@ -195,11 +195,11 @@ export default async function EarningsPage({ searchParams }) {
                       )}
                       {!e.order && e.note && e.type === "ADJUSTMENT" && <p className="text-xs text-muted-foreground">{e.note}</p>}
                     </td>
-                    <td className={cn("whitespace-nowrap px-4 py-3.5 text-right font-semibold", e.amountInr < 0 ? "text-red-700" : "text-green-700")}>
+                    <td data-label="Amount" className={cn("whitespace-nowrap px-4 py-3.5 text-right font-semibold", e.amountInr < 0 ? "text-red-700" : "text-green-700")}>
                       {e.amountInr > 0 ? "+" : ""}
                       {formatInr(e.amountInr)}
                     </td>
-                    <td className="whitespace-nowrap px-6 py-3.5 text-muted-foreground">
+                    <td data-label="Withdrawable" className="whitespace-nowrap px-6 py-3.5 text-muted-foreground">
                       {e.amountInr > 0 && e.availableAt > now ? `From ${formatDate(e.availableAt)}` : "Now"}
                     </td>
                   </tr>

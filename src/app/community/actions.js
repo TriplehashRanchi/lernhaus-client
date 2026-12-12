@@ -19,13 +19,13 @@ export async function likePost(postId) {
   return res;
 }
 
-export async function postComment(postId, text) {
+export async function postComment(postId, text, parentId) {
   const user = await requireUser("/learn/community");
   const body = commentTextSchema.safeParse(text ?? "");
   if (!body.success) return { error: body.error.issues[0].message };
   const gate = await rateLimit({ key: `comment:${user.id}`, max: 60, windowSeconds: 60 * 60 });
   if (!gate.ok) return { error: `Too many comments. Try again in ${waitText(gate.retryAfter)}.` };
-  const res = await addComment({ postId: String(postId ?? ""), userId: user.id, body: body.data });
+  const res = await addComment({ postId: String(postId ?? ""), userId: user.id, body: body.data, parentId: parentId ? String(parentId) : null });
   if (res.ok) await onComment({ userId: user.id, postId: String(postId), commentId: res.id });
   return res;
 }
@@ -33,7 +33,8 @@ export async function postComment(postId, text) {
 export async function removeComment(commentId) {
   const user = await requireUser("/learn/community");
   const res = await deleteComment({ commentId: String(commentId ?? ""), userId: user.id });
-  if (res.ok) await onCommentRemoved({ commentId: String(commentId) });
+  // Replies go with their comment, and so do the points they earned.
+  if (res.ok) for (const id of res.removedIds) await onCommentRemoved({ commentId: id });
   return res;
 }
 

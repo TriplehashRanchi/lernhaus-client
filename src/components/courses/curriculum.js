@@ -149,7 +149,7 @@ function ChapterRow({ lesson, number, open, onToggle, onClose, run, pending }) {
 
   return (
     <li ref={setNodeRef} style={sliding(transform, transition)} className={cn("group overflow-hidden rounded-xl bg-slate-100", isDragging && "opacity-40")}>
-      <div className="flex items-center gap-3 px-4 py-3">
+      <div className="flex flex-wrap items-center gap-3 px-4 py-3 sm:flex-nowrap">
         <span
           aria-hidden
           className={cn(
@@ -162,15 +162,15 @@ function ChapterRow({ lesson, number, open, onToggle, onClose, run, pending }) {
           type="button"
           aria-expanded={open}
           onClick={onToggle}
-          className="flex min-w-0 items-center gap-3 rounded-md text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 rounded-md text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:flex-initial sm:flex-nowrap"
         >
           <span className="shrink-0 font-semibold">Chapter {number}:</span>
           <TypeBadge lesson={lesson} />
-          <span className="truncate">{lesson.title}</span>
+          <span className="basis-full break-words sm:basis-auto sm:truncate">{lesson.title}</span>
         </button>
         <div
           className={cn(
-            "flex shrink-0 items-center gap-1.5 transition-opacity",
+            "order-last flex w-full shrink-0 items-center justify-end gap-1.5 transition-opacity sm:order-none sm:w-auto sm:justify-start",
             open
               ? "opacity-100"
               : "opacity-0 focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100"
@@ -184,7 +184,7 @@ function ChapterRow({ lesson, number, open, onToggle, onClose, run, pending }) {
           </RoundIconButton>
         </div>
         {/* Empty space in the row also toggles it. */}
-        <button type="button" aria-hidden tabIndex={-1} onClick={onToggle} className="h-8 min-w-0 flex-1" />
+        <button type="button" aria-hidden tabIndex={-1} onClick={onToggle} className="hidden h-8 min-w-0 flex-1 sm:block" />
         {!withContent && (
           <Button
             variant="secondary"

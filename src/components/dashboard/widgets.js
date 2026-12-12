@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 // One row above everything it controls: Last 7 days / 30 / 90 / 12 months.
 export function RangeTabs({ ranges, current, base = "/dashboard" }) {
   return (
-    <nav aria-label="Period" className="inline-flex rounded-xl bg-card p-1">
+    <nav aria-label="Period" className="grid w-full grid-cols-4 rounded-xl bg-card p-1 sm:inline-flex sm:w-auto">
       {ranges.map((r) => (
         <Link
           key={r.value}
@@ -18,11 +18,12 @@ export function RangeTabs({ ranges, current, base = "/dashboard" }) {
           aria-current={r.value === current ? "page" : undefined}
           scroll={false}
           className={cn(
-            "rounded-lg px-3 py-1.5 text-sm font-medium transition",
+            "whitespace-nowrap rounded-lg px-1 py-2 text-center text-[13px] font-medium transition sm:px-3 sm:py-1.5 sm:text-sm",
             r.value === current ? "bg-primary text-white shadow-sm" : "text-muted-foreground hover:bg-muted hover:text-foreground"
           )}
         >
-          {r.label}
+          <span className="sm:hidden">{r.label.replace("Last ", "")}</span>
+          <span className="hidden sm:inline">{r.label}</span>
         </Link>
       ))}
     </nav>
@@ -69,7 +70,7 @@ function Delta({ change, now, versus }) {
   const up = change >= 0;
   const shown = Math.abs(change) >= 100 ? Math.round(Math.abs(change)) : Math.round(Math.abs(change) * 10) / 10;
   return (
-    <span className="inline-flex items-center gap-1.5">
+    <span className="inline-flex flex-wrap items-center gap-1.5">
       <span className={cn("inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-semibold", up ? "bg-green-50 text-green-700" : "bg-red-50 text-red-700")}>
         {up ? <ArrowUpRight className="h-3 w-3" aria-hidden /> : <ArrowDownRight className="h-3 w-3" aria-hidden />}
         {up ? "+" : "−"}
@@ -84,18 +85,18 @@ function Delta({ change, now, versus }) {
 export function StatCard({ label, value, icon: Icon, change, now = 0, versus, hint, spark, tone = "orange" }) {
   const t = TONES[tone] ?? TONES.orange;
   return (
-    <Card className="gap-0 p-5 ring-0">
+    <Card className="min-w-0 gap-0 p-3.5 ring-0 sm:p-5">
       <div className="flex items-center justify-between">
         <p className="text-sm font-medium text-muted-foreground">{label}</p>
         {Icon && (
-          <span className={`flex h-9 w-9 items-center justify-center rounded-full ${t.badge}`}>
+          <span className={`flex h-8 w-8 shrink-0 items-center sm:h-9 sm:w-9 justify-center rounded-full ${t.badge}`}>
             <Icon className="h-4 w-4" aria-hidden />
           </span>
         )}
       </div>
-      <p className="mt-3 text-3xl font-semibold tracking-tight">{value}</p>
+      <p className="mt-2 break-words text-xl font-semibold tracking-tight sm:mt-3 sm:text-3xl">{value}</p>
       <div className="mt-1.5 min-h-6">{versus ? <Delta change={change} now={now} versus={versus} /> : <span className="text-xs text-muted-foreground">{hint}</span>}</div>
-      {spark && <div className="mt-3">
+      {spark && <div className="mt-auto pt-3">
         <Sparkline values={spark} color={t.line} />
       </div>}
     </Card>

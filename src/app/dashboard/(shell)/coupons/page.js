@@ -58,7 +58,7 @@ export default async function CouponsPage() {
       ) : (
         <section aria-label="Coupons" className="overflow-hidden rounded-2xl border border-border bg-background">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[860px] text-left text-sm">
+            <table className="stack-table w-full min-w-[860px] text-left text-sm">
               <thead>
                 <tr className="border-b border-border text-base">
                   <th scope="col" className="px-6 py-5 font-semibold">Code</th>
@@ -80,25 +80,25 @@ export default async function CouponsPage() {
                         <p className="font-mono text-base font-semibold tracking-wide">{c.code}</p>
                         <p className="mt-0.5 text-muted-foreground">{couponLabel(c)}</p>
                       </td>
-                      <td className="max-w-xs px-4 py-4">
+                      <td data-label="Works on" className="max-w-xs px-4 py-4">
                         {c.allOffers ? (
                           <span>All paid offers</span>
                         ) : (
                           <span className="break-words">{c.offers.map((o) => o.offer.title).join(", ")}</span>
                         )}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-4">
+                      <td data-label="Used" className="whitespace-nowrap px-4 py-4">
                         <p className="font-medium">
                           {c.usedCount}
                           {c.maxUses != null ? ` / ${c.maxUses}` : ""}
                         </p>
                         {saved.get(c.id) > 0 && <p className="mt-0.5 text-xs text-muted-foreground">Buyers saved {formatInr(saved.get(c.id))}</p>}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-4">
+                      <td data-label="Valid" className="whitespace-nowrap px-4 py-4">
                         <p>{c.startsAt ? `From ${formatDateTime(c.startsAt)}` : "From creation"}</p>
                         <p className="mt-0.5 text-muted-foreground">{c.expiresAt ? `Until ${formatDateTime(c.expiresAt)}` : "Never expires"}</p>
                       </td>
-                      <td className="px-4 py-4">
+                      <td data-label="Status" className="px-4 py-4">
                         <span className={cn("inline-block rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wide", s.cls)}>{s.label}</span>
                       </td>
                       <td className="px-4 py-4">

@@ -680,3 +680,82 @@ select:not([aria-invalid="true"]):focus {
 [class*="focus-within:border"]:focus-within:not(:has([aria-invalid="true"])) {
   border-color: #b9bcc2 !important;
 }
+
+/* On a phone a wide data table reads as a list: one block per row, each value next to its column name
+ * (the cell's data-label). The header stays as a wrapping line, so sorting and filtering still work, showing only the columns that have
+ * something to press. */
+@media (max-width: 767px) {
+  .stack-table,
+  .stack-table tbody,
+  .stack-table tbody tr,
+  .stack-table td {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+  .stack-table thead,
+  .stack-table thead tr {
+    display: block;
+  }
+  .stack-table thead tr {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 1rem;
+    padding: 0.5rem 1rem;
+    font-size: 0.875rem;
+  }
+  .stack-table thead th {
+    position: static;
+    padding: 0.25rem 0;
+  }
+  .stack-table thead th::before {
+    display: none;
+  }
+  /* The filter lists open below the header line, not off the side of the screen. */
+  .stack-table thead details {
+    position: static;
+  }
+  .stack-table thead th:not(:has(a, button, summary)),
+  .stack-table thead:not(:has(a, button, summary)) {
+    display: none;
+  }
+  .stack-table tbody tr {
+    border-bottom: 1px solid var(--border);
+    padding: 0.875rem 1rem;
+  }
+  .stack-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .stack-table td {
+    border-radius: 0;
+    padding: 0.25rem 0;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .stack-table td[data-label] {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    column-gap: 0.75rem;
+  }
+  .stack-table td[data-label]::before {
+    content: attr(data-label);
+    grid-column: 1;
+    grid-row: 1 / span 6;
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+    color: var(--muted-foreground);
+  }
+  .stack-table td[data-label] > * {
+    grid-column: 2;
+    justify-self: start;
+    max-width: 100%;
+  }
+  .stack-table td[data-label] > div {
+    justify-self: stretch;
+  }
+}

@@ -168,7 +168,7 @@ export async function loadPost({ postId, userId, now = new Date() }) {
   return { role, post: shape(p, { likedIds: new Set(liked ? [postId] : []), now }) };
 }
 
-// The comments under a post, oldest first. Each says whether it is the creator's, and whether the
+// The comments under a post, oldest first, each with its replies (a page counts comments, not replies). Each says whether it is the creator's, and whether the
 // viewer may delete it (their own, or any comment when they own the feed).
 export async function loadComments({ postId, userId, skip = 0, take = COMMENTS_PAGE, now = new Date() }) {
   const post = await db.post.findUnique({ where: { id: postId }, select: { creatorId: true, publishAt: true, creator: { select: { userId: true, displayName: true, avatarUrl: true } } } });
@@ -178,33 +178,36 @@ export async function loadComments({ postId, userId, skip = 0, take = COMMENTS_P
   if (role === "student" && !(await studentSees(postId, userId))) return null;
 
   // Comments by people this viewer blocked are left out.
+  const visible = await notBlocked(userId);
+  const withUser = { user: { select: { name: true, email: true, avatarUrl: true } } };
   const rows = await db.postComment.findMany({
-    where: { postId, ...(await notBlocked(userId)) },
+    where: { postId, parentId: null, ...visible },
     orderBy: { createdAt: "asc" },
     skip,
     take: take + 1,
-    include: { user: { select: { name: true, email: true, avatarUrl: true } } },
+    include: { ...withUser, replies: { where: visible, orderBy: { createdAt: "asc" }, include: withUser } },
   });
   const page = rows.slice(0, take);
   const teamIds = await teamUserIds(post.creatorId);
+  const shown = (c) => {
+    const byOwner = c.userId === post.creator.userId;
+    const byTeam = !byOwner && teamIds.has(c.userId);
+    return {
+      id: c.id,
+      authorId: c.userId,
+      mine: c.userId === userId,
+      body: c.body,
+      createdAt: c.createdAt,
+      byCreator: byOwner || byTeam,
+      byTeam,
+      // The creator shows under their creator name and picture, team members and students under their own.
+      authorName: byOwner ? post.creator.displayName : byTeam ? teamMemberName(c.user) : studentDisplayName(c.user),
+      avatarUrl: byOwner ? post.creator.avatarUrl : c.user.avatarUrl,
+      canDelete: role === "creator" || c.userId === userId,
+    };
+  };
   return {
-    comments: page.map((c) => {
-      const byOwner = c.userId === post.creator.userId;
-      const byTeam = !byOwner && teamIds.has(c.userId);
-      return {
-        id: c.id,
-        authorId: c.userId,
-        mine: c.userId === userId,
-        body: c.body,
-        createdAt: c.createdAt,
-        byCreator: byOwner || byTeam,
-        byTeam,
-        // The creator shows under their creator name and picture, team members and students under their own.
-        authorName: byOwner ? post.creator.displayName : byTeam ? teamMemberName(c.user) : studentDisplayName(c.user),
-        avatarUrl: byOwner ? post.creator.avatarUrl : c.user.avatarUrl,
-        canDelete: role === "creator" || c.userId === userId,
-      };
-    }),
+    comments: page.map((c) => ({ ...shown(c), replies: (c.replies ?? []).map(shown) })),
     hasMore: rows.length > take,
   };
 }
@@ -302,10 +305,11 @@ export async function deletePost({ postId, creatorId }) {
 
 // ---------------------------------------------------------------- students (and the creator's replies)
 
-// Likes or unlikes. Only students can like, and only posts that are live.
+// Likes or unlikes a live post: a student who can see it, or the creator and their community team.
 export async function toggleLike({ postId, userId, now = new Date() }) {
   const post = await db.post.findUnique({ where: { id: postId }, select: { creatorId: true, publishAt: true } });
-  if (!post || post.publishAt > now || !(await isStudentOf(userId, post.creatorId)) || !(await studentSees(postId, userId))) return { error: "You cannot like this post." };
+  const role = post && post.publishAt <= now ? await roleFor(userId, post.creatorId) : null;
+  if (!role || (role === "student" && !(await studentSees(postId, userId)))) return { error: "You cannot like this post." };
   const key = { postId_userId: { postId, userId } };
   const existing = await db.postLike.findUnique({ where: key });
   let liked;
@@ -322,13 +326,20 @@ export async function toggleLike({ postId, userId, now = new Date() }) {
 
 // A comment from a student of the creator, or from the creator. Refused when comments are off or the
 // post is not live yet.
-export async function addComment({ postId, userId, body, now = new Date() }) {
+export async function addComment({ postId, userId, body, parentId = null, now = new Date() }) {
   const post = await db.post.findUnique({ where: { id: postId }, select: { creatorId: true, publishAt: true, commentsOff: true } });
   if (!post) return { error: "This post no longer exists." };
   const role = await roleFor(userId, post.creatorId);
   if (!role || post.publishAt > now || (role === "student" && !(await studentSees(postId, userId)))) return { error: "You cannot comment on this post." };
   if (post.commentsOff) return { error: "Comments are turned off for this post." };
-  const comment = await db.postComment.create({ data: { postId, userId, body } });
+  // A reply to a reply joins the same thread, so there is only ever one level.
+  let threadId = null;
+  if (parentId) {
+    const parent = await db.postComment.findFirst({ where: { id: parentId, postId }, select: { id: true, parentId: true } });
+    if (!parent) return { error: "The comment you are replying to no longer exists." };
+    threadId = parent.parentId ?? parent.id;
+  }
+  const comment = await db.postComment.create({ data: { postId, userId, body, parentId: threadId } });
   return { ok: true, id: comment.id, comments: await db.postComment.count({ where: { postId } }) };
 }
 
@@ -337,8 +348,9 @@ export async function deleteComment({ commentId, userId }) {
   const comment = await db.postComment.findUnique({ where: { id: commentId }, select: { id: true, userId: true, postId: true, post: { select: { creatorId: true } } } });
   if (!comment) return { error: "This comment no longer exists." };
   if (comment.userId !== userId && !(await staffRole(userId, comment.post.creatorId))) return { error: "You cannot delete this comment." };
+  const replies = await db.postComment.findMany({ where: { parentId: commentId }, select: { id: true } });
   await db.postComment.delete({ where: { id: commentId } });
-  return { ok: true, comments: await db.postComment.count({ where: { postId: comment.postId } }) };
+  return { ok: true, removedIds: [commentId, ...replies.map((r) => r.id)], comments: await db.postComment.count({ where: { postId: comment.postId } }) };
 }
 
 // Counts a student's first look at a post. Safe to call again and again.

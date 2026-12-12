@@ -190,15 +190,15 @@ export default async function OffersPage({ searchParams }) {
         </p>
       ) : (
         <div className="overflow-x-auto border-t border-border">
-          <table className="w-full min-w-[860px] text-left text-sm">
-            <thead>
-              <tr className="border-b border-border text-base">
-                <th scope="col" className="px-6 py-5 font-semibold">Title</th>
-                <th scope="col" className="relative px-4 py-5 font-semibold before:absolute before:left-0 before:top-1/4 before:h-1/2 before:w-px before:bg-border">
+          <table className="block w-full text-left text-sm md:table md:min-w-[860px]">
+            <thead className="hidden md:table-header-group">
+              <tr className="relative flex items-center justify-between gap-1 border-b border-border px-3 py-2 text-xs md:static md:table-row md:p-0 md:text-base">
+                <th scope="col" className="hidden px-6 py-5 font-semibold md:table-cell">Title</th>
+                <th scope="col" className="font-semibold before:hidden md:relative md:px-4 md:py-5 md:before:block md:before:absolute before:left-0 before:top-1/4 before:h-1/2 before:w-px before:bg-border">
                   <span className="flex items-center gap-1">
                     Price
                     {sortLink("price", "price")}
-                    <details key={`price-${minPrice ?? ""}-${maxPrice ?? ""}`} className="relative">
+                    <details key={`price-${minPrice ?? ""}-${maxPrice ?? ""}`} className="md:relative">
                       <summary
                         aria-label="Filter by price"
                         className={cn(
@@ -235,22 +235,24 @@ export default async function OffersPage({ searchParams }) {
                     </details>
                   </span>
                 </th>
-                <th scope="col" className="relative px-4 py-5 font-semibold before:absolute before:left-0 before:top-1/4 before:h-1/2 before:w-px before:bg-border">
+                <th scope="col" className="font-semibold before:hidden md:relative md:px-4 md:py-5 md:before:block md:before:absolute before:left-0 before:top-1/4 before:h-1/2 before:w-px before:bg-border">
                   <span className="flex items-center gap-1">
-                    Active Users
+                    <span className="md:hidden">Users</span>
+                    <span className="hidden md:inline">Active Users</span>
                     {sortLink("students", "active users")}
                   </span>
                 </th>
-                <th scope="col" className="relative px-4 py-5 font-semibold before:absolute before:left-0 before:top-1/4 before:h-1/2 before:w-px before:bg-border">
+                <th scope="col" className="font-semibold before:hidden md:relative md:px-4 md:py-5 md:before:block md:before:absolute before:left-0 before:top-1/4 before:h-1/2 before:w-px before:bg-border">
                   <span className="flex items-center gap-1">
-                    Start Date
+                    <span className="md:hidden">Date</span>
+                    <span className="hidden md:inline">Start Date</span>
                     {sortLink("created", "start date")}
                   </span>
                 </th>
-                <th scope="col" className="relative px-4 py-5 font-semibold before:absolute before:left-0 before:top-1/4 before:h-1/2 before:w-px before:bg-border">
+                <th scope="col" className="font-semibold before:hidden md:relative md:px-4 md:py-5 md:before:block md:before:absolute before:left-0 before:top-1/4 before:h-1/2 before:w-px before:bg-border">
                   <span className="flex items-center gap-1">
                     Status
-                    <details key={`status-${status}`} className="relative">
+                    <details key={`status-${status}`} className="md:relative">
                       <summary
                         aria-label="Filter by status"
                         className={cn(
@@ -275,36 +277,36 @@ export default async function OffersPage({ searchParams }) {
                     </details>
                   </span>
                 </th>
-                <th scope="col" className="relative px-6 py-5 text-right font-semibold before:absolute before:left-0 before:top-1/4 before:h-1/2 before:w-px before:bg-border">
+                <th scope="col" className="hidden px-6 py-5 text-right font-semibold md:relative md:table-cell before:absolute before:left-0 before:top-1/4 before:h-1/2 before:w-px before:bg-border">
                   Actions
                 </th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="block md:table-row-group">
               {offers.map((o) => {
                 const s = STATUS[o.status];
                 return (
-                  <tr key={o.id} className="border-b border-border last:border-0">
-                    <td className="max-w-md px-6 py-5 align-middle">
+                  <tr key={o.id} className="flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-border px-4 py-3.5 last:border-0 md:table-row md:p-0">
+                    <td className="min-w-0 flex-[1_0_70%] md:max-w-md md:px-6 md:py-5 md:align-middle">
                       <Link
                         href={`/dashboard/offers/${o.id}`}
-                        className="text-lg font-semibold leading-snug text-foreground hover:text-brand-700 hover:underline"
+                        className="block text-base font-semibold leading-snug md:inline md:text-lg text-foreground hover:text-brand-700 hover:underline"
                       >
                         {o.title}
                       </Link>
                     </td>
-                    <td className="px-4 py-5 align-middle">
-                      <p className="text-lg font-semibold">{o.type === "FREE" ? "Free" : formatInr(o.priceInr)}</p>
-                      <p className="text-sm text-muted-foreground">{o.type === "FREE" ? "free" : "onetime"}</p>
+                    <td className="order-2 md:order-none md:px-4 md:py-5 md:align-middle">
+                      <p className="text-sm font-semibold md:text-lg">{o.type === "FREE" ? "Free" : formatInr(o.priceInr)}</p>
+                      <p className="hidden text-sm text-muted-foreground md:block">{o.type === "FREE" ? "free" : "onetime"}</p>
                     </td>
-                    <td className="px-4 py-5 align-middle text-base">{o.students}</td>
-                    <td className="px-4 py-5 align-middle text-base">{formatDate(o.createdAt)}</td>
-                    <td className="px-4 py-5 align-middle">
+                    <td className="order-2 text-muted-foreground before:mr-2 before:content-['·'] md:order-none md:px-4 md:py-5 md:align-middle md:text-base md:text-foreground md:before:content-none">{o.students}<span className="md:hidden"> {o.students === 1 ? "user" : "users"}</span></td>
+                    <td className="order-2 text-muted-foreground before:mr-2 before:content-['·'] md:order-none md:px-4 md:py-5 md:align-middle md:text-base md:text-foreground md:before:content-none">{formatDate(o.createdAt)}</td>
+                    <td className="order-1 ml-auto md:order-none md:px-4 md:py-5 md:align-middle">
                       <span className={cn("inline-block rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wide", s.cls)}>
                         {s.label}
                       </span>
                     </td>
-                    <td className="px-6 py-5 align-middle">
+                    <td className="order-3 basis-full md:order-none md:px-6 md:py-5 md:align-middle">
                       <OfferRowActions
                         id={o.id}
                         title={o.title}

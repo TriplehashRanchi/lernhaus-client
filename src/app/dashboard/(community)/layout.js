@@ -9,6 +9,7 @@ import { countOpenReports } from "@/lib/moderation";
 import { AuthProvider } from "@/components/auth-provider";
 import { ChannelMenu } from "@/components/community/channel-menu";
 import { CommunityProvider } from "@/components/community/community-data";
+import { DashboardNav } from "@/components/dashboard/nav";
 import { DashboardTopbar } from "@/components/dashboard/topbar";
 import { CommunityFrameSkeleton } from "@/components/ui/page-skeletons";
 import { CommunityRouteSkeleton } from "@/components/skeletons/route/community-route";
@@ -43,7 +44,13 @@ async function Shell({ children }) {
         }}
       >
         <div className="flex min-h-screen flex-col bg-surface">
-          <DashboardTopbar />
+          <DashboardTopbar
+            menu={
+              <div className="px-2 py-3">
+                <DashboardNav allowed={authUser.allowed} />
+              </div>
+            }
+          />
           <div className="flex flex-1 flex-col md:h-[calc(100vh-73px)] md:flex-none md:flex-row md:overflow-hidden">
             <aside className="border-b border-border bg-background md:flex md:h-full md:w-80 md:shrink-0 md:flex-col md:border-b-0 md:border-r">
               <div className="side-scroll px-2 py-3 md:min-h-0 md:flex-1 md:overflow-y-auto md:py-4">
