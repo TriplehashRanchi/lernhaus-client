@@ -321,7 +321,7 @@ export async function studentAchievements({ userId, period = "all", now = new Da
         rank: settings.showLeaderboard ? (own?.rank ?? null) : null,
         badges: badges.map((b) => ({ id: b.id, name: b.name, icon: b.icon, threshold: b.threshold, earned: have.has(b.id) })),
         leaderboard: settings.showLeaderboard
-          ? rows.slice(0, 50).map((r) => ({ rank: r.rank, name: shortName(r.name === r.email.split("@")[0] ? "" : r.name), points: r.points, badge: r.badges[0] ?? null, me: r.userId === userId }))
+          ? rows.slice(0, 50).map((r) => ({ rank: r.rank, name: shortName(r.name === r.email.split("@")[0] ? "" : r.name), points: r.points, avatarUrl: r.avatarUrl ?? null, badge: r.badges[0] ?? null, me: r.userId === userId }))
           : null,
       };
     })

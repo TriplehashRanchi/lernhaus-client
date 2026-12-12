@@ -118,6 +118,8 @@ export const api = {
   certificates: () => authed("/certificates"),
   // Points, badges, rank and leaderboard per coach; period is "all", "month" or "week".
   achievements: (period = "all") => authed(`/achievements?period=${encodeURIComponent(period)}`),
+  // A school's storefront, like the website's /c/<slug>: { creator, sections }.
+  storefront: (slug) => authed(`/storefront?slug=${encodeURIComponent(slug)}`),
   // Affiliate: one block for each coach the student promotes (figures, links, sales, payments, payment details).
   affiliate: () => authed("/affiliate"),
   // Where one coach pays this affiliate: { accountName, accountNumber, accountNumberConfirm, ifsc, upiId, removeBank }.

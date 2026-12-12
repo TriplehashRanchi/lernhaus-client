@@ -55,7 +55,8 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, tabs }) {
 
   const visible = state.routes.filter((route) => tabs[route.name] && !tabs[route.name].hidden);
   const current = state.routes[state.index];
-  const slot = Math.max(0, visible.findIndex((route) => route.key === current.key));
+  const found = visible.findIndex((route) => route.key === current.key);
+  const slot = found >= 0 ? found : visible.length - 1; // a page opened from the menu keeps Menu lit
   const tabWidth = width ? (width - PAD * 2) / visible.length : 0;
   const target = PAD + slot * tabWidth + GAP;
 

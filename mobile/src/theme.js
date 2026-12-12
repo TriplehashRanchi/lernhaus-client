@@ -18,6 +18,7 @@ const light = {
   fill: "#f1f5f9", // quiet grey fills inside a card (chips, round buttons, placeholders)
   fillSoft: "#f8fafc", // the faintest fill (toolbars, striped rows)
   bubble: "#e9edf2", // a comment bubble on the grey page (a step darker than fill)
+  panel: "#fff2ea", // the tinted panel behind the leaderboard rows (soft orange; a slate step in dark)
 
   text: "#0f172a", // headings and main text (slate 900)
   muted: "#1e293b", // body text (slate 800)
@@ -64,6 +65,7 @@ const dark = {
   fill: "#1e293b",
   fillSoft: "#111a2a",
   bubble: "#1e293b",
+  panel: "#1e293b",
 
   text: "#e2e8f0",
   muted: "#cbd5e1",
