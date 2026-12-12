@@ -14,8 +14,8 @@ const brand = {
   tagline: "Unlock the celestial wisdom to transform your life with ancient Vedic sciences",
   supportEmail: "astrohealerprammit@gmail.com",
   social: [],
-  // The purple of their logo.
-  colors: { 50: "#f6f0fb", 100: "#ebdcf7", 500: "#7b2cbf", 600: "#5c0a99", 700: "#4a087c", 900: "#2b044a" },
+  // The deep blue of their logo (#012b97), with its gold and yellow left for the picture itself.
+  colors: { 50: "#eef2ff", 100: "#dbe4ff", 500: "#1a3fb8", 600: "#012b97", 700: "#011f70", 900: "#010f3a" },
   assets: {
     icon: "/customers/astrohealer/icon-192.png",
     mark: "/customers/astrohealer/logo.png",
