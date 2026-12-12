@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { Animated, Easing, StyleSheet } from "react-native";
 import { useTheme } from "@/theme";
 
-const MARK = require("../../assets/splash-mark.png"); // the orange arrow from the app icon, on its own
+import { brand } from "@/brand";
+
+const MARK = brand.splashMark; // the arrow (or logo) from the app icon, on its own
 const SIZE = 88;
 
 // The opening animation: the orange arrow shoots up from below, overshoots a little and settles, holds a moment, then

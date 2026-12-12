@@ -13,6 +13,7 @@ import { Text } from "@/components/Text";
 import { TopBar } from "@/components/TopBar";
 import { useAuth } from "@/lib/auth";
 import { SITE_URL } from "@/lib/config";
+import { brand } from "@/brand";
 import { createStyles, useColors, useTheme } from "@/theme";
 
 const initials = (name) =>
@@ -69,7 +70,7 @@ export default function Account() {
   const { choice } = useTheme();
   const [look, setLook] = useState(false); // the Appearance sheet
   const version = Constants.expoConfig?.version ?? "";
-  const shareApp = () => Share.share({ message: `Learn with me on AcademyPilot: ${SITE_URL}` }).catch(() => {});
+  const shareApp = () => Share.share({ message: `Learn with me on ${brand.name}: ${SITE_URL}` }).catch(() => {});
   const since = user?.memberSince ? new Date(user.memberSince).toLocaleDateString([], { day: "numeric", month: "long", year: "numeric" }) : "";
   const router = useRouter();
   const open = (path) => WebBrowser.openBrowserAsync(`${SITE_URL}${path}`).catch(() => {});
@@ -151,7 +152,7 @@ export default function Account() {
           <Ionicons name="log-out-outline" size={22} color={colors.danger} />
           <Text style={styles.logoutText}>Logout</Text>
         </Pressable>
-        {version ? <Text style={styles.version}>AcademyPilot v{version}</Text> : null}
+        {version ? <Text style={styles.version}>{brand.name} v{version}</Text> : null}
       </ScrollView>
       <DeleteAccountSheet open={deleting} onClose={() => setDeleting(false)} />
       <AppearanceSheet open={look} onClose={() => setLook(false)} />

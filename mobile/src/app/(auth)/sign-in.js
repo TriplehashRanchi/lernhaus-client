@@ -8,6 +8,7 @@ import { AuthShell } from "@/components/AuthShell";
 import { Button } from "@/components/Button";
 import { api } from "@/lib/api";
 import { SITE_URL } from "@/lib/config";
+import { brand } from "@/brand";
 import { createStyles, useColors } from "@/theme";
 
 export default function SignIn() {
@@ -35,7 +36,7 @@ export default function SignIn() {
 
   return (
     <AuthShell
-      title="Login to AcademyPilot"
+      title={`Login to ${brand.name}`}
       subtitle="Welcome back! Please enter your details."
       footer={
         <Text family="jakarta" style={styles.legal}>

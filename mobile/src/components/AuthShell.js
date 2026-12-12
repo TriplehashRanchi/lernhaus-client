@@ -8,6 +8,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { brand } from "@/brand";
 import { createStyles, palettes, useColors } from "@/theme";
 
 const mix = (t, from, to) => t.interpolate({ inputRange: [0, 1], outputRange: [from, to] });
@@ -52,7 +53,7 @@ export function AuthShell({ title, subtitle, onBack, children, footer }) {
       <LinearGradient colors={[palettes.light.brand500, palettes.light.brand700]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
       {/* A big, cropped copy of the app icon arrow behind the header, a little lighter than the orange. */}
       <View pointerEvents="none" style={styles.watermark}>
-        <Image source={require("../../assets/mark.png")} style={{ width: 340, height: 340, opacity: 0.14 }} contentFit="contain" />
+        <Image source={brand.mark} style={{ width: 340, height: 340, opacity: 0.14 }} contentFit="contain" />
       </View>
 
       <Animated.View style={[styles.hero, { paddingTop: mix(t, insets.top + 64, insets.top + 14), paddingBottom: mix(t, 84, 22) }]}>
@@ -63,7 +64,7 @@ export function AuthShell({ title, subtitle, onBack, children, footer }) {
         ) : null}
         <Animated.View style={[styles.badge, { width: size, height: size, borderRadius: mix(t, 21, 12), padding: mix(t, 7, 4) }]}>
           <Animated.View style={{ flex: 1, borderRadius: mix(t, 14, 8), overflow: "hidden" }}>
-            <Image source={require("../../assets/icon.png")} style={[StyleSheet.absoluteFill, { transform: [{ scale: 1.3 }] }]} contentFit="cover" />
+            <Image source={brand.icon} style={[StyleSheet.absoluteFill, { transform: [{ scale: 1.3 }] }]} contentFit="cover" />
           </Animated.View>
         </Animated.View>
         {/* Two sizes of the name that cross-fade, so the text is never squeezed or clipped. */}

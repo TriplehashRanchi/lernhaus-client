@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import { Appearance, StyleSheet, useColorScheme } from "react-native";
 import * as SecureStore from "expo-secure-store";
+import { brand } from "@/brand";
 
 // The app's colours, light and dark. Light is the website's (src/app/globals.css); the website has no dark look, so
 // dark is the same slate and orange family, turned down. Screens read them with useColors() or createStyles(), never
@@ -99,7 +100,7 @@ const dark = {
   backdrop: "rgba(0, 0, 0, 0.6)",
 };
 
-export const palettes = { light, dark };
+export const palettes = { light: { ...light, ...brand.light }, dark: { ...dark, ...brand.dark } };
 
 // The student's choice: "system" (follow the phone), "light" or "dark"; light until they pick one. Read at start-up before anything is drawn, so
 // the app never flashes the wrong look.

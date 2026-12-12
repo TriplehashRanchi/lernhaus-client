@@ -14,6 +14,17 @@
         "EXPO_PUBLIC_SITE_URL": "https://academypilot.hashboard.in"
       }
     },
+    "astrohealer": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_CUSTOMER": "astrohealer",
+        "EXPO_PUBLIC_API_URL": "https://learn.astrohealerprammit.com",
+        "EXPO_PUBLIC_SITE_URL": "https://learn.astrohealerprammit.com"
+      }
+    },
     "production": {
       "autoIncrement": true,
       "env": {
