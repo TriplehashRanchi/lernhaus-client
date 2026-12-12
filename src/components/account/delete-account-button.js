@@ -25,7 +25,7 @@ export function ContinueDeletion() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex h-12 cursor-pointer items-center justify-center rounded-xl bg-red-600 px-6 text-base font-semibold text-white transition hover:bg-red-700"
+        className="inline-flex h-12 cursor-pointer items-center justify-center rounded-xl bg-red-600 px-4 sm:px-6 text-base font-semibold text-white transition hover:bg-red-700"
       >
         Continue to account deletion
       </button>

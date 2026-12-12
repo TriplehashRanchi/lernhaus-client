@@ -4,12 +4,13 @@ import { Check, Share2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "@/components/toast";
 
-// Shares the page with the phone's share sheet when there is one, and copies the link otherwise.
-export function ShareButton({ title }) {
+// Shares the page with the phone's share sheet when there is one, and copies the link otherwise. `path` is the public
+// address to share (the storefront's /c/<slug>) when the page being viewed is not itself public.
+export function ShareButton({ title, path }) {
   const [copied, setCopied] = useState(false);
 
   async function share() {
-    const url = window.location.href;
+    const url = path ? window.location.origin + path : window.location.href;
     try {
       if (navigator.share) {
         await navigator.share({ title, url });

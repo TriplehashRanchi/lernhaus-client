@@ -73,14 +73,14 @@ async function Courses({ searchParams }) {
   }
 
   return (
-    <div className="mx-auto max-w-7xl overflow-hidden rounded-2xl border border-border bg-background">
-      <div className="px-6 pb-4 pt-6">
+    <div className="mx-auto max-w-7xl sm:overflow-hidden sm:rounded-2xl sm:border sm:border-border sm:bg-background">
+      <div className="pb-3 sm:px-6 sm:pb-4 sm:pt-6">
         <h1 className="text-2xl font-semibold tracking-tight">My courses</h1>
         <p className="mt-1 text-sm text-muted-foreground">Pick up where you left off.</p>
       </div>
 
-      <form action="/learn" role="search" className="relative px-6 pb-5">
-        <Search className="pointer-events-none absolute left-10 top-6 h-5 w-5 -translate-y-1/2 text-slate-600" aria-hidden />
+      <form action="/learn" role="search" className="relative pb-4 sm:px-6 sm:pb-5">
+        <Search className="pointer-events-none absolute left-4 top-6 sm:left-10 h-5 w-5 -translate-y-1/2 text-slate-600" aria-hidden />
         <input
           type="search"
           name="q"
@@ -92,14 +92,14 @@ async function Courses({ searchParams }) {
       </form>
 
       {cards.length === 0 ? (
-        <p className="border-t border-border px-6 py-12 text-center text-sm text-muted-foreground">
+        <p className="border-border py-8 text-center sm:border-t sm:px-6 sm:py-12 text-sm text-muted-foreground">
           No courses match your search.{" "}
           <Link href="/learn" className="font-medium text-brand-600 hover:underline">
             Clear search
           </Link>
         </p>
       ) : (
-        <ul className="grid gap-5 border-t border-border p-6 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid gap-3 border-border sm:gap-5 sm:border-t sm:p-6 sm:grid-cols-2 lg:grid-cols-3">
           {cards.map(({ id, course: c, lessons, state, pct }) => {
             const duration = formatDuration(c.durationMin);
             return (

@@ -10,6 +10,7 @@ import { toast } from "@/components/toast";
 import { ChannelDialog } from "@/components/community/channel-dialogs";
 import { ChannelInfoDrawer } from "@/components/community/channel-info";
 import { useCommunity } from "@/components/community/community-data";
+import { MenuToggle } from "@/components/learn/community-frame";
 import { cn } from "@/lib/utils";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
@@ -63,6 +64,7 @@ export function ChannelHeader({ channel, flush = false }) {
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2.5">
+          <MenuToggle />
           <h1 className="break-words text-2xl font-semibold tracking-tight">{channel.name}</h1>
           {canManage && hidden && (
             <span className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-slate-700">

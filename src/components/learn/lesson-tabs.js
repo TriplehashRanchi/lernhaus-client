@@ -27,11 +27,11 @@ export function LessonTabs({ lessonId, title, description, resourceCount, resour
   return (
     <>
       <div ref={bar} className="flex shrink-0 flex-wrap items-center justify-between gap-x-6 border-y border-slate-200 bg-background px-4">
-        <h1 className="min-w-0 flex-1 basis-60 truncate py-4 text-xl font-semibold leading-snug tracking-tight text-slate-900 sm:text-2xl" title={title}>
+        <h1 className="min-w-0 flex-1 basis-60 py-3 text-lg font-semibold leading-snug tracking-tight text-slate-900 max-sm:line-clamp-2 sm:truncate sm:py-4 sm:text-2xl" title={title}>
           {title}
         </h1>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-          <div role="tablist" aria-label="About this lesson" className="flex gap-6 self-stretch">
+          <div role="tablist" aria-label="About this lesson" className="flex gap-5 self-stretch sm:gap-6">
             {tabs.map((t) => (
               <button
                 key={t.id}
@@ -41,16 +41,16 @@ export function LessonTabs({ lessonId, title, description, resourceCount, resour
                 aria-selected={tab === t.id}
                 aria-controls="lesson-tab-panel"
                 onClick={() => show(t.id)}
-                className={cn("border-b-4 pb-3 pt-4 text-base font-semibold transition", tab === t.id ? "border-slate-800 text-slate-900" : "border-transparent text-slate-500 hover:text-slate-800")}
+                className={cn("border-b-4 pb-2.5 pt-3 text-[15px] font-semibold transition sm:pb-3 sm:pt-4 sm:text-base", tab === t.id ? "border-slate-800 text-slate-900" : "border-transparent text-slate-500 hover:text-slate-800")}
               >
                 {t.label}
               </button>
             ))}
           </div>
-          <div className="py-3">{action}</div>
+          <div className="py-2.5 max-sm:hidden sm:py-3">{action}</div>
         </div>
       </div>
-      <div id="lesson-tab-panel" role="tabpanel" aria-labelledby={`lesson-tab-${tab}`} className="min-h-[60vh] shrink-0 bg-surface px-4 py-6">
+      <div id="lesson-tab-panel" role="tabpanel" aria-labelledby={`lesson-tab-${tab}`} className="min-h-[60vh] shrink-0 bg-surface px-4 py-4 sm:py-6">
         {/* Every tab has the same comfortable reading width. */}
         <div className="mx-auto w-full max-w-4xl">
           {tab === "description" && (

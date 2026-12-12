@@ -40,14 +40,14 @@ function clock(sec) {
 export function CourseContentPanel({ courseId, sections, currentId, hrefBase = `/learn/${courseId}` }) {
   return (
     <section aria-label="Course content">
-      <h2 className="px-5 pb-4 pt-6 text-2xl font-semibold tracking-tight text-slate-800">Content</h2>
-      <div className="divide-y divide-slate-200 pb-6">
+      <h2 className="px-4 sm:px-5 pb-4 pt-5 sm:pt-6 text-2xl font-semibold tracking-tight text-slate-800">Content</h2>
+      <div className="divide-y divide-slate-200 pb-5 sm:pb-6">
         {sections.map((s) => {
           const done = s.lessons.filter((l) => l.done).length;
           const holdsCurrent = s.lessons.some((l) => l.id === currentId);
           return (
             <details key={s.id} open={holdsCurrent} className="group">
-              <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-5 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
+              <summary className="flex cursor-pointer list-none items-center gap-3 px-4 sm:px-5 py-5 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
                 <ChevronRight className="h-5 w-5 shrink-0 text-slate-800 group-open:hidden" aria-hidden />
                 <ChevronDown className="hidden h-5 w-5 shrink-0 text-brand-600 group-open:block" aria-hidden />
                 <h3 className="min-w-0 flex-1 break-words text-base font-semibold leading-snug text-slate-900">{s.title}</h3>
@@ -57,7 +57,7 @@ export function CourseContentPanel({ courseId, sections, currentId, hrefBase = `
                 </span>
               </summary>
 
-              {!s.access.unlocked && <p className="bg-amber-50 px-5 py-2 text-xs font-medium text-amber-800">{lockText(s.access)}</p>}
+              {!s.access.unlocked && <p className="bg-amber-50 px-4 sm:px-5 py-2 text-xs font-medium text-amber-800">{lockText(s.access)}</p>}
 
               <ul className="pb-2">
                 {s.lessons.map((l) => {
@@ -74,7 +74,7 @@ export function CourseContentPanel({ courseId, sections, currentId, hrefBase = `
                       {time && <span className="shrink-0 text-[13px] text-slate-500">{time}</span>}
                     </>
                   );
-                  const base = "flex items-center gap-3 px-5 py-4";
+                  const base = "flex items-center gap-3 px-4 sm:px-5 py-4";
                   return (
                     <li key={l.id}>
                       {l.locked ? (
@@ -87,7 +87,7 @@ export function CourseContentPanel({ courseId, sections, currentId, hrefBase = `
                     </li>
                   );
                 })}
-                {s.lessons.length === 0 && <li className="px-5 py-3 text-sm text-slate-500">No lessons yet.</li>}
+                {s.lessons.length === 0 && <li className="px-4 sm:px-5 py-3 text-sm text-slate-500">No lessons yet.</li>}
               </ul>
             </details>
           );
@@ -129,17 +129,17 @@ export function Curriculum({ courseId, sections, openId, hrefBase = `/learn/${co
   const all = sections.flatMap((s) => s.lessons);
   const start = sections.find((s) => s.lessons.some((l) => l.id === openId)) ?? sections[0];
   return (
-    <section aria-label="Course content" className="rounded-2xl bg-white p-5 sm:p-8">
-      <h2 className="text-2xl font-semibold tracking-tight text-slate-800">Contents</h2>
-      <p className="mt-2 text-[15px] text-slate-500">{[count(sections.length, "section", "sections"), lessonsLine(all)].join(" • ")}</p>
+    <section aria-label="Course content" className="rounded-2xl bg-white p-3 sm:p-8">
+      <h2 className="text-xl font-semibold tracking-tight text-slate-800 sm:text-2xl">Contents</h2>
+      <p className="mt-1 text-sm text-slate-500 sm:mt-2 sm:text-[15px]">{[count(sections.length, "section", "sections"), lessonsLine(all)].join(" • ")}</p>
 
-      <div className="mt-6 space-y-3.5">
+      <div className="mt-3 space-y-2 sm:mt-6 sm:space-y-3.5">
         {sections.map((s) => (
           <details key={s.id} open={s === start} className="group overflow-hidden rounded-lg border border-slate-200 bg-white">
-            <summary className="flex cursor-pointer list-none items-center gap-4 px-4 py-4 [&::-webkit-details-marker]:hidden">
+            <summary className="flex cursor-pointer list-none items-center gap-3 px-3 py-3 sm:gap-4 sm:px-4 sm:py-4 [&::-webkit-details-marker]:hidden">
               <ChevronRight className="h-5 w-5 shrink-0 text-slate-800 group-open:hidden" aria-hidden />
               <ChevronDown className="hidden h-5 w-5 shrink-0 text-brand-600 group-open:block" aria-hidden />
-              <h3 className="min-w-0 flex-1 break-words text-lg font-semibold leading-snug text-slate-900">{s.title}</h3>
+              <h3 className="min-w-0 flex-1 break-words text-base font-semibold leading-snug text-slate-900 sm:text-lg">{s.title}</h3>
               <span className="hidden shrink-0 text-[13px] text-slate-500 sm:block">{lessonsLine(s.lessons)}</span>
             </summary>
 
@@ -160,11 +160,14 @@ export function Curriculum({ courseId, sections, openId, hrefBase = `/learn/${co
                       <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-700 text-white">
                         <TypeIcon className="h-3 w-3" fill="currentColor" aria-hidden />
                       </span>
-                      <span className={cn("min-w-0 flex-1 break-words text-base", l.locked ? "text-slate-400" : "text-slate-800")}>{l.title}</span>
-                      {detail && <span className="shrink-0 text-[13px] text-slate-500">{detail}</span>}
+                      <span className="min-w-0 flex-1">
+                        <span className={cn("block break-words text-[15px] leading-snug sm:text-base", l.locked ? "text-slate-400" : "text-slate-800")}>{l.title}</span>
+                        {detail && <span className="mt-0.5 block text-xs text-slate-500 sm:hidden">{detail}</span>}
+                      </span>
+                      {detail && <span className="hidden shrink-0 text-[13px] text-slate-500 sm:block">{detail}</span>}
                     </>
                   );
-                  const base = "flex items-center gap-3.5 px-4 py-3.5";
+                  const base = "flex items-center gap-3 px-3 py-2.5 sm:gap-3.5 sm:px-4 sm:py-3.5";
                   return (
                     <li key={l.id}>
                       {l.locked ? (

@@ -22,7 +22,7 @@ async function DeleteAccount() {
   return (
     <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-12">
       <div>
-        <section className="rounded-2xl bg-red-50 p-7">
+        <section className="rounded-2xl bg-red-50 p-5 sm:p-7">
           <h2 className="text-xl font-semibold text-red-600">Delete account</h2>
           <p className="mt-3 text-lg font-medium text-red-600">This is permanent.</p>
           <p className="mt-1 text-[15px] leading-relaxed text-red-600/90">Your account is deleted straight away and can&apos;t be brought back. You will lose, for good:</p>
@@ -50,7 +50,7 @@ async function DeleteAccount() {
         )}
       </div>
 
-      <aside className="rounded-2xl border border-border bg-background p-7">
+      <aside className="rounded-2xl border border-border bg-background p-5 sm:p-7">
         <span className="flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600">
           <ShieldAlert className="h-5 w-5" aria-hidden />
         </span>
@@ -70,7 +70,7 @@ async function DeleteAccount() {
 
 export default function DeleteAccountPage() {
   return (
-    <div className="mx-auto max-w-5xl space-y-8">
+    <div className="mx-auto max-w-5xl space-y-6 sm:space-y-8">
       <DeleteHeading />
       <Suspense fallback={<Loading bare />}>
         <DeleteAccount />

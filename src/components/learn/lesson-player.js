@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { CourseContentPanel, lockText } from "@/components/learn/curriculum";
 import { CompleteButton, PreviewCompleteButton } from "@/components/learn/complete-button";
 import { LessonAside } from "@/components/learn/lesson-aside";
+import { LessonPhoneBar } from "@/components/learn/lesson-phone-bar";
 import { LessonTopbar } from "@/components/learn/lesson-topbar";
 import { LessonProgressProvider } from "@/components/learn/lesson-progress";
 import { LessonTabs } from "@/components/learn/lesson-tabs";
@@ -83,10 +84,16 @@ export async function LessonPlayer({ data, entry, hrefBase, preview = false }) {
     );
   }
 
+  // The lesson before and after this one, for the bar at the bottom of a phone.
+  const at = data.flat.findIndex((l) => l.id === entry.id);
+  const prevLesson = at > 0 ? data.flat[at - 1] : null;
+  const nextLesson = at >= 0 ? data.flat[at + 1] ?? null : null;
+  const completeAction = !lesson || assignment?.published ? null : preview ? <PreviewCompleteButton /> : <CompleteButton />;
+
   const body = (
     <div className="flex flex-1 flex-col bg-surface lg:fixed lg:inset-x-0 lg:bottom-0 lg:top-[73px] lg:flex-none lg:flex-row lg:overflow-hidden">
       {/* Scrolls down to the tabs without showing a scrollbar between the lesson and the course list. */}
-      <main className="flex min-w-0 flex-1 flex-col [scrollbar-width:none] lg:min-h-0 lg:overflow-y-auto [&::-webkit-scrollbar]:hidden">
+      <main className="flex min-w-0 flex-1 flex-col max-sm:pb-20 [scrollbar-width:none] lg:min-h-0 lg:overflow-y-auto [&::-webkit-scrollbar]:hidden">
         <article aria-label="Lesson" className={`flex shrink-0 flex-col ${lesson ? "lg:h-[calc(100%-4.25rem)]" : "lg:h-full"}`}>
           {middle}
           {/* A locked lesson has no tabs, only its title. */}
@@ -96,14 +103,18 @@ export async function LessonPlayer({ data, entry, hrefBase, preview = false }) {
           <LessonTabs
             lessonId={entry.id}
             title={entry.title}
-            description={description ? <div className="rich-text break-words rounded-xl bg-white p-5 text-[15px] leading-relaxed text-slate-800" dangerouslySetInnerHTML={{ __html: description }} /> : null}
+            description={description ? <div className="rich-text break-words rounded-xl bg-white p-4 text-[15px] leading-relaxed text-slate-800 sm:p-5" dangerouslySetInnerHTML={{ __html: description }} /> : null}
             resourceCount={resourceCount}
             resources={resourceCount ? <LessonAttachments lessonId={entry.id} /> : null}
-            action={assignment?.published ? null : preview ? <PreviewCompleteButton /> : <CompleteButton />}
+            action={completeAction}
             showComments={!preview}
           />
         )}
       </main>
+
+      <LessonPhoneBar prevHref={prevLesson ? `${hrefBase}/${prevLesson.id}` : null} nextHref={nextLesson ? `${hrefBase}/${nextLesson.id}` : null}>
+        {completeAction}
+      </LessonPhoneBar>
 
       <LessonAside>
         <CourseContentPanel courseId={course.id} courseTitle={course.title} sections={sections} currentId={entry.id} doneCount={data.doneCount} total={data.total} hrefBase={hrefBase} />

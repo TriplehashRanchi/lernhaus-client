@@ -425,6 +425,63 @@ export function PreviewLessonSkeleton() {
   );
 }
 
+// The inside of a school's page (banner, photo, name, a row of offer cards), without the brand bar and footer: the
+// student's own Storefront tab shows it inside the student frame.
+export function StorefrontBodySkeleton() {
+  return (
+    <div className="mx-auto w-full max-w-5xl px-4 pb-20 sm:px-6">
+      <Skeleton className="mt-4 h-40 w-full rounded-xl sm:h-56 lg:h-64" />
+      <div className="relative px-1 sm:px-4">
+        <div className="-mt-12 flex flex-wrap items-end justify-between gap-4 sm:-mt-14">
+          <Skeleton className="size-24 rounded-full border-4 border-background bg-slate-300 sm:size-28" />
+          <div className="flex items-center gap-2 pb-1">
+            <Skeleton className="size-10 rounded-lg" />
+            <Skeleton className="size-10 rounded-lg" />
+            <Skeleton className="size-10 rounded-lg" />
+          </div>
+        </div>
+        <Skeleton className="mt-4 h-9 w-72 max-w-full sm:h-10" />
+        <Skeleton className="mt-3 h-6 w-full max-w-md" />
+        <div className="mt-5 max-w-2xl space-y-2.5">
+          <Skeleton className="h-4 w-full" />
+          <Skeleton className="h-4 w-11/12" />
+          <Skeleton className="h-4 w-2/3" />
+        </div>
+      </div>
+      <section className="mt-10 border-t border-border pt-8 sm:mx-4">
+        <h2 className="text-[22px] font-semibold tracking-tight">Offers</h2>
+        <ul className="mt-6 grid gap-3 sm:hidden">
+          {[0, 1, 2, 3].map((i) => (
+            <li key={i} className="flex items-center gap-3 rounded-lg bg-background p-2.5 shadow-[0_1px_2px_rgba(30,41,82,0.04),0_2px_8px_rgba(30,41,82,0.04)]">
+              <Skeleton className="aspect-video w-[120px] shrink-0 rounded-lg" />
+              <div className="min-w-0 flex-1">
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="mt-2 h-4 w-2/3" />
+                <Skeleton className="mt-2.5 h-5 w-16" />
+              </div>
+            </li>
+          ))}
+        </ul>
+        <div className="-mx-1 mt-6 hidden gap-5 sm:flex overflow-hidden px-1 pb-3">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="flex w-[min(84vw,24rem)] shrink-0">
+              <div className="flex w-full flex-col rounded-2xl border border-border bg-background p-5">
+                <Skeleton className="aspect-video w-full rounded-xl" />
+                <Skeleton className="mt-3.5 h-5 w-3/4" />
+                <Skeleton className="mt-2 h-5 w-1/2" />
+                <div className="mt-auto pt-4">
+                  <Skeleton className="mb-2.5 h-8 w-24" />
+                  <Skeleton className="h-11 w-full rounded-lg" />
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+
 // A school's public page: brand bar, the banner, the round photo with the name and tagline, one row of offer cards.
 export function SchoolPageSkeleton() {
   return (
@@ -435,44 +492,7 @@ export function SchoolPageSkeleton() {
         </div>
       </header>
       <div className="flex-1">
-        <div className="mx-auto w-full max-w-5xl px-4 pb-20 sm:px-6">
-          <Skeleton className="mt-4 h-40 w-full rounded-xl sm:h-56 lg:h-64" />
-          <div className="relative px-1 sm:px-4">
-            <div className="-mt-12 flex flex-wrap items-end justify-between gap-4 sm:-mt-14">
-              <Skeleton className="size-24 rounded-full border-4 border-background bg-slate-300 sm:size-28" />
-              <div className="flex items-center gap-2 pb-1">
-                <Skeleton className="size-10 rounded-lg" />
-                <Skeleton className="size-10 rounded-lg" />
-                <Skeleton className="size-10 rounded-lg" />
-              </div>
-            </div>
-            <Skeleton className="mt-4 h-9 w-72 max-w-full sm:h-10" />
-            <Skeleton className="mt-3 h-6 w-full max-w-md" />
-            <div className="mt-5 max-w-2xl space-y-2.5">
-              <Skeleton className="h-4 w-full" />
-              <Skeleton className="h-4 w-11/12" />
-              <Skeleton className="h-4 w-2/3" />
-            </div>
-          </div>
-          <section className="mt-10 border-t border-border pt-8 sm:mx-4">
-            <h2 className="text-[22px] font-semibold tracking-tight">Offers</h2>
-            <div className="-mx-1 mt-6 flex gap-5 overflow-hidden px-1 pb-3">
-              {[0, 1, 2].map((i) => (
-                <div key={i} className="flex w-[min(84vw,24rem)] shrink-0">
-                  <div className="flex w-full flex-col rounded-2xl border border-border bg-background p-5">
-                    <Skeleton className="aspect-video w-full rounded-xl" />
-                    <Skeleton className="mt-3.5 h-5 w-3/4" />
-                    <Skeleton className="mt-2 h-5 w-1/2" />
-                    <div className="mt-auto pt-4">
-                      <Skeleton className="mb-2.5 h-8 w-24" />
-                      <Skeleton className="h-11 w-full rounded-lg" />
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        </div>
+        <StorefrontBodySkeleton />
       </div>
       <footer className="border-t border-border bg-surface">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 py-6 sm:flex-row sm:px-6">

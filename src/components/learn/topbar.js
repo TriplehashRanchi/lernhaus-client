@@ -97,12 +97,13 @@ export function StudentTopbar() {
   const onAchievements = pathname.startsWith("/learn/achievements");
   const onAffiliate = pathname.startsWith("/learn/affiliate");
   const onAccount = pathname.startsWith("/learn/account");
+  const onStorefront = pathname.startsWith("/learn/storefront");
   // An affiliate with no course gets only the Affiliate tab.
   const home = user?.affiliateOnly ? "/learn/affiliate" : "/learn";
   const allTabs = [
-    { href: "/learn",label: "My courses", icon: GraduationCap, active: pathname.startsWith("/learn") && !onCertificates && !onCommunity && !onAchievements && !onAffiliate && !onAccount },
     { href: "/learn/community", label: "Community", icon: Users, active: onCommunity },
-    ...(user?.storefrontSlug ? [{ href: `/c/${user.storefrontSlug}`, label: "Storefront", icon: Storefront, active: false }] : []),
+    { href: "/learn",label: "My courses", icon: GraduationCap, active: pathname.startsWith("/learn") && !onCertificates && !onCommunity && !onAchievements && !onAffiliate && !onAccount && !onStorefront },
+    ...(user?.storefrontSlug ? [{ href: "/learn/storefront", label: "Storefront", icon: Storefront, active: onStorefront }] : []),
     ...(user?.isAffiliate ? [{ href: "/learn/affiliate", label: "Affiliate", icon: Handshake, active: onAffiliate }] : []),
   ];
   const tabs = user?.affiliateOnly ? allTabs.filter((t) => t.href === home) : allTabs;

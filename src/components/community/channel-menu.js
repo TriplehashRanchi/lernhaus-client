@@ -206,7 +206,8 @@ function MenuBlock({ block, heading, basePath, pathname, canManage, unread, dial
 // `menus` is [{ creator: { id, name } | null, groups, ungrouped }]. A creator has one block (creator is
 // null); a student has one block per creator, named when there is more than one.
 // `reports` (the creator only) is how many reported posts, comments and messages wait for review.
-export function ChannelMenu({ menus, unread = { dm: 0, channels: {} }, meId, reports = 0 }) {
+// `drawer` is for a menu that is already inside a slide-in panel on a phone: no "Channels" toggle, the list is always shown.
+export function ChannelMenu({ menus, unread = { dm: 0, channels: {} }, meId, reports = 0, drawer = false }) {
   const router = useRouter();
   const pathname = usePathname();
   const { canManage, basePath, creator, courses, groups, channels } = useCommunity();
@@ -238,11 +239,11 @@ export function ChannelMenu({ menus, unread = { dm: 0, channels: {} }, meId, rep
 
   return (
     <nav aria-label="Community">
-      <button type="button" onClick={() => setMobileOpen((v) => !v)} aria-expanded={mobileOpen} className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-border bg-background text-[15px] font-semibold md:hidden">
+      <button type="button" onClick={() => setMobileOpen((v) => !v)} aria-expanded={mobileOpen} className={cn("h-11 w-full items-center justify-center gap-2 rounded-xl border border-border bg-background text-[15px] font-semibold md:hidden", drawer ? "hidden" : "flex")}>
         <Menu className="h-5 w-5" aria-hidden /> Channels
       </button>
 
-      <div className={cn("mt-3 md:mt-0", !mobileOpen && "hidden md:block")}>
+      <div className={cn(drawer ? "" : "mt-3 md:mt-0", !mobileOpen && !drawer && "hidden md:block")}>
         {canManage && (
           <button type="button" onClick={() => setDialog({ kind: "post" })} className="mb-3 flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary text-base font-semibold text-white transition hover:bg-brand-700">
             <Plus className="h-5 w-5" aria-hidden /> Create

@@ -43,7 +43,7 @@ export function LessonAside({ children }) {
   const label = hidden ? "Show course content" : "Hide course content";
 
   return (
-    <div className="lesson-aside relative" data-collapsed={hidden} data-animate={animate}>
+    <div className="lesson-aside relative max-sm:hidden" data-collapsed={hidden} data-animate={animate}>
       <button
         type="button"
         onClick={() => {

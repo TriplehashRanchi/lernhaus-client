@@ -19,13 +19,13 @@ export function AffiliateHome({ block }) {
     { name: "Paid", value: formatInr(block.paid), icon: CircleCheck, tone: "bg-green-100 text-green-700" },
   ];
   return (
-    <section aria-label={block.creatorName} className="overflow-hidden rounded-2xl border border-border bg-background">
-      <h2 className="px-6 py-4 text-lg font-semibold">{block.creatorName}</h2>
-      {block.paused && <p className="border-t border-border bg-amber-50 px-6 py-3 text-sm text-amber-900">Your links are paused, so new sales do not earn. What you already earned stays.</p>}
+    <section aria-label={block.creatorName} className="sm:overflow-hidden sm:rounded-2xl sm:border sm:border-border sm:bg-background">
+      <h2 className="pb-3 text-lg font-semibold sm:px-6 sm:py-4">{block.creatorName}</h2>
+      {block.paused && <p className="mb-3 rounded-lg bg-amber-50 px-3 py-3 text-sm text-amber-900 sm:mb-0 sm:rounded-none sm:border-t sm:border-border sm:px-6">Your links are paused, so new sales do not earn. What you already earned stays.</p>}
       {/* Separate cards with space between them, so no two borders ever sit side by side. */}
-      <dl className="grid grid-cols-2 gap-3 border-t border-border px-6 py-5 sm:grid-cols-3 xl:grid-cols-6">
+      <dl className="grid grid-cols-2 gap-3 border-border pb-5 sm:grid-cols-3 sm:border-t sm:px-6 sm:py-5 xl:grid-cols-6">
         {figures.map(({ name, value, icon: Icon, tone }) => (
-          <div key={name} className="rounded-xl border border-border p-4">
+          <div key={name} className="rounded-xl border border-border bg-background p-4">
             <dt className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
               <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg", tone)}>
                 <Icon className="h-4 w-4" aria-hidden />
@@ -38,14 +38,14 @@ export function AffiliateHome({ block }) {
       </dl>
 
       {!block.paused && (
-        <div className="border-t border-border px-6 py-5">
+        <div className="border-border pb-5 sm:border-t sm:px-6 sm:py-5">
           <h3 className="font-semibold">Your links</h3>
           {block.links.length === 0 ? (
             <p className="mt-2 text-sm text-muted-foreground">No offer is open to affiliates right now.</p>
           ) : (
             <ul className="mt-3 space-y-3">
               {block.links.map((l) => (
-                <li key={l.id} className="rounded-xl border border-border p-4">
+                <li key={l.id} className="rounded-xl border border-border bg-background p-4">
                   <p className="font-semibold">{l.title}</p>
                   <p className="text-sm text-muted-foreground">
                     You earn {l.percent}%, about {formatInr(Math.floor((l.priceInr * l.percent) / 100))} on a {formatInr(l.priceInr)} sale
@@ -63,16 +63,16 @@ export function AffiliateHome({ block }) {
         </div>
       )}
 
-      <div className="border-t border-border">
-        <h3 className="px-6 pt-5 font-semibold">Your sales</h3>
+      <div className="overflow-hidden mb-5 rounded-xl border border-border bg-background sm:mb-0 sm:rounded-none sm:border-0 sm:border-t sm:bg-transparent">
+        <h3 className="px-4 pt-5 font-semibold sm:px-6">Your sales</h3>
         {block.sales.length === 0 ? (
-          <p className="px-6 pb-5 pt-2 text-sm text-muted-foreground">No sales yet. Share your link to get started.</p>
+          <p className="px-4 pb-5 pt-2 text-sm text-muted-foreground sm:px-6">No sales yet. Share your link to get started.</p>
         ) : (
           <div className="overflow-x-auto pt-3">
             <table className="w-full min-w-[640px] text-left text-sm">
               <thead>
                 <tr className="border-y border-border">
-                  <th scope="col" className="px-6 py-3 font-semibold">Buyer</th>
+                  <th scope="col" className="px-4 sm:px-6 py-3 font-semibold">Buyer</th>
                   <th scope="col" className={th}>Offer</th>
                   <th scope="col" className={th}>Sale</th>
                   <th scope="col" className={th}>You earn</th>
@@ -82,7 +82,7 @@ export function AffiliateHome({ block }) {
               <tbody>
                 {block.sales.map((s) => (
                   <tr key={s.id} className="border-b border-border last:border-0">
-                    <td className="px-6 py-3">
+                    <td className="px-4 sm:px-6 py-3">
                       <p className="font-medium">{s.buyer}</p>
                       <p className="text-xs text-muted-foreground">{formatDate(s.createdAt)}</p>
                     </td>
@@ -101,7 +101,7 @@ export function AffiliateHome({ block }) {
       </div>
 
       {block.payments.length > 0 && (
-        <div className="border-t border-border px-6 py-5">
+        <div className="p-4 mb-5 rounded-xl border border-border bg-background sm:mb-0 sm:rounded-none sm:border-0 sm:border-t sm:bg-transparent sm:px-6 sm:py-5">
           <h3 className="font-semibold">Payments to you</h3>
           <ul className="mt-2 divide-y divide-border">
             {block.payments.map((p) => (
@@ -116,7 +116,7 @@ export function AffiliateHome({ block }) {
           </ul>
         </div>
       )}
-      <div className="border-t border-border px-6 py-5">
+      <div className="p-4 rounded-xl border border-border bg-background sm:mb-0 sm:rounded-none sm:border-0 sm:border-t sm:bg-transparent sm:px-6 sm:py-5">
         <h3 className="font-semibold">Payment details</h3>
         <p className="mb-4 mt-1 text-sm text-muted-foreground">Where {block.creatorName} sends the commission you earn.</p>
         <AffiliatePaymentSection block={block} />

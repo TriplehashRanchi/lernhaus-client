@@ -60,7 +60,7 @@ function Purchase({ p }) {
         <ChevronDown className="h-5 w-5 shrink-0 text-slate-400 transition-transform group-open:rotate-180" aria-hidden />
       </summary>
 
-      <div className="space-y-4 border-t border-border px-5 py-4">
+      <div className="space-y-4 border-t border-border px-4 sm:px-5 py-4">
         {p.courses.length > 0 && (
           <div className="space-y-2">
             <p className="text-sm text-muted-foreground">{p.courses.length === 1 ? "Course" : `${p.courses.length} courses`}</p>

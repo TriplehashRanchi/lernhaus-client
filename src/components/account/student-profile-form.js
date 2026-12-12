@@ -98,7 +98,7 @@ export function StudentProfileForm({ name: savedName, phone: savedPhone, email, 
         </p>
       )}
       <fieldset disabled={locked} className="m-0 min-w-0 space-y-5 border-0 p-0 disabled:opacity-70">
-      <section aria-label="Profile photo" className={cn(card, "flex flex-wrap items-center gap-6 p-6")}>
+      <section aria-label="Profile photo" className={cn(card, "flex flex-wrap items-center gap-6 p-4 sm:p-6")}>
         <div className="relative shrink-0">
           <Avatar className="size-28">
             {preview && <AvatarImage src={preview} alt="Profile photo" />}
@@ -135,7 +135,7 @@ export function StudentProfileForm({ name: savedName, phone: savedPhone, email, 
         </div>
       </section>
 
-      <section aria-label="Basic details" className={cn(card, "space-y-5 p-6")}>
+      <section aria-label="Basic details" className={cn(card, "space-y-5 p-4 sm:p-6")}>
         <h2 className="text-lg font-semibold">Basic details</h2>
         <Field label="Full name" htmlFor="profile-name" required error={errors.name}>
           <input id="profile-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoComplete="name" aria-invalid={Boolean(errors.name)} className={inputClass} />
@@ -172,7 +172,7 @@ export function StudentProfileForm({ name: savedName, phone: savedPhone, email, 
 
       <div className="flex items-center justify-end gap-4">
         {dirty && <span className="text-sm text-muted-foreground">You have unsaved changes</span>}
-        <Button type="submit" size="lg" disabled={locked || pending || !hydrated || !dirty} className="h-11 px-6 font-semibold">
+        <Button type="submit" size="lg" disabled={locked || pending || !hydrated || !dirty} className="h-11 px-4 sm:px-6 font-semibold">
           {pending && <Spinner size={16} label="Saving" className="text-current" />}
           {pending ? "Saving…" : "Save changes"}
         </Button>

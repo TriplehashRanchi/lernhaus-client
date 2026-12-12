@@ -28,7 +28,7 @@ async function Account() {
     <div className="mx-auto max-w-5xl">
       <h1 className="sr-only">My account</h1>
 
-      <section aria-label="You" className="flex w-full max-w-md items-center justify-between gap-4 rounded-2xl border border-border bg-background px-8 py-7">
+      <section aria-label="You" className="flex w-full max-w-md items-center justify-between gap-4 rounded-2xl border border-border bg-background px-5 sm:px-8 py-7">
         <p className="min-w-0 text-4xl font-semibold leading-tight tracking-tight">
           Hello,
           <span className="block truncate">{firstName}</span>
@@ -39,7 +39,7 @@ async function Account() {
         </Avatar>
       </section>
 
-      <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-8 sm:mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         <AccountLink href="/learn/account/profile" icon={UserCircle} title="Personal information" description="Update your name, phone number and photo" />
         <AccountLink
           href="/learn/account/purchases"
@@ -51,7 +51,7 @@ async function Account() {
         {affiliate && <AccountLink href="/learn/affiliate" icon={Handshake} title="Affiliate" description="Your affiliate links, sales and earnings" />}
       </div>
 
-      <form action="/auth/signout" method="post" className="mt-12 flex justify-center">
+      <form action="/auth/signout" method="post" className="mt-8 sm:mt-12 flex justify-center">
         <button
           type="submit"
           className="flex h-14 w-full max-w-md items-center justify-center gap-2 rounded-xl bg-red-50 text-lg font-semibold text-red-600 transition hover:bg-red-100"

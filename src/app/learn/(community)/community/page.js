@@ -5,6 +5,7 @@ import { requireStudent } from "@/lib/auth";
 import { creatorsOfStudent, loadStudentFeed } from "@/lib/community";
 import { EmptyState } from "@/components/empty-state";
 import { Feed } from "@/components/community/feed";
+import { MenuToggle } from "@/components/learn/community-frame";
 import Loading from "./loading";
 
 export const metadata = { title: "Community" };
@@ -19,7 +20,10 @@ async function Community() {
   if (creators.length === 0) {
     return (
       <div className="mx-auto max-w-2xl">
-        <h1 className="mb-5 text-2xl font-semibold tracking-tight">Feed</h1>
+        <div className="mb-5 flex items-center gap-3">
+          <MenuToggle />
+          <h1 className="text-2xl font-semibold tracking-tight">Feed</h1>
+        </div>
         <EmptyState icon={MessagesSquare} title="No community yet" description="When you join a course, the creator's posts will show up here." />
       </div>
     );
@@ -29,7 +33,10 @@ async function Community() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <h1 className="mb-5 text-2xl font-semibold tracking-tight">Feed</h1>
+      <div className="mb-5 flex items-center gap-3">
+        <MenuToggle />
+        <h1 className="text-2xl font-semibold tracking-tight">Feed</h1>
+      </div>
       <Feed mode="student" initialPosts={posts} initialHasMore={hasMore} />
     </div>
   );

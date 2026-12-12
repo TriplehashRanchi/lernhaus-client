@@ -6,11 +6,19 @@ import { isAcademy, site } from "@/lib/site";
 const FRAME = "relative ml-10 mt-12 min-h-80 flex-1 overflow-hidden rounded-tl-[1.25rem] border-l-8 border-t-8 border-slate-900 xl:ml-32";
 
 // The login and sign-up screens: the form on the left; on the right (wide screens) a line about the product over a
-// picture of the dashboard, on a squared cream background.
+// picture of the dashboard, on a squared cream background. On a phone the picture gives way to a coloured header with
+// the logo and name, and the form sits on a rounded sheet below it, like the mobile app's sign-in.
 export default function AuthShell({ children, footer = true }) {
   return (
-    <div className="flex min-h-screen">
-      <main className="flex w-full shrink-0 flex-col px-5 py-8 sm:px-12 lg:w-[30rem] lg:px-12">
+    <div className="flex min-h-screen flex-col lg:flex-row">
+      <div className="flex flex-col items-center gap-4 bg-linear-to-br from-brand-500 to-brand-700 px-5 pb-16 pt-12 lg:hidden">
+        <Link href="/" aria-label="Home" className="flex h-20 w-20 items-center justify-center rounded-[1.4rem] bg-white p-1.5">
+          <LogoMark className="h-full w-full rounded-2xl" />
+        </Link>
+        <p className="text-2xl font-extrabold tracking-wide text-white">{site.name}</p>
+      </div>
+
+      <main className="relative -mt-8 flex w-full flex-1 shrink-0 flex-col rounded-t-[2rem] bg-background px-7 py-8 sm:px-12 lg:mt-0 lg:w-[30rem] lg:flex-none lg:rounded-none lg:px-12">
         <div className="mx-auto flex w-full max-w-[29.5rem] flex-1 flex-col justify-center py-6">{children}</div>
         {footer && (
           <footer className="mx-auto w-full max-w-[29.5rem] text-[13px] text-muted-foreground">

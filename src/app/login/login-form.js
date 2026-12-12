@@ -279,10 +279,10 @@ export default function LoginForm({ next, mode, defaultEmail = "" }) {
 
   return (
     <div>
-      <Link href="/" aria-label="Home" className="block h-14 w-14">
+      <Link href="/" aria-label="Home" className="hidden h-14 w-14 lg:block">
         <LogoMark className="h-14 w-14" />
       </Link>
-      <h1 className="mt-8 text-2xl font-semibold leading-tight tracking-tight text-slate-700 sm:text-[2.1rem]">{c.title}</h1>
+      <h1 className="text-2xl font-semibold leading-tight tracking-tight text-slate-700 sm:text-[2.1rem] lg:mt-8">{c.title}</h1>
       <p className="mt-4 text-lg">{c.subtitle}</p>
 
       {googleEnabled && (

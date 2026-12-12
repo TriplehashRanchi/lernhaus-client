@@ -25,19 +25,19 @@ export function CourseOverview({ data, certificate, hrefBase, preview = false })
   const finished = !preview && total > 0 && doneCount === total;
   const hasAbout = course.description && !isRichEmpty(course.description);
 
-  const cta = "inline-flex h-12 items-center gap-2 rounded-xl bg-white px-6 text-base font-semibold text-brand-700 shadow-sm transition hover:bg-brand-50";
+  const cta = "inline-flex h-11 items-center gap-2 rounded-xl bg-white px-4 text-base max-sm:w-full max-sm:justify-center sm:px-6 font-semibold text-brand-700 shadow-sm transition hover:bg-brand-50";
 
   return (
     <div className="mx-auto max-w-6xl">
-      <section aria-label="Course overview" className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-600 via-brand-700 to-brand-900 p-6 text-white shadow-lg sm:p-8">
+      <section aria-label="Course overview" className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-600 via-brand-700 to-brand-900 p-4 text-white shadow-lg sm:rounded-3xl sm:p-8">
         <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-white/10 blur-2xl" />
         <div aria-hidden className="pointer-events-none absolute -bottom-20 left-1/3 h-56 w-56 rounded-full bg-brand-500/30 blur-3xl" />
-        <div className="relative grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="relative grid items-center gap-4 sm:gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="min-w-0">
-            <h1 className="break-words text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">{course.title}</h1>
-            <p className="mt-2 text-sm text-white/80">By {course.creator.displayName}</p>
+            <h1 className="break-words text-2xl font-semibold leading-tight tracking-tight sm:text-4xl">{course.title}</h1>
+            <p className="mt-1 text-sm text-white/80">By {course.creator.displayName}</p>
 
-            <div className="mt-4 flex flex-wrap gap-2">
+            <div className="mt-3 flex flex-wrap gap-1.5 sm:mt-4 sm:gap-2">
               <Stat icon={Layers}>
                 {sections.length} {sections.length === 1 ? "section" : "sections"} · {total} {total === 1 ? "lesson" : "lessons"}
               </Stat>
@@ -45,12 +45,12 @@ export function CourseOverview({ data, certificate, hrefBase, preview = false })
             </div>
 
             {!preview && (
-              <div className="mt-6 max-w-md">
+              <div className="mt-4 max-w-md sm:mt-6">
                 <ProgressBar done={doneCount} total={total} tone="light" />
               </div>
             )}
 
-            <div className="mt-6">
+            <div className="mt-4 sm:mt-6">
               {next ? (
                 <Link href={`${hrefBase}/${next.id}`} className={cta}>
                   {started ? "Continue learning" : "Start learning"} <ArrowRight className="h-5 w-5" aria-hidden />
@@ -84,7 +84,7 @@ export function CourseOverview({ data, certificate, hrefBase, preview = false })
 
       {/* The certificate stays valid, but the card is only shown while every lesson is complete. */}
       {certificate && !certificate.revokedAt && finished && (
-        <section aria-label="Your certificate" className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-brand-200 bg-brand-50 p-5">
+        <section aria-label="Your certificate" className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-200 sm:mt-6 sm:gap-4 bg-brand-50 p-4 sm:p-5">
           <div className="flex items-center gap-3">
             <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary text-white">
               <Award className="h-6 w-6" aria-hidden />
@@ -95,7 +95,7 @@ export function CourseOverview({ data, certificate, hrefBase, preview = false })
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link href={`/certificates/${certificate.code}`} className="inline-flex h-11 items-center rounded-xl bg-primary px-5 text-base font-semibold text-white hover:bg-brand-700">
+            <Link href={`/certificates/${certificate.code}`} className="inline-flex h-11 items-center rounded-xl bg-primary px-4 sm:px-5 text-base font-semibold text-white hover:bg-brand-700">
               View and download
             </Link>
             <CopyLinkButton path={`/certificates/${certificate.code}`} />
@@ -103,7 +103,7 @@ export function CourseOverview({ data, certificate, hrefBase, preview = false })
         </section>
       )}
 
-      <div className="mt-8 space-y-6">
+      <div className="mt-3 space-y-3 sm:mt-8 sm:space-y-6">
         <Curriculum courseId={course.id} sections={sections} openId={next?.id} hrefBase={hrefBase} />
         {hasAbout && <AboutCourse html={sanitizeRichText(course.description)} />}
       </div>

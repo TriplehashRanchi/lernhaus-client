@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const cardClass = "group flex flex-col rounded-2xl border border-border bg-background p-7 text-left transition hover:border-slate-300 hover:shadow-sm";
+const cardClass = "group flex flex-col rounded-2xl border border-border bg-background p-5 sm:p-7 text-left transition hover:border-slate-300 hover:shadow-sm";
 
 function Inside({ icon: Icon, title, description, danger, badge }) {
   return (

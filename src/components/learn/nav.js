@@ -31,11 +31,11 @@ export function StudentNav() {
   const pathname = usePathname();
   const { user } = useAuth();
   const allItems = [
-    { href: "/learn", label: "My courses", icon: GraduationCap },
     { href: "/learn/community", label: "Community", icon: ChatsCircle },
+    { href: "/learn", label: "My courses", icon: GraduationCap },
     { href: "/learn/certificates", label: "Certificates", icon: Medal },
     { href: "/learn/achievements", label: "Achievements", icon: Trophy },
-    ...(user?.storefrontSlug ? [{ href: `/c/${user.storefrontSlug}`, label: "Storefront", icon: Storefront }] : []),
+    ...(user?.storefrontSlug ? [{ href: "/learn/storefront", label: "Storefront", icon: Storefront }] : []),
     ...(user?.isAffiliate ? [{ href: "/learn/affiliate", label: "Affiliate", icon: Handshake }] : []),
   ];
   // An affiliate with no course gets only the Affiliate item.

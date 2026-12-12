@@ -4,12 +4,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 // My certificates: a grid of cards, each with the certificate preview, course, creator and the two buttons.
 export default function Loading() {
   return (
-    <Busy className="mx-auto max-w-7xl overflow-hidden rounded-2xl border border-border bg-background">
-      <div className="px-6 pb-5 pt-6">
+    <Busy className="mx-auto max-w-7xl sm:overflow-hidden sm:rounded-2xl sm:border sm:border-border sm:bg-background">
+      <div className="pb-4 sm:px-6 sm:pb-5 sm:pt-6">
         <h1 className="text-2xl font-semibold tracking-tight">My certificates</h1>
         <p className="mt-1 text-sm text-muted-foreground">Open a certificate to download it, or copy its link to share.</p>
       </div>
-      <ul className="grid gap-5 border-t border-border p-6 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid gap-3 border-border sm:gap-5 sm:border-t sm:p-6 sm:grid-cols-2 lg:grid-cols-3">
         {Array.from({ length: 3 }, (_, i) => (
           <li key={i} className="flex flex-col rounded-2xl border border-border bg-background p-3">
             <Skeleton className="aspect-[1.414/1] w-full rounded-xl" />
