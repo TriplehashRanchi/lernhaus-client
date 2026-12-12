@@ -1,8 +1,10 @@
 "use client";
 
 import { createContext, useContext, useState } from "react";
+import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { StudentMobileNav } from "@/components/learn/mobile-nav";
+import { cn } from "@/lib/utils";
 
 // The student community's frame. From the md breakpoint up the channel menu is the left sidebar. On a phone it
 // slides in from the left over the page, opened with the round button left of the page title (MenuToggle, like the
@@ -23,9 +25,12 @@ export function MenuToggle() {
 
 export function CommunityFrame({ menu, children }) {
   const [open, setOpen] = useState(false);
+  // The chat pages (the inbox, a conversation, a channel chat) fill the screen under the top bar on a phone, so the message
+  // list scrolls on its own and the box to write in stays at the bottom. Their own bar replaces the bottom menu.
+  const inChat = usePathname().includes("/messages");
   return (
     <OpenMenu.Provider value={() => setOpen(true)}>
-    <div className="flex flex-1 flex-col md:h-[calc(100vh-73px)] md:flex-none md:flex-row md:overflow-hidden">
+    <div className={cn("flex flex-1 flex-col md:h-[calc(100vh-73px)] md:flex-none md:flex-row md:overflow-hidden", inChat && "max-md:h-[calc(100dvh-73px)] max-md:flex-none max-md:overflow-hidden")}>
       {open && <div className="fixed inset-0 z-50 bg-slate-900/45 md:hidden" onClick={() => setOpen(false)} aria-hidden />}
       <aside
         onClick={(e) => e.target.closest("a") && setOpen(false)}
@@ -43,7 +48,7 @@ export function CommunityFrame({ menu, children }) {
         </div>
         <div className="px-2 py-3 md:py-4">{menu}</div>
       </aside>
-      <main className="min-w-0 flex-1 px-4 py-6 max-md:pb-28 sm:px-8 sm:py-8 md:h-full md:overflow-y-auto">
+      <main className={cn("min-w-0 flex-1 px-4 py-6 sm:px-8 sm:py-8 md:h-full md:overflow-y-auto", inChat ? "max-md:min-h-0 max-md:overflow-hidden" : "max-md:pb-28")}>
         {children}
       </main>
       <StudentMobileNav />

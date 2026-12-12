@@ -161,7 +161,14 @@ export function Inbox({ role, items, channelChats = [], active = null, basePath,
         ) : (
           <>
         <div className="flex items-center justify-between gap-2 px-5 pb-3 pt-5">
-          <h1 className="text-2xl font-semibold tracking-tight">Messages</h1>
+          <div className="flex min-w-0 items-center gap-1">
+            {role === "student" && (
+              <Link href={basePath} aria-label="Back to the community" className="-ml-2 flex h-10 w-10 items-center justify-center rounded-full text-slate-700 hover:bg-muted md:hidden">
+                <ArrowLeft className="h-6 w-6" aria-hidden />
+              </Link>
+            )}
+            <h1 className="text-2xl font-semibold tracking-tight">Messages</h1>
+          </div>
           {role === "creator" && (
             <button type="button" onClick={() => setComposing(true)} aria-label="New message" title="New message" className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-700 transition hover:bg-muted hover:text-brand-600">
               <SquarePen className="h-6 w-6" aria-hidden />

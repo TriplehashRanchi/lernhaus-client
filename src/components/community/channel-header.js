@@ -53,8 +53,9 @@ export function ChannelHeader({ channel, flush = false }) {
 
   return (
     <header className={cn("shrink-0 border-b border-border bg-background px-4 sm:px-8", !flush && "-mx-4 -mt-6 sm:-mx-8 sm:-mt-8")}>
-      <div className="flex items-start gap-4 pb-3 pt-5">
-      <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted text-3xl leading-none" aria-hidden>
+      <div className="flex items-center gap-3 pb-2 pt-3 sm:items-start sm:gap-4 sm:pb-3 sm:pt-5">
+      <MenuToggle />
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted text-2xl leading-none sm:h-14 sm:w-14 sm:text-3xl" aria-hidden>
         {channel.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={channel.imageUrl} alt="" className="h-full w-full object-cover" />
@@ -64,15 +65,14 @@ export function ChannelHeader({ channel, flush = false }) {
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2.5">
-          <MenuToggle />
-          <h1 className="break-words text-2xl font-semibold tracking-tight">{channel.name}</h1>
+          <h1 className="break-words text-xl font-semibold tracking-tight sm:text-2xl">{channel.name}</h1>
           {canManage && hidden && (
             <span className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-slate-700">
               <EyeOff className="h-3.5 w-3.5" aria-hidden /> Hidden
             </span>
           )}
         </div>
-        <button type="button" onClick={() => setInfoOpen(true)} className="mt-0.5 text-left text-sm text-muted-foreground hover:text-foreground hover:underline">
+        <button type="button" onClick={() => setInfoOpen(true)} className="mt-0.5 text-left text-sm text-muted-foreground hover:text-foreground hover:underline max-sm:block max-sm:w-full max-sm:truncate max-sm:text-[13px]">
           {canManage ? describe(channel.audience) : `By ${channel.creatorName}`}. Click here for channel info
         </button>
       </div>
