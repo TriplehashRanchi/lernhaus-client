@@ -34,9 +34,14 @@ export function AuthShell({ title, subtitle, onBack, children, footer }) {
       Animated.timing(t, { toValue: to, duration: ios ? event?.duration || 250 : 260, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
     const a = Keyboard.addListener(ios ? "keyboardWillShow" : "keyboardDidShow", go(1));
     const b = Keyboard.addListener(ios ? "keyboardWillHide" : "keyboardDidHide", go(0));
+    // Coming from the sign-in screen the keyboard is already open, so no "show" event comes: shrink at once, and look
+    // again a moment later in case the keyboard was just closing and opening again.
+    if (Keyboard.isVisible()) go(1)();
+    const again = setTimeout(() => Keyboard.isVisible() && go(1)(), 400);
     return () => {
       a.remove();
       b.remove();
+      clearTimeout(again);
     };
   }, [t]);
 
