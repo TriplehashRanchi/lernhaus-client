@@ -4,9 +4,47 @@ import { site } from "@/lib/site";
 import { isDemoEmail } from "@/lib/demo/constants";
 import { LOGO_CID } from "@/lib/email-logo";
 
-// Sends email through any SMTP server, configured with environment variables:
-//   SMTP_HOST, SMTP_PORT (465 = SSL, 587 = STARTTLS), SMTP_USER, SMTP_PASS, SMTP_FROM
+// Sends email through Plunk's HTTP API or any SMTP server, chosen by environment variables:
+//   Plunk: PLUNK_API_URL, PLUNK_API_KEY (the secret sk_ key), PLUNK_FROM_EMAIL, PLUNK_FROM_NAME (optional)
+//   SMTP:  SMTP_HOST, SMTP_PORT (465 = SSL, 587 = STARTTLS), SMTP_USER, SMTP_PASS, SMTP_FROM
+// Plunk is used when its variables are set, otherwise SMTP.
 // Nothing here throws: email is never allowed to break a purchase or a sign-in.
+
+function plunkSettings() {
+  const { PLUNK_API_URL, PLUNK_API_KEY, PLUNK_FROM_EMAIL, PLUNK_FROM_NAME } = process.env;
+  if (!PLUNK_API_URL || !PLUNK_API_KEY || !PLUNK_FROM_EMAIL) return null;
+  return {
+    url: `${PLUNK_API_URL.replace(/\/+$/, "")}/v1/send`,
+    key: PLUNK_API_KEY,
+    from: PLUNK_FROM_EMAIL,
+    name: PLUNK_FROM_NAME || site.name,
+  };
+}
+
+// Plunk takes no inline pictures, so the logo is loaded from the site instead of being attached.
+const withHostedLogo = (html) =>
+  html?.replaceAll(`cid:${LOGO_CID}`, `${(process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/+$/, "")}/${site.assets.emailLogo.file}`);
+
+async function sendWithPlunk(p, { to, subject, text, html, fromName, replyTo, headers }) {
+  const res = await fetch(p.url, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${p.key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      to,
+      subject,
+      body: withHostedLogo(html) ?? text,
+      from: p.from,
+      name: fromName || p.name,
+      ...(replyTo ? { reply: replyTo } : {}),
+      ...(headers ? { headers } : {}),
+    }),
+    signal: AbortSignal.timeout(20_000),
+  });
+  if (res.ok) return { ok: true };
+  const problem = await res.json().catch(() => null);
+  console.error("sendEmail failed: Plunk", res.status, String(problem?.message ?? problem?.error?.message ?? "").split("\n")[0]);
+  return { ok: false, error: `plunk ${res.status}` };
+}
 
 function settings() {
   const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM } = process.env;
@@ -48,7 +86,7 @@ const logoFor = (html) =>
     : {};
 
 export function emailConfigured() {
-  return settings() !== null;
+  return plunkSettings() !== null || settings() !== null;
 }
 
 // "School <hello@x.com>" -> "hello@x.com"
@@ -61,12 +99,14 @@ const addressIn = (from) => /<([^>]+)>/.exec(from)?.[1] ?? from;
 //   replyTo:  where replies go        headers: extra headers such as List-Unsubscribe
 export async function sendEmail({ to, subject, text, html, fromName, replyTo, headers }) {
   if (isDemoEmail(to)) return { ok: true, skipped: "demo address" };
-  const s = settings();
-  if (!s) {
-    console.error("sendEmail skipped: SMTP is not configured");
+  const plunk = plunkSettings();
+  const s = plunk ? null : settings();
+  if (!plunk && !s) {
+    console.error("sendEmail skipped: neither Plunk nor SMTP is configured");
     return { ok: false, error: "not configured" };
   }
   try {
+    if (plunk) return await sendWithPlunk(plunk, { to, subject, text, html, fromName, replyTo, headers });
     const from = fromName ? { name: fromName, address: addressIn(s.from) } : s.from;
     await transportFor(s).sendMail({ from, to, subject, text, html, ...(replyTo ? { replyTo } : {}), ...(headers ? { headers } : {}), ...logoFor(html) });
     return { ok: true };

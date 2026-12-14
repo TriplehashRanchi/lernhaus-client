@@ -128,6 +128,20 @@ mid-payment.
 
 `SMTP_SECURE` is not read by the app (the port decides); it does no harm if present.
 
+### Plunk instead of SMTP
+
+An academy can send through our Plunk (`plunk.hashboard.in`) instead. When the first three variables below are set,
+the app uses Plunk and ignores `SMTP_*`. Astrohealer uses this.
+
+| Variable | Needed | What it does | Example |
+|---|---|---|---|
+| `PLUNK_API_URL` | With Plunk | Plunk's API address. | `https://plunk.hashboard.in/api` |
+| `PLUNK_API_KEY` | With Plunk | The project's **secret** key (`sk_`). Never in the repo or the browser. | `sk_...` |
+| `PLUNK_FROM_EMAIL` | With Plunk | Sender address. Its domain must be verified in that Plunk project. | `noreply@astrohealerprammit.com` |
+| `PLUNK_FROM_NAME` | Optional | Sender name; the academy's name when empty. | `Astrohealer Prammit` |
+
+With Plunk the logo in emails is loaded from `NEXT_PUBLIC_SITE_URL`, so that address must be public.
+
 ## 7. Video (our Bunny account, one library per customer)
 
 | Variable | Needed | Build | What it does | Where the value comes from | Example |
