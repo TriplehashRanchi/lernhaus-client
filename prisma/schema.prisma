@@ -144,6 +144,8 @@ model Creator {
   conversations        Conversation[]
   team                 TeamMember[]
   reports              Report[]
+  leads                Lead[]
+  leadHook             LeadHook?
   workshops            Workshop[]
   zoomAccount          ZoomAccount?
 }
@@ -1247,6 +1249,44 @@ model UserBlock {
 
   @@id([blockerId, blockedId])
   @@index([blockedId])
+}
+
+// ---------------------------------------------------------------- leads
+
+// Someone interested in the school, sent in from anywhere through its lead webhook. status: NEW, CONTACTED,
+// and so on (the list is in lib/lead-meta.js). The email is stored lowercase and the phone as digits (with a leading + if it
+// had one); each appears once per school, so a repeat call updates the same lead. extra holds every other field
+// the call sent.
+model Lead {
+  id        String   @id @default(cuid())
+  creatorId String
+  name      String   @default("")
+  email     String?
+  phone     String?
+  status    String   @default("NEW")
+  source    String   @default("")
+  interest  String   @default("")
+  message   String   @default("")
+  notes     String   @default("")
+  extra     Json     @default("{}")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  creator Creator @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  @@unique([creatorId, email])
+  @@unique([creatorId, phone])
+  @@index([creatorId, createdAt])
+  @@index([creatorId, status, createdAt])
+}
+
+// The secret in a school's webhook address. Replacing it stops the old address working.
+model LeadHook {
+  creatorId String   @id
+  key       String   @unique
+  createdAt DateTime @default(now())
+
+  creator Creator @relation(fields: [creatorId], references: [id], onDelete: Cascade)
 }
 
 // ---------------------------------------------------------------- workshops

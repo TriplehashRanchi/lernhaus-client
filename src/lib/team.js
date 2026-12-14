@@ -20,6 +20,7 @@ export const MODULES = [
   { key: "gamification", label: "Gamification" },
   { key: "affiliates", label: "Affiliates" },
   { key: "students", label: "Students" },
+  { key: "leads", label: "Leads" },
   { key: "orders", label: "Orders" },
   { key: "earnings", label: "Earnings" },
 ];

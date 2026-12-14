@@ -19,10 +19,12 @@ const brand = {
   assets: {
     icon: "/customers/astrohealer/icon-192.png",
     mark: "/customers/astrohealer/logo.png",
-    // The name as a wide picture, for the navbars. The round logo stays as the mark and icon.
+    // The round logo and the name as one wide picture, for the navbars. The logo alone is the mark and icon.
     textLogoLight: "/customers/astrohealer/text-logo-for-light-background.png",
     textLogoDark: "/customers/astrohealer/text-logo-for-dark-background.png",
-    textLogoSize: { width: 2084, height: 312 },
+    textLogoSize: { width: 2796, height: 640 },
+    // The round logo needs more height than a name alone to be seen.
+    tallTextLogo: true,
     emailLogo: { file: "customers/astrohealer/email-logo.png", width: 64, height: 64 },
   },
   school: { slug: "astrohealer" },

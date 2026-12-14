@@ -487,7 +487,7 @@ export function SchoolPageSkeleton() {
   return (
     <Busy className="flex min-h-screen flex-col bg-background">
       <header className="border-b border-border">
-        <div className="mx-auto flex h-14 max-w-6xl items-center px-4 sm:px-6">
+        <div className="mx-auto flex min-h-14 max-w-6xl items-center px-4 py-1 sm:px-6">
           <Logo className="text-2xl" />
         </div>
       </header>
