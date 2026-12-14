@@ -7,9 +7,9 @@ import { TabBar } from "@/components/TabBar";
 import { useAuth } from "@/lib/auth";
 import { useColors } from "@/theme";
 
-// The bar at the bottom of the main pages: Community (the first page), Courses, Storefront and Menu, which opens the
-// "More" sheet with the other pages (Achievements, Certificates, Affiliate). The Storefront tab (only for a student who has a
-// school's course, like on the website) shows that school's storefront; buying opens the website.
+// The bar at the bottom of the main pages: Community (the first page), Courses, Workshops and Menu, which opens the
+// "More" sheet with the other pages (Storefront, Achievements, Certificates, Affiliate). Storefront (only for a student who
+// has a school's course, like on the website) shows that school's storefront; buying opens the website.
 export default function TabsLayout() {
   const colors = useColors();
   const router = useRouter();
@@ -28,10 +28,11 @@ export default function TabsLayout() {
   const tabs = {
     index: { label: "Community", icon: "people-outline", iconOn: "people" },
     courses: { label: "Courses", icon: "school-outline", iconOn: "school" },
-    ...(slug ? { storefront: { label: "Storefront", icon: "storefront-outline", iconOn: "storefront" } } : {}),
+    workshops: { label: "Workshops", icon: "videocam-outline", iconOn: "videocam" },
     menu: { label: "Menu", icon: "grid-outline", iconOn: "grid" },
   };
   const items = [
+    ...(slug ? [{ label: "Storefront", icon: "storefront-outline", onPress: () => router.navigate("/storefront") }] : []),
     { label: "Achievements", icon: "trophy-outline", onPress: () => router.navigate("/achievements") },
     { label: "Certificates", icon: "ribbon-outline", onPress: () => router.push("/certificates") },
     ...(features?.isAffiliate ? [{ label: "Affiliate", icon: "people-circle-outline", onPress: () => router.push("/affiliate") }] : []),
@@ -45,6 +46,7 @@ export default function TabsLayout() {
       >
         <Tabs.Screen name="index" />
         <Tabs.Screen name="courses" />
+        <Tabs.Screen name="workshops" />
         <Tabs.Screen name="storefront" />
         <Tabs.Screen name="achievements" />
         <Tabs.Screen
