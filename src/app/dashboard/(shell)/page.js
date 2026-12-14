@@ -4,7 +4,6 @@ import { db } from "@/lib/db";
 import { requireCreator } from "@/lib/auth";
 import { hasModule } from "@/lib/team";
 import { siteUrl } from "@/lib/site-url";
-import { MobileNotice } from "@/components/dashboard/mobile-notice";
 import { StartCards } from "@/components/dashboard/start-cards";
 import { RANGES, loadDashboardStats, percentChange } from "@/lib/dashboard-stats";
 import { formatInr } from "@/lib/money";
@@ -126,7 +125,6 @@ export default async function DashboardOverview({ searchParams }) {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <MobileNotice />
       {!payoutReady && (
         <section aria-labelledby="payout-alert" className="flex flex-col gap-3 rounded-xl bg-amber-50 px-5 py-4 sm:flex-row sm:items-center">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700">

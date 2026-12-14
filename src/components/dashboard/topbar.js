@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { TextLogo } from "@/components/logo";
 // Filled icons for the tabs (the lucide set only has outlines).
-import { BookOpen as BookOpenFilled, Stack, Tag, Users } from "@phosphor-icons/react";
+import { BookOpen as BookOpenFilled, Stack, Users, VideoCamera } from "@phosphor-icons/react";
 import {
   BadgePlus,
   Bell,
@@ -36,12 +36,12 @@ const tabs = [
     match: (p) =>
       p.startsWith("/dashboard") &&
       !p.startsWith("/dashboard/courses") &&
-      !p.startsWith("/dashboard/offers") &&
+      !p.startsWith("/dashboard/workshops") &&
       !p.startsWith("/dashboard/community") &&
       !p.startsWith("/dashboard/storefront"),
   },
   { href: "/dashboard/community", label: "Community", icon: Users, module: "community", match: (p) => p.startsWith("/dashboard/community") },
-  { href: "/dashboard/offers", label: "Offers", icon: Tag, module: "offers", match: (p) => p.startsWith("/dashboard/offers") },
+  { href: "/dashboard/workshops", label: "Workshops", icon: VideoCamera, module: "workshops", match: (p) => p.startsWith("/dashboard/workshops") },
   { href: "/dashboard/courses", label: "Courses", icon: BookOpenFilled, module: "courses", match: (p) => p.startsWith("/dashboard/courses") },
   { href: "/dashboard/storefront", label: "Storefront", icon: StoreIcon, module: "storefront", match: (p) => p.startsWith("/dashboard/storefront") },
 ];
@@ -82,6 +82,32 @@ export function DashboardTopbar({ menu }) {
   // A team member sees only the modules they were given (allowed = null means all of them).
   const may = (module) => !allowed || allowed.includes(module);
 
+  // A grid with equal columns: every tab, and so its hover background, is as wide as the widest one.
+  // On a phone the same tabs are a second row under the bar, sharing its width.
+  const sectionTabs = (className) => (
+    <nav aria-label="Sections" className={cn("auto-cols-fr grid-flow-col items-stretch", className)}>
+      {tabs.filter((t) => !t.module || may(t.module)).map(({ href, label, icon: Icon, match }) => {
+        const active = match(pathname);
+        return (
+          <Link
+            key={href}
+            href={href}
+            aria-current={active ? "page" : undefined}
+            className={cn(
+              "relative isolate flex min-w-0 flex-col items-center justify-center gap-1.5 border-b-[3px] px-0.5 pt-1 transition before:absolute before:inset-x-0 before:inset-y-1.5 before:-z-10 before:rounded-lg before:transition md:min-w-24 md:px-4",
+              active
+                ? "border-brand-600 text-brand-600 hover:before:bg-muted"
+                : "border-transparent text-[#656565] hover:text-slate-900 hover:before:bg-muted"
+            )}
+          >
+            <Icon weight="fill" className="h-5 w-5 md:h-6 md:w-6" aria-hidden />
+            <span className="max-w-full truncate text-[10px] font-semibold uppercase md:text-xs md:tracking-[0.14em]">{label}</span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background">
       <div className="flex h-[72px] items-stretch justify-between gap-2 px-3 sm:gap-4 sm:px-6">
@@ -92,28 +118,7 @@ export function DashboardTopbar({ menu }) {
           </Link>
         </div>
 
-        {/* A grid with equal columns: every tab, and so its hover background, is as wide as the widest one. */}
-        <nav aria-label="Sections" className="hidden items-stretch md:grid md:auto-cols-fr md:grid-flow-col">
-          {tabs.filter((t) => !t.module || may(t.module)).map(({ href, label, icon: Icon, match }) => {
-            const active = match(pathname);
-            return (
-              <Link
-                key={href}
-                href={href}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "relative isolate flex min-w-24 flex-col items-center justify-center gap-1.5 border-b-[3px] px-4 pt-1 transition before:absolute before:inset-x-0 before:inset-y-1.5 before:-z-10 before:rounded-lg before:transition",
-                  active
-                    ? "border-brand-600 text-brand-600 hover:before:bg-muted"
-                    : "border-transparent text-[#656565] hover:text-slate-900 hover:before:bg-muted"
-                )}
-              >
-                <Icon weight="fill" className="h-6 w-6" aria-hidden />
-                <span className="text-xs font-semibold uppercase tracking-[0.14em]">{label}</span>
-              </Link>
-            );
-          })}
-        </nav>
+        {sectionTabs("hidden md:grid")}
 
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <DropdownMenu>
@@ -204,6 +209,7 @@ export function DashboardTopbar({ menu }) {
           </DropdownMenu>
         </div>
       </div>
+      {sectionTabs("grid h-14 border-t border-border md:hidden")}
       <form id="signout-form" action="/auth/signout" method="post" hidden />
     </header>
   );

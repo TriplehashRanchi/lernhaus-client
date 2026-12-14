@@ -114,6 +114,8 @@ export const api = {
     await forgetSession();
   },
   me: () => authed("/me"),
+  // Live sessions of what the student bought, soonest first; joinUrl is set only while a session is open.
+  workshops: () => authed("/workshops"),
   // Certificates the student earned, newest first; each has a public page on the website (path).
   certificates: () => authed("/certificates"),
   // Points, badges, rank and leaderboard per coach; period is "all", "month" or "week".

@@ -15,6 +15,7 @@ const ALL_PAGES = [
   { title: "Courses", href: "/dashboard/courses", module: "courses" },
   { title: "Storefront", href: "/dashboard/storefront", module: "storefront" },
   { title: "Coupons", href: "/dashboard/coupons", module: "coupons" },
+  { title: "Workshops", href: "/dashboard/workshops", module: "workshops" },
   { title: "Certificates", href: "/dashboard/certificates", module: "certificates" },
   { title: "Community", href: "/dashboard/community", module: "community" },
   { title: "Automations", href: "/dashboard/automations", module: "automations" },

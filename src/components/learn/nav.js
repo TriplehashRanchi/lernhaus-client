@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Search } from "lucide-react";
 // Filled icons, the same set as the creator dashboard's menu.
-import { ChatsCircle, GraduationCap, Handshake, Medal, Storefront, Trophy } from "@phosphor-icons/react";
+import { ChatsCircle, GraduationCap, Handshake, Medal, Storefront, Trophy, VideoCamera } from "@phosphor-icons/react";
 import { useAuth } from "@/components/auth-provider";
 import { cn } from "@/lib/utils";
 
@@ -33,6 +33,7 @@ export function StudentNav() {
   const allItems = [
     { href: "/learn/community", label: "Community", icon: ChatsCircle },
     { href: "/learn", label: "My courses", icon: GraduationCap },
+    ...(user?.hasWorkshops ? [{ href: "/learn/workshops", label: "Workshops", icon: VideoCamera }] : []),
     { href: "/learn/certificates", label: "Certificates", icon: Medal },
     { href: "/learn/achievements", label: "Achievements", icon: Trophy },
     ...(user?.storefrontSlug ? [{ href: "/learn/storefront", label: "Storefront", icon: Storefront }] : []),

@@ -19,6 +19,7 @@ import { POST as requestCodePOST } from "@/app/api/mobile/v1/auth/request-code/r
 import { POST as verifyPOST } from "@/app/api/mobile/v1/auth/verify/route";
 import { POST as refreshPOST } from "@/app/api/mobile/v1/auth/refresh/route";
 import { POST as logoutPOST } from "@/app/api/mobile/v1/auth/logout/route";
+import { GET as workshopsGET } from "@/app/api/mobile/v1/workshops/route";
 import { sendEmail } from "@/lib/email";
 
 // The phone app's API: who may call it, that a student only ever sees their own courses, and the sign-in steps.
@@ -551,5 +552,34 @@ describe("certificates and achievements", () => {
     expect((await achievementsGET(req("/achievements", null))).status).toBe(401);
     expect(await (await achievementsGET(req("/achievements?period=week", a.token))).json()).toEqual({ period: "week", blocks: [] });
     expect((await (await achievementsGET(req("/achievements?period=nonsense", a.token))).json()).period).toBe("all");
+  });
+});
+
+describe("workshops", () => {
+  beforeEach(resetDb);
+
+  it("shows a buyer their sessions, with the meeting link only while a session is open", async () => {
+    const { creator } = await makeCreator();
+    const { offer } = await makeOffer(creator);
+    const { user, token } = await student();
+    const at = (min) => new Date(Date.now() + min * 60000);
+    await db.workshop.create({
+      data: {
+        creatorId: creator.id,
+        title: "Live class",
+        meetingUrl: "https://zoom.example.test/j/1",
+        startsAt: at(5),
+        durationMin: 60,
+        offers: { create: { offerId: offer.id } },
+        occurrences: { create: [{ number: 1, startsAt: at(5), endsAt: at(65) }, { number: 2, startsAt: at(1500), endsAt: at(1560) }] },
+      },
+    });
+    const call = async () => (await workshopsGET(new Request("http://x/api/mobile/v1/workshops", { headers: { authorization: `Bearer ${token}` } }))).json();
+
+    expect((await call()).sessions).toEqual([]); // bought nothing yet
+    const order = await makePendingOrder(offer, { email: user.email });
+    await db.order.update({ where: { id: order.id }, data: { status: "PAID", userId: user.id } });
+
+    expect((await call()).sessions.map((s) => s.joinUrl)).toEqual(["https://zoom.example.test/j/1", null]);
   });
 });

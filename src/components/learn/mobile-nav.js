@@ -4,12 +4,12 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LogOut } from "lucide-react";
-import { ChatsCircle, GraduationCap, Handshake, Medal, SquaresFour, Storefront, Trophy } from "@phosphor-icons/react";
+import { ChatsCircle, GraduationCap, Handshake, Medal, SquaresFour, Storefront, Trophy, VideoCamera } from "@phosphor-icons/react";
 import { useAuth } from "@/components/auth-provider";
 import { cn } from "@/lib/utils";
 
-// The student menu on a phone, like the mobile app: a white pill floating at the bottom with Community, Courses,
-// Storefront (only when the student has a school's course) and Menu, which opens a sheet with the other pages. From
+// The student menu on a phone, like the mobile app: a white pill floating at the bottom with Community, Courses, Workshops
+// and Menu, which opens a sheet with the other pages (Storefront, only when the student has a school's course, and so on). From
 // the md breakpoint up the sidebar is shown instead and this is hidden. A full-height chat hides the bar.
 export function StudentMobileNav() {
   const pathname = usePathname();
@@ -27,6 +27,7 @@ export function StudentMobileNav() {
   if (pathname.includes("/messages")) return null;
 
   const menuItems = [
+    ...(user?.storefrontSlug ? [{ href: "/learn/storefront", label: "Storefront", icon: Storefront }] : []),
     { href: "/learn/achievements", label: "Achievements", icon: Trophy },
     { href: "/learn/certificates", label: "Certificates", icon: Medal },
     ...(user?.isAffiliate ? [{ href: "/learn/affiliate", label: "Affiliate", icon: Handshake }] : []),
@@ -36,8 +37,8 @@ export function StudentMobileNav() {
     ? []
     : [
         { href: "/learn/community", label: "Community", icon: ChatsCircle, active: pathname.startsWith("/learn/community") },
-        { href: "/learn", label: "Courses", icon: GraduationCap, active: !inMenu && pathname.startsWith("/learn") && !pathname.startsWith("/learn/community") && !pathname.startsWith("/learn/storefront") },
-        ...(user?.storefrontSlug ? [{ href: "/learn/storefront", label: "Storefront", icon: Storefront, active: pathname.startsWith("/learn/storefront") }] : []),
+        { href: "/learn", label: "Courses", icon: GraduationCap, active: !inMenu && pathname.startsWith("/learn") && !pathname.startsWith("/learn/community") && !pathname.startsWith("/learn/workshops") },
+        { href: "/learn/workshops", label: "Workshops", icon: VideoCamera, active: pathname.startsWith("/learn/workshops") },
       ];
   // The Menu tab is lit while the sheet is open or a page from it is showing.
   const menuActive = open || inMenu || (user?.affiliateOnly && pathname.startsWith("/learn"));
