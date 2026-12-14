@@ -44,19 +44,19 @@ export function WorkshopsBoard({ tab, rows, offers, from, to, zoomReady, creator
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-3 px-6 py-5">
-        <div className="flex h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm">
+      <div className="flex flex-wrap items-center gap-3 px-4 py-5 sm:px-6">
+        <div className="flex h-11 w-full items-center gap-2 rounded-lg border border-border px-3 text-sm sm:w-auto">
           <label htmlFor="w-from" className="sr-only">
             Start date
           </label>
-          <input id="w-from" type="date" value={from} max={to || undefined} onChange={(e) => filter({ from: e.target.value, page: "" })} className="bg-transparent outline-none" />
+          <input id="w-from" type="date" value={from} max={to || undefined} onChange={(e) => filter({ from: e.target.value, page: "" })} className="min-w-0 flex-1 bg-transparent outline-none" />
           <span className="text-slate-400" aria-hidden>
             →
           </span>
           <label htmlFor="w-to" className="sr-only">
             End date
           </label>
-          <input id="w-to" type="date" value={to} min={from || undefined} onChange={(e) => filter({ to: e.target.value, page: "" })} className="bg-transparent outline-none" />
+          <input id="w-to" type="date" value={to} min={from || undefined} onChange={(e) => filter({ to: e.target.value, page: "" })} className="min-w-0 flex-1 bg-transparent outline-none" />
           <CalendarDays className="h-4 w-4 text-slate-500" aria-hidden />
         </div>
         {(from || to) && (
@@ -73,12 +73,12 @@ export function WorkshopsBoard({ tab, rows, offers, from, to, zoomReady, creator
         >
           <RotateCw className={cn("h-5 w-5", refreshing && "animate-spin")} aria-hidden />
         </button>
-        <button type="button" onClick={() => setDrawer("new")} className="ml-auto h-11 rounded-lg bg-slate-950 px-5 text-[15px] font-semibold text-white hover:bg-slate-800">
+        <button type="button" onClick={() => setDrawer("new")} className="ml-auto h-11 flex-1 rounded-lg bg-slate-950 px-5 sm:flex-none text-[15px] font-semibold text-white hover:bg-slate-800">
           Schedule a workshop
         </button>
       </div>
 
-      <div className="space-y-4 px-6 pb-6">
+      <div className="space-y-4 px-4 pb-6 sm:px-6">
         {groups.length === 0 ? (
           <EmptyState
             icon={Video}

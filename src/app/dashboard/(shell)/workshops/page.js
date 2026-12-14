@@ -121,7 +121,7 @@ export default async function WorkshopsPage({ searchParams }) {
   return (
     <div className="mx-auto max-w-6xl">
       <section aria-label="Workshops" className="overflow-hidden rounded-2xl border border-border bg-background">
-        <div className="px-6 pt-6">
+        <div className="px-4 pt-5 sm:px-6 sm:pt-6">
           <h1 className="text-2xl font-semibold tracking-tight">Workshops</h1>
           <nav aria-label="Workshop lists" className="mt-4 flex gap-6 border-b border-border">
             {[
