@@ -144,6 +144,8 @@ model Creator {
   conversations        Conversation[]
   team                 TeamMember[]
   reports              Report[]
+  workshops            Workshop[]
+  zoomAccount          ZoomAccount?
 }
 
 // The sellable product. Price, sales page and checkout live here; courses are the
@@ -177,6 +179,8 @@ model Offer {
   coupons         CouponOffer[]
   affiliateClicks AffiliateClick[]
   sectionItems    StorefrontSectionItem[]
+  workshopLinks   WorkshopOffer[]
+  workshopUpsells Workshop[]              @relation("WorkshopUpsell")
 
   @@unique([creatorId, slug])
   @@index([creatorId, status])
@@ -1243,4 +1247,81 @@ model UserBlock {
 
   @@id([blockerId, blockedId])
   @@index([blockedId])
+}
+
+// ---------------------------------------------------------------- workshops
+
+// A live session (or a series of them) that buyers of the linked offers can join: a Zoom meeting or webinar the
+// platform creates, or any meeting link the creator pastes (Google Meet, their own Zoom...). See src/lib/workshops.js.
+//   platform: ZOOM_MEETING, ZOOM_WEBINAR or CUSTOM
+//   recurrence: null for one session, or { frequency: "DAILY"|"WEEKLY", interval, weekdays: [0-6], count }
+model Workshop {
+  id            String   @id @default(cuid())
+  creatorId     String
+  title         String
+  description   String?  @db.Text // plain text
+  thumbnailUrl  String?
+  platform      String   @default("CUSTOM")
+  meetingUrl    String // the link customers join with
+  zoomId        String? // the Zoom meeting or webinar id, when the platform made it
+  waitingRoom   Boolean  @default(false)
+  autoRecording Boolean  @default(false)
+  timezone      String   @default("Asia/Kolkata")
+  startsAt      DateTime // the first session
+  durationMin   Int
+  recurrence    Json?
+  upsellOfferId String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  creator     Creator              @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  upsellOffer Offer?               @relation("WorkshopUpsell", fields: [upsellOfferId], references: [id], onDelete: SetNull)
+  offers      WorkshopOffer[]
+  occurrences WorkshopOccurrence[]
+
+  @@index([creatorId])
+}
+
+// Who may join: buyers of an offer with excluded = false, unless they also bought an offer with excluded = true.
+model WorkshopOffer {
+  workshopId String
+  offerId    String
+  excluded   Boolean @default(false)
+
+  workshop Workshop @relation(fields: [workshopId], references: [id], onDelete: Cascade)
+  offer    Offer    @relation(fields: [offerId], references: [id], onDelete: Cascade)
+
+  @@id([workshopId, offerId])
+  @@index([offerId])
+}
+
+// One session of a workshop. A one-off workshop has one; a recurring one has one per date ("Occurrence 3 of 10").
+model WorkshopOccurrence {
+  id         String   @id @default(cuid())
+  workshopId String
+  number     Int // 1-based position in the series
+  startsAt   DateTime
+  endsAt     DateTime
+
+  workshop Workshop @relation(fields: [workshopId], references: [id], onDelete: Cascade)
+
+  @@index([workshopId, startsAt])
+  @@index([startsAt])
+}
+
+// A creator's own Zoom account, for in-built Zoom workshops: the keys of a Server-to-Server OAuth app they made in
+// the Zoom App Marketplace. The secret is encrypted (lib/crypto.js). hostEmail: the Zoom user who hosts (their own
+// login); zoomEmail and zoomName are what Zoom said when the keys were checked.
+model ZoomAccount {
+  creatorId       String   @id
+  accountId       String
+  clientId        String
+  clientSecretEnc String
+  hostEmail       String?
+  zoomEmail       String?
+  zoomName        String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  creator Creator @relation(fields: [creatorId], references: [id], onDelete: Cascade)
 }

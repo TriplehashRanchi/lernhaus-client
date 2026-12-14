@@ -13,6 +13,7 @@ export const MODULES = [
   { key: "courses", label: "Courses" },
   { key: "storefront", label: "Storefront" },
   { key: "coupons", label: "Coupons" },
+  { key: "workshops", label: "Workshops" },
   { key: "certificates", label: "Certificates" },
   { key: "community", label: "Community" },
   { key: "automations", label: "Automations" },

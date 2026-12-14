@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronDown } from "lucide-react";
 // Filled icons (the lucide set only has outlines).
-import { BookOpen, Gear, Handshake, Lightning, Medal, Receipt, RocketLaunch, Tag, Ticket, Trophy, Users, UsersThree, Wallet } from "@phosphor-icons/react";
+import { BookOpen, Gear, Handshake, Lightning, Medal, Receipt, RocketLaunch, Tag, Ticket, Trophy, Users, UsersThree, VideoCamera, Wallet } from "@phosphor-icons/react";
 import { StoreIcon } from "@/components/dashboard/store-icon";
 import { cn } from "@/lib/utils";
 import { isAcademy } from "@/lib/site";
@@ -17,6 +17,7 @@ const all = [
   { href: "/dashboard/courses", label: "Courses", icon: BookOpen, module: "courses" },
   { href: "/dashboard/storefront", label: "Storefront", icon: StoreIcon, module: "storefront" },
   { href: "/dashboard/coupons", label: "Coupons", icon: Ticket, module: "coupons" },
+  { href: "/dashboard/workshops", label: "Workshops", icon: VideoCamera, module: "workshops" },
   { href: "/dashboard/certificates", label: "Certificates", icon: Medal, module: "certificates" },
   { href: "/dashboard/community", label: "Community", icon: Users, module: "community" },
   { href: "/dashboard/automations", label: "Automations", icon: Lightning, module: "automations" },

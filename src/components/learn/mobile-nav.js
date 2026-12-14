@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LogOut } from "lucide-react";
-import { ChatsCircle, GraduationCap, Handshake, Medal, SquaresFour, Storefront, Trophy } from "@phosphor-icons/react";
+import { ChatsCircle, GraduationCap, Handshake, Medal, SquaresFour, Storefront, Trophy, VideoCamera } from "@phosphor-icons/react";
 import { useAuth } from "@/components/auth-provider";
 import { cn } from "@/lib/utils";
 
@@ -27,6 +27,7 @@ export function StudentMobileNav() {
   if (pathname.includes("/messages")) return null;
 
   const menuItems = [
+    ...(user?.hasWorkshops ? [{ href: "/learn/workshops", label: "Workshops", icon: VideoCamera }] : []),
     { href: "/learn/achievements", label: "Achievements", icon: Trophy },
     { href: "/learn/certificates", label: "Certificates", icon: Medal },
     ...(user?.isAffiliate ? [{ href: "/learn/affiliate", label: "Affiliate", icon: Handshake }] : []),

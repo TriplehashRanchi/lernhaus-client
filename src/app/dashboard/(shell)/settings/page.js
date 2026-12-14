@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight, KeyRound, LogOut, UserCircle, UsersRound, Wallet } from "lucide-react";
+import { ChevronRight, KeyRound, LogOut, UserCircle, UsersRound, Video, Wallet } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireCreator } from "@/lib/auth";
 import { accountStatusLabel } from "@/lib/payout-details";
@@ -44,6 +44,7 @@ export default async function SettingsPage() {
   const { user, creator, member } = await requireCreator("/dashboard/settings");
   // A team member sees themselves here, not the school, and none of the owner-only settings.
   const account = member ? null : await db.payoutAccount.findUnique({ where: { creatorId: creator.id }, select: { status: true } });
+  const zoom = hasModule(member, "workshops") ? await db.zoomAccount.findUnique({ where: { creatorId: creator.id }, select: { zoomEmail: true } }) : null;
   const shownName = member ? user.name || user.email : creator.displayName || user.name;
   const shownAvatar = member ? user.avatarUrl : creator.avatarUrl;
   const firstName = (shownName || "there").trim().split(/\s+/)[0];
@@ -87,6 +88,15 @@ export default async function SettingsPage() {
             icon={UsersRound}
             title="Team"
             description="Let other people run your dashboard, and choose what each of them can use"
+          />
+        )}
+        {hasModule(member, "workshops") && (
+          <SettingsLink
+            href="/dashboard/settings/zoom"
+            icon={Video}
+            title="Zoom"
+            description="Connect your Zoom account to host workshops on in-built Zoom meetings and webinars"
+            badge={zoom ? { text: "Connected", cls: "bg-green-100 text-green-800" } : { text: "Not connected", cls: "bg-slate-100 text-slate-600" }}
           />
         )}
         <SettingsLink
