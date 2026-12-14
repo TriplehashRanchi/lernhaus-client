@@ -27,5 +27,5 @@ export function Logo({ tone = "dark", mark = true, className }) {
 
 // The text-only logo, as the picture in the customer's folder (public/customers/<id>/): the navbars use this one. Set the height in `className`.
 export function TextLogo({ tone = "dark", className }) {
-  return <Image src={tone === "light" ? site.assets.textLogoDark : site.assets.textLogoLight} alt={site.name} width={site.assets.textLogoSize.width} height={site.assets.textLogoSize.height} sizes="220px" priority className={cn("w-auto", className)} />;
+  return <Image src={tone === "light" ? site.assets.textLogoDark : site.assets.textLogoLight} alt={site.name} width={site.assets.textLogoSize.width} height={site.assets.textLogoSize.height} sizes="220px" priority className={cn("w-auto object-contain", className)} />;
 }

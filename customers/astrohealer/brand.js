@@ -19,10 +19,10 @@ const brand = {
   assets: {
     icon: "/customers/astrohealer/icon-192.png",
     mark: "/customers/astrohealer/logo.png",
-    // Their logo is round, so the "text logo" is the same round picture.
-    textLogoLight: "/customers/astrohealer/logo.png",
-    textLogoDark: "/customers/astrohealer/logo.png",
-    textLogoSize: { width: 256, height: 256 },
+    // The name as a wide picture, for the navbars. The round logo stays as the mark and icon.
+    textLogoLight: "/customers/astrohealer/text-logo-for-light-background.png",
+    textLogoDark: "/customers/astrohealer/text-logo-for-dark-background.png",
+    textLogoSize: { width: 2084, height: 312 },
     emailLogo: { file: "customers/astrohealer/email-logo.png", width: 64, height: 64 },
   },
   school: { slug: "astrohealer" },
