@@ -1144,6 +1144,8 @@ model TeamMember {
   email     String    @unique // trimmed, lowercase
   userId    String?   @unique @db.Uuid
   modules   String[]
+  // Sees only the leads given to them (see Leads).
+  ownLeadsOnly Boolean @default(false)
   invitedAt DateTime  @default(now())
   joinedAt  DateTime?
 
@@ -1271,13 +1273,58 @@ model Lead {
   extra     Json     @default("{}")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  // Calling: when the next call is due, when and how many times the lead was called (see LeadCall).
+  nextFollowUpAt DateTime?
+  lastCalledAt   DateTime?
+  callCount      Int       @default(0)
+  // Who the lead is given to: the owner's or a team member's user id (no relation: it is cleared when they leave the team).
+  assignedUserId String?   @db.Uuid
 
-  creator Creator @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  creator     Creator          @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  calls       LeadCall[]
+  assignments LeadAssignment[]
 
   @@unique([creatorId, email])
   @@unique([creatorId, phone])
   @@index([creatorId, createdAt])
   @@index([creatorId, status, createdAt])
+  @@index([creatorId, nextFollowUpAt])
+  @@index([creatorId, assignedUserId])
+}
+
+// Who a lead was given to, and by whom: the history shown in the lead's drawer. Names are kept as written.
+model LeadAssignment {
+  id        String   @id @default(cuid())
+  leadId    String
+  creatorId String
+  toUserId  String?  @db.Uuid // null: the lead was made unassigned
+  toName    String   @default("")
+  byName    String   @default("")
+  createdAt DateTime @default(now())
+
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([leadId, createdAt])
+}
+
+// One call to a lead, logged by whoever made it. byName is kept as written, so the history stays when a person
+// leaves. outcome is one of CALL_OUTCOMES in src/lib/lead-meta.js.
+model LeadCall {
+  id          String   @id @default(cuid())
+  leadId      String
+  creatorId   String
+  byUserId    String?  @db.Uuid
+  byName      String   @default("")
+  outcome     String
+  note        String   @default("")
+  durationSec Int?
+  followUpAt  DateTime? // the next call set during this one
+  calledAt    DateTime @default(now())
+
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([leadId, calledAt])
+  @@index([creatorId, calledAt])
 }
 
 // The secret in a school's webhook address. Replacing it stops the old address working.

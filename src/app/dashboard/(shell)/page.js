@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Check, GraduationCap, IndianRupee, ShoppingBag, TriangleAlert, Users, Wallet } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireCreator } from "@/lib/auth";
-import { hasModule } from "@/lib/team";
+import { MODULES, hasModule } from "@/lib/team";
 import { siteUrl } from "@/lib/site-url";
 import { StartCards } from "@/components/dashboard/start-cards";
 import { RANGES, loadDashboardStats, percentChange } from "@/lib/dashboard-stats";
@@ -87,8 +87,40 @@ function Panel({ title, description, action, headline, children, className }) {
   );
 }
 
+// What a team member without the Earnings part sees instead of the school's figures: a hello and the parts they may use.
+function TeamHome({ name, school, modules }) {
+  const today = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
+  return (
+    <div className="mx-auto max-w-4xl space-y-6">
+      <div>
+        <p className="text-sm font-medium text-muted-foreground">{today}</p>
+        <h1 className="mt-0.5 text-2xl font-semibold tracking-tight sm:text-3xl">Hello, {name}</h1>
+        <p className="mt-1 text-muted-foreground">You are on the team of {school}. Here is what you can open.</p>
+      </div>
+      {modules.length === 0 ? (
+        <p className="rounded-2xl border border-border bg-background px-6 py-10 text-center text-sm text-muted-foreground">The owner has not given you any part of the dashboard yet.</p>
+      ) : (
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {modules.map((m) => (
+            <li key={m.key}>
+              <Link href={`/dashboard/${m.key}`} className="flex items-center justify-between rounded-2xl border border-border bg-background px-5 py-4 text-base font-semibold transition hover:bg-muted">
+                {m.label}
+                <ArrowRight className="h-4 w-4 text-slate-500" aria-hidden />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export default async function DashboardOverview({ searchParams }) {
   const { user, creator, member } = await requireCreator("/dashboard");
+  // The figures on this page are money and student numbers: only the owner, Admins and members given Earnings see them.
+  if (member && !hasModule(member, "earnings")) {
+    return <TeamHome name={user.name || user.email} school={creator.displayName} modules={MODULES.filter((m) => hasModule(member, m.key))} />;
+  }
   const sp = await searchParams;
   const range = RANGES.find((r) => r.value === sp?.range) ?? RANGES[1];
 

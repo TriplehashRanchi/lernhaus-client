@@ -13,12 +13,12 @@ import { addMember, removeMember, updateMember } from "@/lib/team";
 const PATH = "/dashboard/settings/team";
 const DEMO = "The demo school can't add team members.";
 
-export async function inviteTeamMember({ email, modules } = {}) {
+export async function inviteTeamMember({ email, modules, ownLeadsOnly } = {}) {
   const { user, creator } = await requireOwner(PATH);
   if (creator.isDemo) return { error: DEMO };
   const gate = await rateLimit({ key: `team:${creator.id}`, max: 30, windowSeconds: 60 * 60 });
   if (!gate.ok) return { error: `Too many invites. Try again in ${waitText(gate.retryAfter)}.` };
-  const res = await addMember({ creatorId: creator.id, ownerEmail: user.email, email, modules });
+  const res = await addMember({ creatorId: creator.id, ownerEmail: user.email, email, modules, ownLeadsOnly });
   if (!res.ok) return res;
   const mail = teamInviteEmail({ schoolName: creator.displayName, loginUrl: `${siteUrl()}/login?next=/dashboard` });
   const sent = await sendEmail({ to: res.member.email, ...mail });
@@ -26,9 +26,9 @@ export async function inviteTeamMember({ email, modules } = {}) {
   return { ok: true, emailed: sent.ok };
 }
 
-export async function changeTeamMember({ id, modules } = {}) {
+export async function changeTeamMember({ id, modules, ownLeadsOnly } = {}) {
   const { creator } = await requireOwner(PATH);
-  const res = await updateMember({ creatorId: creator.id, id, modules });
+  const res = await updateMember({ creatorId: creator.id, id, modules, ownLeadsOnly });
   if (res.ok) revalidatePath(PATH);
   return res;
 }

@@ -28,7 +28,7 @@ function Switch({ id, checked, onChange }) {
 }
 
 // Admin (every module) or a list of switched-on modules. value is ["*"] for Admin.
-function ModulePicker({ modules, value, onChange, idPrefix }) {
+function ModulePicker({ modules, value, onChange, idPrefix, ownLeads = false, onOwnLeads }) {
   const admin = value.includes(ALL);
   const toggle = (key) => onChange(value.includes(key) ? value.filter((k) => k !== key) : [...value, key]);
   return (
@@ -54,6 +54,15 @@ function ModulePicker({ modules, value, onChange, idPrefix }) {
             ))}
           </div>
         </fieldset>
+      )}
+      {!admin && value.includes("leads") && (
+        <label htmlFor={`${idPrefix}-own-leads`} className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-border p-4 hover:bg-muted">
+          <span>
+            <span className="block font-semibold">Sees only their own leads</span>
+            <span className="mt-0.5 block text-sm text-muted-foreground">For a telecaller: they work on the leads you give them, and cannot assign, delete or export leads.</span>
+          </span>
+          <Switch id={`${idPrefix}-own-leads`} checked={ownLeads} onChange={() => onOwnLeads(!ownLeads)} />
+        </label>
       )}
     </div>
   );
@@ -82,6 +91,7 @@ function AddMember({ modules, onDone }) {
   const [pending, startTransition] = useTransition();
   const [email, setEmail] = useState("");
   const [picked, setPicked] = useState([ALL]);
+  const [ownLeads, setOwnLeads] = useState(false);
   const [error, setError] = useState("");
 
   function submit(e) {
@@ -89,7 +99,7 @@ function AddMember({ modules, onDone }) {
     setError("");
     startTransition(async () => {
       try {
-        const res = await inviteTeamMember({ email, modules: picked });
+        const res = await inviteTeamMember({ email, modules: picked, ownLeadsOnly: ownLeads });
         if (!res?.ok) return setError(res?.error ?? "Could not add them. Please try again.");
         toast.success(res.emailed ? "Added. We've emailed them a link to sign in." : "Added. Ask them to sign in with that email.");
         onDone();
@@ -105,7 +115,7 @@ function AddMember({ modules, onDone }) {
       <Field label="Their email" htmlFor="team-email" required error={error} hint="They sign in with this email to open your dashboard. It can't be an email that already has its own school.">
         <input id="team-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" className={inputClass} autoComplete="off" aria-invalid={Boolean(error)} />
       </Field>
-      <ModulePicker modules={modules} value={picked} onChange={setPicked} idPrefix="new" />
+      <ModulePicker modules={modules} value={picked} onChange={setPicked} idPrefix="new" ownLeads={ownLeads} onOwnLeads={setOwnLeads} />
       <Button type="submit" disabled={pending || !email.trim() || picked.length === 0} className="h-11 w-full text-base font-semibold">
         {pending && <Spinner size={16} label="Saving" className="mr-2 text-current" />} Add to team
       </Button>
@@ -113,7 +123,7 @@ function AddMember({ modules, onDone }) {
   );
 }
 
-function AccessTags({ list, modules }) {
+function AccessTags({ list, modules, ownLeads }) {
   if (list.includes(ALL)) {
     return (
       <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700">
@@ -124,7 +134,10 @@ function AccessTags({ list, modules }) {
   return (
     <span className="flex flex-wrap gap-1.5">
       {modules.filter((m) => list.includes(m.key)).map((m) => (
-        <span key={m.key} className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-slate-700">{m.label}</span>
+        <span key={m.key} className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-slate-700">
+          {m.label}
+          {m.key === "leads" && ownLeads ? " (own only)" : ""}
+        </span>
       ))}
     </span>
   );
@@ -135,6 +148,7 @@ function MemberRow({ member, modules }) {
   const [pending, startTransition] = useTransition();
   const [dialog, setDialog] = useState(null); // "access" | "remove" | null
   const [picked, setPicked] = useState(member.modules);
+  const [ownLeads, setOwnLeads] = useState(Boolean(member.ownLeadsOnly));
   const name = member.name || member.email;
 
   const run = (fn, done) =>
@@ -169,7 +183,7 @@ function MemberRow({ member, modules }) {
         </span>
       </td>
       <td data-label="Access" className="px-4 py-4">
-        <AccessTags list={member.modules} modules={modules} />
+        <AccessTags list={member.modules} modules={modules} ownLeads={member.ownLeadsOnly} />
       </td>
       <td className="px-4 py-4">
         <div className="flex items-center justify-end gap-2">
@@ -179,6 +193,7 @@ function MemberRow({ member, modules }) {
             className="h-9 px-3"
             onClick={() => {
               setPicked(member.modules);
+              setOwnLeads(Boolean(member.ownLeadsOnly));
               setDialog("access");
             }}
           >
@@ -190,8 +205,8 @@ function MemberRow({ member, modules }) {
         </div>
 
         <Popup open={dialog === "access"} onClose={() => setDialog(null)} title="Change access" description={name}>
-          <ModulePicker modules={modules} value={picked} onChange={setPicked} idPrefix={member.id} />
-          <Button type="button" className="h-11 w-full text-base font-semibold" disabled={pending || picked.length === 0} onClick={() => run(() => changeTeamMember({ id: member.id, modules: picked }), "Access updated")}>
+          <ModulePicker modules={modules} value={picked} onChange={setPicked} idPrefix={member.id} ownLeads={ownLeads} onOwnLeads={setOwnLeads} />
+          <Button type="button" className="h-11 w-full text-base font-semibold" disabled={pending || picked.length === 0} onClick={() => run(() => changeTeamMember({ id: member.id, modules: picked, ownLeadsOnly: ownLeads }), "Access updated")}>
             {pending && <Spinner size={16} label="Saving" className="mr-2 text-current" />} Save access
           </Button>
         </Popup>

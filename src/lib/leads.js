@@ -1,8 +1,9 @@
 import { randomBytes } from "node:crypto";
 import { db } from "@/lib/db";
+import { isAdminMember, hasModule, teamMemberName } from "@/lib/team";
 import { toCsv } from "@/lib/csv";
 import { formatDateTime } from "@/lib/dates";
-import { LEAD_STATUSES, leadStatus } from "@/lib/lead-meta";
+import { CALL_OUTCOMES, LEAD_STATUSES, callOutcome, leadStatus } from "@/lib/lead-meta";
 
 // Leads come in through each school's secret webhook address, from any website or form tool. Field names differ
 // from tool to tool, so the common ones are recognised and everything else is kept in `extra`.
@@ -144,8 +145,35 @@ function istDay(value) {
   return day && !Number.isNaN(day.getTime()) ? day : null;
 }
 
-// from and to are days (India time) the lead was received, both counted.
-export function leadWhere(creatorId, { q = "", status = "", source = "", from = "", to = "" } = {}) {
+// Today's date in India, "YYYY-MM-DD".
+export const istToday = (now = new Date()) => new Date(now.getTime() + 330 * 60000).toISOString().slice(0, 10);
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// The list a telecaller works from: "today" (a call due today), "overdue" (due on an earlier day) or "new" (never called).
+function viewWhere(view, now = new Date(), me = "") {
+  if (view === "mine") return me ? { assignedUserId: me } : { id: "" };
+  const today = istDay(istToday(now));
+  if (view === "today") return { nextFollowUpAt: { gte: today, lt: new Date(today.getTime() + DAY_MS) } };
+  if (view === "overdue") return { nextFollowUpAt: { lt: today } };
+  if (view === "new") return { callCount: 0, status: "NEW" };
+  return {};
+}
+
+// How many leads each list holds, for the numbers on the tabs.
+// `me` is the signed-in person's user id; `only` limits everything to the leads given to that person.
+export async function leadViewCounts(creatorId, { me = "", only = "" } = {}) {
+  const [mine, today, overdue, fresh] = await Promise.all(
+    ["mine", "today", "overdue", "new"].map((v) => db.lead.count({ where: { creatorId, ...(only ? { assignedUserId: only } : {}), ...viewWhere(v, new Date(), me) } }))
+  );
+  return { mine, today, overdue, new: fresh };
+}
+
+// from and to are days (India time) the lead was received, both counted. view: see viewWhere.
+// assignee: "none" for leads nobody has, or a person's user id. me: the signed-in user (for the "mine" list).
+// only: forces the list to the leads given to that user, whatever else is asked (a member who sees only their own).
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export function leadWhere(creatorId, { q = "", status = "", source = "", from = "", to = "", view = "", assignee = "", me = "", only = "" } = {}) {
   const start = istDay(from);
   const last = istDay(to);
   const received = { ...(start ? { gte: start } : {}), ...(last ? { lt: new Date(last.getTime() + 24 * 60 * 60 * 1000) } : {}) };
@@ -155,6 +183,8 @@ export function leadWhere(creatorId, { q = "", status = "", source = "", from = 
     ...(LEAD_STATUSES.some((s) => s.key === status) ? { status } : {}),
     ...(source ? { source } : {}),
     ...(start || last ? { createdAt: received } : {}),
+    ...viewWhere(view, new Date(), me),
+    ...(only ? { assignedUserId: only } : assignee === "none" ? { assignedUserId: null } : UUID.test(assignee) ? { assignedUserId: assignee } : {}),
     ...(q
       ? {
           OR: [
@@ -167,15 +197,144 @@ export function leadWhere(creatorId, { q = "", status = "", source = "", from = 
   };
 }
 
-export async function updateLead({ creatorId, id, status, notes }) {
+export async function updateLead({ creatorId, id, status, notes, only = "" }) {
   const data = {};
   if (status !== undefined) {
     if (!LEAD_STATUSES.some((s) => s.key === status)) return { error: "Unknown status." };
     data.status = status;
   }
   if (notes !== undefined) data.notes = text(notes, 5000);
-  const { count } = await db.lead.updateMany({ where: { id: String(id ?? ""), creatorId }, data });
+  const { count } = await db.lead.updateMany({ where: { id: String(id ?? ""), creatorId, ...(only ? { assignedUserId: only } : {}) }, data });
   return count ? { ok: true } : { error: "That lead is no longer there." };
+}
+
+const FOLLOW_UP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+
+// A follow-up time typed as "YYYY-MM-DDTHH:mm" (India time): a Date, null for none, or undefined when it is not valid.
+export function parseFollowUp(value, now = new Date()) {
+  if (value === null || value === undefined || value === "") return null;
+  if (!FOLLOW_UP.test(String(value))) return undefined;
+  const at = new Date(`${value}:00+05:30`);
+  if (Number.isNaN(at.getTime())) return undefined;
+  if (at.getTime() < now.getTime() - 5 * 60000 || at.getTime() > now.getTime() + 400 * DAY_MS) return undefined;
+  return at;
+}
+
+// A call made to a lead: kept in its history, and the lead's status, call count and next follow-up follow from it.
+// The follow-up is replaced by the one given here (none clears it): the call took care of the old one.
+export async function logCall({ creatorId, id, by = {}, outcome, note = "", minutes, followUp = null, only = "" }) {
+  if (!CALL_OUTCOMES.some((o) => o.key === outcome)) return { error: "Pick what came of the call." };
+  const at = parseFollowUp(followUp);
+  if (at === undefined) return { error: "Pick a follow-up time that has not passed yet." };
+  const mins = minutes === "" || minutes === null || minutes === undefined ? null : Number(minutes);
+  if (mins !== null && (!Number.isFinite(mins) || mins < 0 || mins > 600)) return { error: "The length of the call is a number of minutes." };
+  const lead = await db.lead.findFirst({ where: { id: String(id ?? ""), creatorId, ...(only ? { assignedUserId: only } : {}) }, select: { id: true, status: true } });
+  if (!lead) return { error: "That lead is no longer there." };
+  const now = new Date();
+  const status = lead.status === "CONVERTED" ? lead.status : callOutcome(outcome).status;
+  await db.$transaction([
+    db.leadCall.create({
+      data: {
+        leadId: lead.id,
+        creatorId,
+        byUserId: by.userId ?? null,
+        byName: text(by.name, 120),
+        outcome,
+        note: text(note, 2000),
+        durationSec: mins === null ? null : Math.round(mins * 60),
+        followUpAt: at,
+        calledAt: now,
+      },
+    }),
+    db.lead.update({ where: { id: lead.id }, data: { status, callCount: { increment: 1 }, lastCalledAt: now, nextFollowUpAt: at } }),
+  ]);
+  return { ok: true };
+}
+
+// Sets or clears the time of the next call, without logging a call.
+export async function setFollowUp({ creatorId, id, followUp, only = "" }) {
+  const at = parseFollowUp(followUp);
+  if (at === undefined) return { error: "Pick a follow-up time that has not passed yet." };
+  const { count } = await db.lead.updateMany({ where: { id: String(id ?? ""), creatorId, ...(only ? { assignedUserId: only } : {}) }, data: { nextFollowUpAt: at } });
+  return count ? { ok: true } : { error: "That lead is no longer there." };
+}
+
+// What this person may do with leads. A member who "sees only their own" works on the leads given to them; they cannot
+// assign, delete, export or see the webhook address. Assigning is for the owner and admins.
+export function leadAccess({ user, member }) {
+  const admin = !member || isAdminMember(member);
+  const own = Boolean(member?.ownLeadsOnly) && !admin;
+  return { me: user.id, only: own ? user.id : "", canAssign: admin, canManage: !own };
+}
+
+// The people leads can be given to: the owner and the team members who have signed in and may use Leads.
+export async function assignees(creatorId) {
+  const [creator, members] = await Promise.all([
+    db.creator.findUnique({ where: { id: creatorId }, select: { userId: true, displayName: true, user: { select: { name: true, email: true } } } }),
+    db.teamMember.findMany({ where: { creatorId, userId: { not: null } }, orderBy: { invitedAt: "asc" }, select: { userId: true, modules: true, ownLeadsOnly: true, user: { select: { name: true, email: true } } } }),
+  ]);
+  const list = [];
+  if (creator?.userId) list.push({ id: creator.userId, name: creator.displayName || teamMemberName(creator.user), role: "Owner" });
+  for (const m of members) if (hasModule(m, "leads")) list.push({ id: m.userId, name: teamMemberName(m.user), role: m.ownLeadsOnly ? "Telecaller" : "Team" });
+  return list;
+}
+
+// The ids a bulk action covers: the ticked leads ({ ids }) or every lead matching the filters ({ filters }).
+async function selectedIds(creatorId, selection, { me, only }) {
+  if (Array.isArray(selection?.ids)) {
+    const ids = [...new Set(selection.ids.map(String))].slice(0, 5000);
+    const rows = await db.lead.findMany({ where: { id: { in: ids }, creatorId, ...(only ? { assignedUserId: only } : {}) }, select: { id: true } });
+    return rows.map((r) => r.id);
+  }
+  if (selection?.filters && typeof selection.filters === "object") {
+    const rows = await db.lead.findMany({ where: leadWhere(creatorId, { ...selection.filters, me, only }), orderBy: [{ createdAt: "desc" }, { id: "desc" }], select: { id: true }, take: 10000 });
+    return rows.map((r) => r.id);
+  }
+  return [];
+}
+
+// Gives leads to one person ({ to }), shares them among several in turn ({ evenly: [ids] }), or takes them back ({ to: null }).
+export async function assignLeads({ creatorId, by = "", selection, to, evenly, me = "", only = "" }) {
+  const people = await assignees(creatorId);
+  const named = new Map(people.map((p) => [p.id, p.name]));
+  let targets;
+  if (Array.isArray(evenly)) {
+    targets = [...new Set(evenly.map(String))];
+    if (targets.length < 2) return { error: "Pick at least two people to share the leads between." };
+  } else {
+    targets = [to ?? null];
+  }
+  if (targets.some((t) => t !== null && !named.has(t))) return { error: "That person cannot be given leads." };
+  const ids = await selectedIds(creatorId, selection, { me, only });
+  if (!ids.length) return { error: "No leads selected." };
+  const groups = new Map(targets.map((t) => [t, []]));
+  ids.forEach((id, i) => groups.get(targets[i % targets.length]).push(id));
+  await db.$transaction(
+    [...groups].flatMap(([target, list]) =>
+      list.length
+        ? [
+            db.lead.updateMany({ where: { id: { in: list }, creatorId }, data: { assignedUserId: target } }),
+            db.leadAssignment.createMany({ data: list.map((leadId) => ({ leadId, creatorId, toUserId: target, toName: target ? named.get(target) : "", byName: text(by, 120) })) }),
+          ]
+        : []
+    )
+  );
+  return { ok: true, count: ids.length };
+}
+
+export async function bulkStatus({ creatorId, selection, status, me = "", only = "" }) {
+  if (!LEAD_STATUSES.some((s) => s.key === status)) return { error: "Unknown status." };
+  const ids = await selectedIds(creatorId, selection, { me, only });
+  if (!ids.length) return { error: "No leads selected." };
+  await db.lead.updateMany({ where: { id: { in: ids }, creatorId }, data: { status } });
+  return { ok: true, count: ids.length };
+}
+
+export async function bulkDelete({ creatorId, selection, me = "" }) {
+  const ids = await selectedIds(creatorId, selection, { me, only: "" });
+  if (!ids.length) return { error: "No leads selected." };
+  await db.lead.deleteMany({ where: { id: { in: ids }, creatorId } });
+  return { ok: true, count: ids.length };
 }
 
 export async function deleteLead({ creatorId, id }) {
@@ -183,11 +342,25 @@ export async function deleteLead({ creatorId, id }) {
   return count ? { ok: true } : { error: "That lead is no longer there." };
 }
 
-export async function leadsCsv(creatorId) {
-  const leads = await db.lead.findMany({ where: { creatorId }, orderBy: { createdAt: "desc" }, take: 10000 });
+export async function leadsCsv(creatorId, only = "") {
+  const leads = await db.lead.findMany({ where: { creatorId, ...(only ? { assignedUserId: only } : {}) }, orderBy: { createdAt: "desc" }, take: 10000 });
   const extraKeys = [...new Set(leads.flatMap((l) => Object.keys(l.extra ?? {})))];
   return toCsv([
-    ["Name", "Email", "Phone", "Status", "Source", "Interested in", "Message", "Notes", "Received", ...extraKeys],
-    ...leads.map((l) => [l.name, l.email, l.phone, leadStatus(l.status).label, l.source, l.interest, l.message, l.notes, formatDateTime(l.createdAt), ...extraKeys.map((k) => l.extra?.[k])]),
+    ["Name", "Email", "Phone", "Status", "Source", "Interested in", "Message", "Notes", "Received", "Calls", "Last called", "Next follow-up", ...extraKeys],
+    ...leads.map((l) => [
+      l.name,
+      l.email,
+      l.phone,
+      leadStatus(l.status).label,
+      l.source,
+      l.interest,
+      l.message,
+      l.notes,
+      formatDateTime(l.createdAt),
+      l.callCount,
+      l.lastCalledAt ? formatDateTime(l.lastCalledAt) : "",
+      l.nextFollowUpAt ? formatDateTime(l.nextFollowUpAt) : "",
+      ...extraKeys.map((k) => l.extra?.[k]),
+    ]),
   ]);
 }

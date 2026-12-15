@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, ChevronDown, Copy, Download, Eye, GraduationCap, Plug, Trash2, UserRound, X } from "lucide-react";
+import { Check, ChevronDown, Copy, Download, Eye, GraduationCap, MessageCircle, Phone, Plug, Trash2, UserRound, X } from "lucide-react";
 import { Dialog as DrawerPrimitive } from "@base-ui/react/dialog";
 import { exportLeads, newLeadAddress, removeLead, saveLeadNotes, setLeadStatus } from "@/app/dashboard/leads/actions";
 import { useRunner } from "@/components/courses/use-runner";
@@ -10,13 +10,42 @@ import { toast } from "@/components/toast";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { LEAD_STATUSES, leadStatus } from "@/lib/lead-meta";
+import { CallLog } from "@/components/leads/call-log";
+import { AssignSelect } from "@/components/leads/lead-selection";
+import { LEAD_STATUSES, leadStatus, whatsappNumber } from "@/lib/lead-meta";
 import { cn } from "@/lib/utils";
 
 // The same square grey buttons as the Offers list.
 const square =
   "flex h-10 w-10 items-center justify-center rounded-lg bg-slate-200 text-slate-800 outline-none transition hover:bg-slate-300/50 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 aria-expanded:bg-slate-300";
 const btn = "inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-medium hover:bg-muted disabled:opacity-50";
+
+// Call and WhatsApp for a lead's number. Without a number they are shown but cannot be used. `labels` adds their names
+// (the drawer); without it they are the square icons of the table.
+export function ContactButtons({ phone, labels = false }) {
+  const items = [
+    { key: "call", label: "Call", icon: Phone, href: phone ? `tel:${phone}` : null },
+    { key: "wa", label: "WhatsApp", icon: MessageCircle, href: phone ? `https://wa.me/${whatsappNumber(phone)}` : null, external: true },
+  ];
+  return items.map(({ key, label, icon: Icon, href, external }) => {
+    const cls = labels ? btn : square;
+    const inner = (
+      <>
+        <Icon className={labels ? "h-4 w-4" : "h-5 w-5"} aria-hidden />
+        {labels && label}
+      </>
+    );
+    return href ? (
+      <a key={key} href={href} aria-label={label} title={label} {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})} className={cls}>
+        {inner}
+      </a>
+    ) : (
+      <span key={key} aria-disabled="true" aria-label={`${label} (no phone number)`} title="No phone number" className={cn(cls, "cursor-not-allowed opacity-40")}>
+        {inner}
+      </span>
+    );
+  });
+}
 
 export function StatusSelect({ id, status, label }) {
   const { run, pending } = useRunner();
@@ -26,7 +55,7 @@ export function StatusSelect({ id, status, label }) {
       <DropdownMenuTrigger
         aria-label={`Status of ${label}: ${now.label}`}
         disabled={pending}
-        className={cn("inline-flex h-9 min-w-40 items-center justify-between gap-2 whitespace-nowrap rounded-full pl-3 pr-2.5 text-[13px] font-semibold outline-none transition hover:brightness-95 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60", now.cls)}
+        className={cn("inline-flex h-9 min-w-36 items-center justify-between gap-2 whitespace-nowrap rounded-full pl-3 pr-2.5 text-[13px] font-semibold outline-none transition hover:brightness-95 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60", now.cls)}
       >
         <span className="flex items-center gap-2">
           <span aria-hidden className={cn("h-2 w-2 rounded-full", now.dot)} />
@@ -53,15 +82,16 @@ export function StatusSelect({ id, status, label }) {
 
 // Everything known about one lead, with the school's own notes, in a drawer from the right like "Create Coupon".
 // `rows` are [label, value] pairs ready to show.
-export function LeadDetails({ id, title, status, rows, notes, courses, icon = false }) {
+export function LeadDetails({ id, title, status, rows, notes, courses, phone = null, calls = [], followUp = null, people = [], assignedId = null, canAssign = false, assignments = [], showAssign = false, canDelete = true, icon = false }) {
   const { run, pending } = useRunner();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(notes);
+  const [tab, setTab] = useState("details"); // "details" | "calls"
   return (
     <>
       <button
         type="button"
-        onClick={() => (setDraft(notes), setOpen(true))}
+        onClick={() => (setDraft(notes), setTab("details"), setOpen(true))}
         aria-label={icon ? `View ${title}` : undefined}
         title={icon ? "View details" : undefined}
         className={icon ? square : "break-words text-left font-semibold hover:text-brand-600 hover:underline"}
@@ -88,6 +118,33 @@ export function LeadDetails({ id, title, status, rows, notes, courses, icon = fa
               </div>
             </div>
 
+            <div role="tablist" aria-label="Lead" className="flex gap-6 border-b border-border px-6 sm:px-8">
+              {[
+                ["details", "Details"],
+                ["calls", calls.length ? `Calls (${calls.length})` : "Calls"],
+              ].map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === key}
+                  onClick={() => setTab(key)}
+                  className={cn("-mb-px border-b-2 px-1 py-3 text-base font-medium transition", tab === key ? "border-brand-600 text-brand-700" : "border-transparent text-slate-600 hover:text-foreground")}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            {tab === "calls" ? (
+              <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-6 sm:px-8">
+                <div className="flex flex-wrap gap-2">
+                  <ContactButtons phone={phone} labels />
+                </div>
+                <CallLog id={id} calls={calls} followUp={followUp} />
+              </div>
+            ) : (
+            <>
             <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-6 sm:px-8">
               {courses && (
                 <div className="flex items-start gap-3 rounded-xl border border-brand-600/30 bg-brand-50 px-4 py-4">
@@ -105,9 +162,17 @@ export function LeadDetails({ id, title, status, rows, notes, courses, icon = fa
                   </div>
                 </div>
               )}
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border px-4 py-3">
-                <span className="text-sm text-muted-foreground">Status</span>
-                <StatusSelect id={id} status={status} label={title} />
+              <div className={`grid gap-3 ${showAssign ? "grid-cols-2" : ""}`}>
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-border px-4 py-3">
+                  <span className="text-sm text-muted-foreground">Status</span>
+                  <StatusSelect id={id} status={status} label={title} />
+                </div>
+                {showAssign && (
+                  <div className="flex items-center justify-between gap-3 rounded-xl border border-border px-4 py-3">
+                    <span className="text-sm text-muted-foreground">Assigned to</span>
+                    <AssignSelect id={id} assignedId={assignedId} people={people} canAssign={canAssign} label={title} />
+                  </div>
+                )}
               </div>
               <dl className="divide-y divide-border rounded-xl border border-border">
                 {rows.map(([label, value]) => (
@@ -127,17 +192,21 @@ export function LeadDetails({ id, title, status, rows, notes, courses, icon = fa
               <Button type="button" size="lg" className="h-12 min-w-32 px-7 text-base" disabled={pending || draft === notes} onClick={() => run(() => saveLeadNotes(id, draft), { success: "Notes saved" })}>
                 Save notes
               </Button>
-              <button
-                type="button"
-                disabled={pending}
-                className={cn(btn, "text-destructive")}
-                onClick={async () => {
-                  if (await askConfirm({ title: "Delete lead", message: `Are you sure you want to delete ${title}?` })) run(() => removeLead(id), { success: "Lead deleted", onDone: () => setOpen(false) });
-                }}
-              >
-                <Trash2 className="h-4 w-4" aria-hidden /> Delete
-              </button>
+              {canDelete && (
+                <button
+                  type="button"
+                  disabled={pending}
+                  className={cn(btn, "text-destructive")}
+                  onClick={async () => {
+                    if (await askConfirm({ title: "Delete lead", message: `Are you sure you want to delete ${title}?` })) run(() => removeLead(id), { success: "Lead deleted", onDone: () => setOpen(false) });
+                  }}
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden /> Delete
+                </button>
+              )}
             </div>
+            </>
+            )}
           </DrawerPrimitive.Popup>
         </DrawerPrimitive.Portal>
       </DrawerPrimitive.Root>
@@ -147,22 +216,25 @@ export function LeadDetails({ id, title, status, rows, notes, courses, icon = fa
 
 export function LeadRowActions(props) {
   const { run, pending } = useRunner();
-  const { id, title } = props;
+  const { id, title, canDelete = true } = props;
   return (
     <div className="flex items-center justify-end gap-2">
+      <ContactButtons phone={props.phone} />
       <LeadDetails {...props} icon />
-      <button
-        type="button"
-        aria-label={`Delete ${title}`}
-        title="Delete"
-        disabled={pending}
-        className={cn(square, "text-destructive")}
-        onClick={async () => {
-          if (await askConfirm({ title: "Delete lead", message: `Are you sure you want to delete ${title}?` })) run(() => removeLead(id), { success: "Lead deleted" });
-        }}
-      >
-        <Trash2 className="h-5 w-5" aria-hidden />
-      </button>
+      {canDelete && (
+        <button
+          type="button"
+          aria-label={`Delete ${title}`}
+          title="Delete"
+          disabled={pending}
+          className={cn(square, "text-destructive")}
+          onClick={async () => {
+            if (await askConfirm({ title: "Delete lead", message: `Are you sure you want to delete ${title}?` })) run(() => removeLead(id), { success: "Lead deleted" });
+          }}
+        >
+          <Trash2 className="h-5 w-5" aria-hidden />
+        </button>
+      )}
     </div>
   );
 }
