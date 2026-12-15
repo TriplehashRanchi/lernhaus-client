@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, Animated, Dimensions, Keyboard, Pressable, ScrollView, View } from "react-native";
+import { Alert, Animated, Dimensions, Keyboard, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@/components/Text";
@@ -14,6 +14,7 @@ import { TopBar } from "@/components/TopBar";
 import { api } from "@/lib/api";
 import { SITE_URL } from "@/lib/config";
 import { fileSize } from "@/lib/format";
+import { BAR_HEIGHT, buildYouTubePlayerPage } from "@/lib/youtubePlayerPage";
 import { downloadFile } from "@/lib/download";
 import { LessonSkeleton } from "@/components/Skeleton";
 import { LessonComments } from "@/components/lesson/LessonComments";
@@ -73,15 +74,19 @@ function Notice({ text }) {
 function Content({ lesson, onQuiz, onVideoEnded }) {
   const styles = useStyles();
   const colors = useColors();
+  const { width } = useWindowDimensions();
   const c = lesson.content;
   if (!c) return null;
   if (c.kind === "video") {
     if (!c.embedUrl) return <Notice text={c.notice ?? "This video is not available yet."} />;
+    // A YouTube video gets our own controls bar under it (the same page as the website); the other players keep theirs.
+    const youtubeId = c.provider === "YOUTUBE" ? /\/embed\/([A-Za-z0-9_-]{11})/.exec(c.embedUrl)?.[1] : null;
+    const youtubePage = youtubeId ? buildYouTubePlayerPage({ videoId: youtubeId, origin: c.origin || SITE_URL }) : null;
     return (
-      <View style={styles.video}>
+      <View style={youtubePage ? { height: Math.round((width * 9) / 16) + BAR_HEIGHT, backgroundColor: "#000" } : styles.video}>
         <WebView
           originWhitelist={["*"]}
-          source={{ html: player(c.embedUrl, c.provider), baseUrl: c.origin || SITE_URL }}
+          source={{ html: youtubePage ?? player(c.embedUrl, c.provider), baseUrl: c.origin || SITE_URL }}
           onMessage={(e) => e.nativeEvent.data === "ended" && onVideoEnded?.()}
           style={{ flex: 1, backgroundColor: "#000" }}
           allowsFullscreenVideo

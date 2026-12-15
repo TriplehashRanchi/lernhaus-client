@@ -4,6 +4,7 @@ import { formatBytes } from "@/lib/lesson-files";
 import { signedDownloadUrl } from "@/lib/r2";
 import { sanitizeRichText } from "@/lib/rich-text";
 import { VideoFrame } from "@/components/learn/video-frame";
+import { YouTubePlayer } from "@/components/learn/youtube-player";
 
 // The lesson file is private. After the page has checked the enrollment, hand out a link that
 // stops working after an hour.
@@ -50,18 +51,8 @@ async function Video({ lesson }) {
     );
   }
   if (lesson.videoProvider === "YOUTUBE" && lesson.videoRef) {
-    return (
-      <div className={frame}>
-        <VideoFrame
-          provider="YOUTUBE"
-          title={lesson.title}
-          src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(lesson.videoRef)}?rel=0`}
-          className="h-full w-full"
-          allow="accelerometer; encrypted-media; picture-in-picture; fullscreen"
-          referrerPolicy="strict-origin-when-cross-origin"
-        />
-      </div>
-    );
+    // Sized like the other players: 16:9, filling the dark band at the top.
+    return <YouTubePlayer videoId={lesson.videoRef} title={lesson.title} className={frame} />;
   }
   if (lesson.videoProvider === "VIMEO" && lesson.videoRef) {
     return (
