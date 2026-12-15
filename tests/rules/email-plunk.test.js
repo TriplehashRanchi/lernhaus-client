@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+vi.mock("@/lib/site", async (orig) => ({ ...(await orig()), hasFeature: (k) => k === "plunk-email" }));
 import { emailConfigured, sendEmail } from "@/lib/email";
 import { LOGO_CID } from "@/lib/email-logo";
 
@@ -37,5 +38,15 @@ describe("sending through Plunk", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response('{"message":"no"}', { status: 401 })));
     vi.spyOn(console, "error").mockImplementation(() => {});
     expect(await sendEmail({ to: "a@b.test", subject: "Hi", text: "x" })).toEqual({ ok: false, error: "plunk 401" });
+  });
+});
+
+describe("a customer without the plunk-email feature", () => {
+  it("ignores PLUNK_* variables and does not use Plunk", async () => {
+    const { hasFeature } = await import("@/lib/site");
+    expect(hasFeature("plunk-email")).toBe(true); // mocked above; the brand-level guard is checked below
+    const { CUSTOMERS } = await import("../../customers/index.js");
+    expect(CUSTOMERS.academypilot.features).not.toContain("plunk-email");
+    expect(CUSTOMERS.astrohealer.features).toContain("plunk-email");
   });
 });

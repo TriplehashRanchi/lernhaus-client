@@ -1,16 +1,18 @@
 import path from "node:path";
 import nodemailer from "nodemailer";
-import { site } from "@/lib/site";
+import { site, hasFeature } from "@/lib/site";
 import { isDemoEmail } from "@/lib/demo/constants";
 import { LOGO_CID } from "@/lib/email-logo";
 
 // Sends email through Plunk's HTTP API or any SMTP server, chosen by environment variables:
 //   Plunk: PLUNK_API_URL, PLUNK_API_KEY (the secret sk_ key), PLUNK_FROM_EMAIL, PLUNK_FROM_NAME (optional)
 //   SMTP:  SMTP_HOST, SMTP_PORT (465 = SSL, 587 = STARTTLS), SMTP_USER, SMTP_PASS, SMTP_FROM
-// Plunk is used when its variables are set, otherwise SMTP.
+// Plunk is used only by a customer whose brand.js lists the "plunk-email" feature (Astrohealer), and only when
+// its variables are set; every other customer, AcademyPilot included, sends over SMTP even if PLUNK_* leaks in.
 // Nothing here throws: email is never allowed to break a purchase or a sign-in.
 
 function plunkSettings() {
+  if (!hasFeature("plunk-email")) return null;
   const { PLUNK_API_URL, PLUNK_API_KEY, PLUNK_FROM_EMAIL, PLUNK_FROM_NAME } = process.env;
   if (!PLUNK_API_URL || !PLUNK_API_KEY || !PLUNK_FROM_EMAIL) return null;
   return {

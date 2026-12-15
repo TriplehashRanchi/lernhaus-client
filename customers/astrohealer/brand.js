@@ -36,7 +36,8 @@ const brand = {
     email: "astrohealerprammit@gmail.com",
   },
   policies: { terms, privacy, refund },
-  features: [],
+  // Sends email through our Plunk (see src/lib/email.js).
+  features: ["plunk-email"],
 };
 
 export default brand;
