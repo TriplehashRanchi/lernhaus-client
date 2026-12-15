@@ -47,7 +47,7 @@ async function Shell({ children }) {
           <DashboardTopbar
             menu={
               <div className="px-2 py-3">
-                <DashboardNav allowed={authUser.allowed} />
+                <DashboardNav allowed={authUser.allowed} isOwner={authUser.isOwner} />
               </div>
             }
           />

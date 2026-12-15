@@ -24,7 +24,7 @@ async function Shell({ children }) {
           <>
             <DashboardSearch allowed={authUser.allowed} isOwner={authUser.isOwner} className="block" />
             <div className="px-2 py-3">
-              <DashboardNav allowed={authUser.allowed} />
+              <DashboardNav allowed={authUser.allowed} isOwner={authUser.isOwner} />
             </div>
           </>
         }
@@ -34,7 +34,7 @@ async function Shell({ children }) {
         <aside className="hidden border-r border-border bg-background md:flex md:h-full md:w-80 md:shrink-0 md:flex-col">
           <DashboardSearch allowed={authUser.allowed} isOwner={authUser.isOwner} />
           <div className="side-scroll px-2 py-3 md:min-h-0 md:flex-1 md:overflow-y-auto md:py-4">
-            <DashboardNav allowed={authUser.allowed} />
+            <DashboardNav allowed={authUser.allowed} isOwner={authUser.isOwner} />
           </div>
         </aside>
         <main className="min-w-0 flex-1 px-3 py-5 sm:px-8 sm:py-8 md:h-full md:overflow-y-auto">{children}</main>

@@ -93,9 +93,11 @@ function Group({ item, pathname }) {
 }
 
 // allowed: the modules a team member may use, or null for everything (the owner, or an Admin member).
-export function DashboardNav({ allowed = null }) {
+// isOwner: false for any team member, Admin included, so owner-only pages (billing) are not listed for them.
+export function DashboardNav({ allowed = null, isOwner = true }) {
   const pathname = usePathname();
-  const shown = allowed ? items.filter((item) => !item.ownerOnly && (!item.module || allowed.includes(item.module))) : items;
+  const byOwner = isOwner ? items : items.filter((item) => !item.ownerOnly);
+  const shown = allowed ? byOwner.filter((item) => !item.module || allowed.includes(item.module)) : byOwner;
   return (
     <nav aria-label="Dashboard" className="flex flex-col gap-1">
       {shown.map((item) => {
