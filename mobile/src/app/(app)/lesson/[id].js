@@ -91,7 +91,7 @@ function Content({ lesson, onQuiz, onVideoEnded }) {
           style={{ flex: 1, backgroundColor: "#000" }}
           allowsFullscreenVideo
           allowsInlineMediaPlayback
-          mediaPlaybackRequiresUserAction
+          mediaPlaybackRequiresUserAction={!youtubePage}
           javaScriptEnabled
           domStorageEnabled
         />

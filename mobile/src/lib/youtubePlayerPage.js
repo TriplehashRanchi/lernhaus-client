@@ -145,9 +145,10 @@ function showPoster() { $("poster").style.display = "block"; bigUpdate(); }
 function hidePoster() { $("poster").style.display = "none"; bigUpdate(); }
 // Loads YouTube's player the first time, and starts the video from the beginning when it is already loaded.
 function begin() {
+  // The poster stays until the video really plays (see onStateChange): a phone may refuse to autoplay, and then
+  // YouTube's own red play button would show. The next tap on the poster is a direct press, which is allowed to play.
   if (!started) {
     started = true;
-    hidePoster();
     if (window.YT && YT.Player) window.onYouTubeIframeAPIReady();
     else {
       var s = document.createElement("script");
@@ -156,9 +157,7 @@ function begin() {
       document.head.appendChild(s);
     }
   } else if (ready) {
-    hidePoster();
-    finished = false;
-    player.seekTo(0, true);
+    if (finished) { finished = false; player.seekTo(0, true); }
     player.playVideo();
   }
 }
@@ -277,7 +276,8 @@ window.onYouTubeIframeAPIReady = function () {
       onReady: function () { ready = true; duration = player.getDuration(); $("volr").value = player.isMuted() ? 0 : player.getVolume(); volFill(); setMute(); paint(); },
       onStateChange: function (e) {
         state = e.data;
-        if (state === 1) finished = false;
+        // (After the end the video is rewound; that briefly reports "playing", which must not take the poster away.)
+        if (state === 1 && !finished) hidePoster();
         if (state === 0) {
           // Go back to the start and wait there, so YouTube's end screen (its logo and suggested videos) never shows.
           finished = true;
