@@ -20,11 +20,9 @@ import { createStyles, useColors } from "@/theme";
 // The website's lesson type icons, as the nearest built-in ones.
 const TYPE_ICON = { VIDEO: "play", TEXT: "document-text", LINK: "link", AUDIO: "headset", IMAGE: "image", PDF: "document-text", ASSIGNMENT: "clipboard", QUIZ: "clipboard" };
 
-// The whole course's length, e.g. "2h 5m" or "45 min".
+// The whole course's length, exact like the website, e.g. "2hr 5min 10s".
 function totalTime(sec) {
-  const m = Math.round((sec ?? 0) / 60);
-  if (m < 1) return null;
-  return m < 60 ? `${m} min` : `${Math.floor(m / 60)}h ${m % 60}m`;
+  return duration(sec) || null;
 }
 
 // A small ring that fills as the section's lessons are done; a full green one with a tick when all are.

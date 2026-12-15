@@ -11,6 +11,7 @@ import { slugify } from "@/lib/slug";
 import { readImage, uploadPublicImage } from "@/lib/storage";
 import { isRichEmpty, sanitizeRichText } from "@/lib/rich-text";
 import { parseVideoUrl, parseWebUrl } from "@/lib/video";
+import { youtubeLengthSeconds } from "@/lib/youtube-length";
 import { rateLimit, waitText } from "@/lib/rate-limit";
 import { MAX_VIDEO_BYTES, bunnyConfigured, createUpload, deleteVideo, syncVideoStatus } from "@/lib/bunny";
 import { checkLessonFile, isFileKind, safeFileName } from "@/lib/lesson-files";
@@ -61,6 +62,7 @@ const ownLesson = (creatorId, id) =>
       title: true,
       videoProvider: true,
       videoRef: true,
+      durationSec: true,
       module: { select: { courseId: true } },
     },
   });
@@ -368,9 +370,13 @@ export async function saveLesson(lessonId, values) {
       const video = parseVideoUrl(raw);
       if (!video) fieldErrors.videoUrl = "Paste a YouTube or Vimeo link";
       else {
+        const same = existing.videoProvider === video.provider && existing.videoRef === video.ref;
         data.videoProvider = video.provider;
         data.videoRef = video.ref;
         data.videoStatus = null;
+        // A YouTube link carries no length, so read it once (again when the link changes or it was missing).
+        if (video.provider !== "YOUTUBE") data.durationSec = null;
+        else if (!same || !existing.durationSec) data.durationSec = await youtubeLengthSeconds(video.ref);
       }
     }
   }
