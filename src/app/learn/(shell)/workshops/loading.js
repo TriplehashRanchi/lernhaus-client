@@ -3,7 +3,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function Loading() {
   return (
-    <Busy className="mx-auto max-w-5xl sm:overflow-hidden sm:rounded-2xl sm:border sm:border-border sm:bg-background">
+    <Busy className="mx-auto max-w-7xl sm:overflow-hidden sm:rounded-2xl sm:border sm:border-border sm:bg-background">
       <div className="pb-4 sm:px-6 sm:pb-5 sm:pt-6">
         <h1 className="text-2xl font-semibold tracking-tight">Workshops</h1>
         <Skeleton className="mt-2 h-4 w-80" />

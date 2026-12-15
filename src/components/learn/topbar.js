@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { TextLogo } from "@/components/logo";
 import { Bell, LogOut, UserCircle } from "lucide-react";
 // Filled icons for the tabs (the lucide set only has outlines).
-import { GraduationCap, Handshake, Storefront, Users } from "@phosphor-icons/react";
+import { GraduationCap, Handshake, Storefront, Users, VideoCamera } from "@phosphor-icons/react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -98,11 +98,13 @@ export function StudentTopbar() {
   const onAffiliate = pathname.startsWith("/learn/affiliate");
   const onAccount = pathname.startsWith("/learn/account");
   const onStorefront = pathname.startsWith("/learn/storefront");
+  const onWorkshops = pathname.startsWith("/learn/workshops");
   // An affiliate with no course gets only the Affiliate tab.
   const home = user?.affiliateOnly ? "/learn/affiliate" : "/learn";
   const allTabs = [
     { href: "/learn/community", label: "Community", icon: Users, active: onCommunity },
-    { href: "/learn",label: "My courses", icon: GraduationCap, active: pathname.startsWith("/learn") && !onCertificates && !onCommunity && !onAchievements && !onAffiliate && !onAccount && !onStorefront },
+    { href: "/learn",label: "My courses", icon: GraduationCap, active: pathname.startsWith("/learn") && !onCertificates && !onCommunity && !onAchievements && !onAffiliate && !onAccount && !onStorefront && !onWorkshops },
+    { href: "/learn/workshops", label: "Workshops", icon: VideoCamera, active: onWorkshops },
     ...(user?.storefrontSlug ? [{ href: "/learn/storefront", label: "Storefront", icon: Storefront, active: onStorefront }] : []),
     ...(user?.isAffiliate ? [{ href: "/learn/affiliate", label: "Affiliate", icon: Handshake, active: onAffiliate }] : []),
   ];

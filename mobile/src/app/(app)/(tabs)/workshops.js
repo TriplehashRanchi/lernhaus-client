@@ -5,6 +5,7 @@ import { useFocusEffect } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AppHeader } from "@/components/AppHeader";
 import { Button } from "@/components/Button";
+import { PillTabs } from "@/components/PillTabs";
 import { Refresh } from "@/components/Refresh";
 import { Skeleton } from "@/components/Skeleton";
 import { useTabBarSpace } from "@/components/TabBar";
@@ -12,7 +13,7 @@ import { Text } from "@/components/Text";
 import { api } from "@/lib/api";
 import { createStyles, useColors } from "@/theme";
 
-function SessionCard({ s }) {
+function SessionCard({ s, completed }) {
   const styles = useStyles();
   return (
     <View style={styles.card}>
@@ -29,7 +30,12 @@ function SessionCard({ s }) {
           </Text>
         ) : null}
         <View style={{ marginTop: 14 }}>
-          {s.joinUrl ? (
+          {completed ? (
+            <View style={styles.done}>
+              <Ionicons name="checkmark-circle" size={16} color="#047857" />
+              <Text style={styles.doneText}>Completed</Text>
+            </View>
+          ) : s.joinUrl ? (
             <Button title="Join workshop" onPress={() => Linking.openURL(s.joinUrl).catch(() => {})} />
           ) : (
             <Text style={styles.soon}>The join button appears 15 minutes before the start. Pull down to refresh.</Text>
@@ -40,28 +46,36 @@ function SessionCard({ s }) {
   );
 }
 
-// The Workshops tab: the live sessions of what the student bought, soonest first.
+// The Workshops tab: the live sessions of what the student bought. Upcoming (soonest first) or Completed (latest first).
 export default function Workshops() {
   const colors = useColors();
   const styles = useStyles();
   const space = useTabBarSpace(); // room for the floating tab bar under the last item
+  const [tab, setTab] = useState("upcoming");
   const [items, setItems] = useState(null);
   const [error, setError] = useState("");
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await api.workshops();
+    const res = await api.workshops(tab);
     if (res.ok) {
       setItems(res.data.sessions ?? []);
       setError("");
     } else setError(res.data?.error ?? "Could not load your workshops.");
-  }, []);
+  }, [tab]);
 
   useFocusEffect(
     useCallback(() => {
       load();
     }, [load])
   );
+
+  function pick(next) {
+    if (next === tab) return;
+    setItems(null);
+    setError("");
+    setTab(next);
+  }
 
   async function refresh() {
     setRefreshing(true);
@@ -72,6 +86,14 @@ export default function Workshops() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }} edges={[]}>
       <AppHeader title="Workshops" />
+      <PillTabs
+        tabs={[
+          { id: "upcoming", label: "Upcoming" },
+          { id: "completed", label: "Completed" },
+        ]}
+        current={tab}
+        onPick={pick}
+      />
       {items === null && !error ? (
         <View style={{ padding: 12, gap: 12 }}>
           <Skeleton style={{ height: 180, borderRadius: 8 }} />
@@ -88,7 +110,7 @@ export default function Workshops() {
         <FlatList
           data={items}
           keyExtractor={(s) => s.id}
-          renderItem={({ item }) => <SessionCard s={item} />}
+          renderItem={({ item }) => <SessionCard s={item} completed={tab === "completed"} />}
           contentContainerStyle={{ padding: 12, paddingBottom: space + 12, gap: 12, flexGrow: 1 }}
           refreshControl={<Refresh refreshing={refreshing} onRefresh={refresh} />}
           ListEmptyComponent={
@@ -96,8 +118,10 @@ export default function Workshops() {
               <View style={styles.emptyIcon}>
                 <Ionicons name="videocam-outline" size={30} color={colors.brand600} />
               </View>
-              <Text style={styles.emptyTitle}>No upcoming workshops</Text>
-              <Text style={styles.emptyText}>When a live session is scheduled for something you bought, it shows up here.</Text>
+              <Text style={styles.emptyTitle}>{tab === "completed" ? "No completed workshops" : "No upcoming workshops"}</Text>
+              <Text style={styles.emptyText}>
+                {tab === "completed" ? "Sessions you could have joined show up here once they are over." : "When a live session is scheduled for something you bought, it shows up here."}
+              </Text>
             </View>
           }
         />
@@ -113,6 +137,8 @@ const useStyles = createStyles((colors) => ({
   meta: { fontSize: 13.5, color: colors.subtle, marginTop: 2 },
   when: { fontSize: 14.5, fontWeight: "600", color: colors.text, marginTop: 8 },
   soon: { fontSize: 13.5, color: colors.subtle },
+  done: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", backgroundColor: "#ecfdf5", borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  doneText: { fontSize: 13.5, fontWeight: "600", color: "#047857" },
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
   emptyIcon: { width: 60, height: 60, borderRadius: 30, backgroundColor: colors.brand50, alignItems: "center", justifyContent: "center", marginBottom: 12 },
   emptyTitle: { fontSize: 18, fontWeight: "600", color: colors.text },

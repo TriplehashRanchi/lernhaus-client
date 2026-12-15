@@ -33,7 +33,7 @@ export function StudentNav() {
   const allItems = [
     { href: "/learn/community", label: "Community", icon: ChatsCircle },
     { href: "/learn", label: "My courses", icon: GraduationCap },
-    ...(user?.hasWorkshops ? [{ href: "/learn/workshops", label: "Workshops", icon: VideoCamera }] : []),
+    { href: "/learn/workshops", label: "Workshops", icon: VideoCamera },
     { href: "/learn/certificates", label: "Certificates", icon: Medal },
     { href: "/learn/achievements", label: "Achievements", icon: Trophy },
     ...(user?.storefrontSlug ? [{ href: "/learn/storefront", label: "Storefront", icon: Storefront }] : []),

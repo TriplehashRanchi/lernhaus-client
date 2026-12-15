@@ -115,7 +115,8 @@ export const api = {
   },
   me: () => authed("/me"),
   // Live sessions of what the student bought, soonest first; joinUrl is set only while a session is open.
-  workshops: () => authed("/workshops"),
+  // tab "completed": the sessions that are over, latest first.
+  workshops: (tab = "upcoming") => authed(tab === "completed" ? "/workshops?tab=completed" : "/workshops"),
   // Certificates the student earned, newest first; each has a public page on the website (path).
   certificates: () => authed("/certificates"),
   // Points, badges, rank and leaderboard per coach; period is "all", "month" or "week".
