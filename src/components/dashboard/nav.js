@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronDown } from "lucide-react";
 // Filled icons (the lucide set only has outlines).
-import { AddressBook, BookOpen, Gear, Handshake, Lightning, Medal, Receipt, RocketLaunch, Tag, Ticket, Trophy, Users, UsersThree, VideoCamera, Wallet } from "@phosphor-icons/react";
+import { AddressBook, BookOpen, Gear, ChartLineUp, Handshake, Lightning, Medal, Receipt, RocketLaunch, Tag, Ticket, Trophy, Users, UsersThree, VideoCamera, Wallet } from "@phosphor-icons/react";
 import { StoreIcon } from "@/components/dashboard/store-icon";
 import { cn } from "@/lib/utils";
 import { isAcademy } from "@/lib/site";
@@ -42,6 +42,8 @@ const all = [
   { href: "/dashboard/students", label: "Students", icon: UsersThree, module: "students" },
   { href: "/dashboard/orders", label: "Orders", icon: Receipt, module: "orders" },
   { href: "/dashboard/earnings", label: "Earnings", icon: Wallet, module: "earnings", payouts: true },
+  // ownerOnly: billing is for the school's owner, not shown to a team member who was given modules.
+  { href: "/dashboard/usage", label: "Usage & billing", icon: ChartLineUp, ownerOnly: true },
   { href: "/dashboard/settings", label: "Settings", icon: Gear },
 ];
 
@@ -93,7 +95,7 @@ function Group({ item, pathname }) {
 // allowed: the modules a team member may use, or null for everything (the owner, or an Admin member).
 export function DashboardNav({ allowed = null }) {
   const pathname = usePathname();
-  const shown = allowed ? items.filter((item) => !item.module || allowed.includes(item.module)) : items;
+  const shown = allowed ? items.filter((item) => !item.ownerOnly && (!item.module || allowed.includes(item.module))) : items;
   return (
     <nav aria-label="Dashboard" className="flex flex-col gap-1">
       {shown.map((item) => {
