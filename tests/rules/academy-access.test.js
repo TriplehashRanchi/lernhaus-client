@@ -150,6 +150,15 @@ describe("the owner's first login", () => {
     expect(sent).toEqual([]);
   });
 
+  it("emails a code to someone a school invited to its team, before they have an account", async () => {
+    const { creator } = await makeCreator();
+    await db.teamMember.create({ data: { creatorId: creator.id, email: "caller@example.test", modules: ["leads"] } });
+    sent.length = 0;
+    expect(await requestLoginCode({ email: "caller@example.test", intent: "login", ip: "1.1.1.1" })).toMatchObject({ ok: true });
+    expect(sent.map((m) => m.to)).toEqual(["caller@example.test"]);
+    expect(await requestLoginCode({ email: "other@example.test", intent: "login", ip: "1.1.1.1" })).toEqual({ error: "no_account" });
+  });
+
   it("on the marketplace the academy owner setting means nothing", async () => {
     state.academy = false;
     sent.length = 0;

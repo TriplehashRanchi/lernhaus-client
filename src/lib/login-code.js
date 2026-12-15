@@ -22,9 +22,9 @@ const ago = (ms) => new Date(Date.now() - ms);
 
 // Asks for a sign-in code to be emailed.
 //   intent "login":  only for emails that already have an account. For any other email nothing
-//                    is sent and the answer is { error: "no_account" }. The exceptions are an email listed in ADMIN_EMAILS and
-//                    an academy's ACADEMY_OWNER_EMAIL: we set those, so their account is created on
-//                    the first login and they do not have to sign up.
+//                    is sent and the answer is { error: "no_account" }. The exceptions are an email listed in ADMIN_EMAILS,
+//                    an academy's ACADEMY_OWNER_EMAIL and an email a school has invited to its team: those are
+//                    expected, so their account is created on the first login and they do not have to sign up.
 //   intent "signup": creates the account if it does not exist yet (name and phone are stored on
 //                    it) and sends the code. The email only becomes usable once the code is entered.
 // Returns { ok: true, resendIn } or { error, waitSeconds? }.
@@ -52,7 +52,9 @@ export async function requestLoginCode({ email, name, phone, intent, ip }) {
   // Unknown email on the login screen: send nothing and say so, so the person can fix a typo or use the email
   // they bought with (it is still counted, so the limits stop anyone testing many emails). The academy's owner
   // is the exception, like an admin: we set that email, and their first login creates the account.
-  if (intent === "login" && !existing && !adminEmail && !isAcademyOwnerEmail(email)) {
+  // A person a school invited to its team has no account until they first sign in with the invited email.
+  const invited = intent === "login" && !existing && !adminEmail ? await db.teamMember.findUnique({ where: { email }, select: { id: true } }) : null;
+  if (intent === "login" && !existing && !adminEmail && !isAcademyOwnerEmail(email) && !invited) {
     await db.authEmailLog.create({ data: { email, ip, kind: "code" } });
     return { error: "no_account" };
   }
