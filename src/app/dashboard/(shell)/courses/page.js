@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/empty-state";
 import { CreateCourseButton } from "@/components/courses/create-course-dialog";
 import { CourseMenu } from "@/components/courses/course-row-actions";
 import { cn } from "@/lib/utils";
+import { SoftForm } from "@/components/soft-form";
 
 export const metadata = { title: "Courses" };
 
@@ -92,7 +93,7 @@ export default async function CoursesPage({ searchParams }) {
         <CreateCourseButton offers={offers} defaultOpen={openDialog} />
       </div>
 
-      <form action="/dashboard/courses" role="search" className="relative px-6 pb-5">
+      <SoftForm key={q} action="/dashboard/courses" role="search" className="relative px-6 pb-5">
         <Search className="pointer-events-none absolute left-10 top-6 h-5 w-5 -translate-y-1/2 text-slate-600" aria-hidden />
         <input
           type="search"
@@ -102,7 +103,7 @@ export default async function CoursesPage({ searchParams }) {
           aria-label="Search courses"
           className="h-12 w-full rounded-lg border border-border bg-background pl-12 pr-3 text-base outline-none placeholder:text-slate-500 focus:border-ring focus:ring-3 focus:ring-ring/50"
         />
-      </form>
+      </SoftForm>
 
       {courses.length === 0 ? (
         <p className="border-t border-border px-6 py-12 text-center text-sm text-muted-foreground">

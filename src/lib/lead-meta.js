@@ -35,6 +35,31 @@ export const LEAD_VIEWS = [
   { key: "new", label: "New" },
 ];
 
+// Tags: labels a school makes up for its leads. A tag is short text; its colour comes from its name, so the same
+// tag always looks the same.
+export const MAX_TAGS = 10;
+export const MAX_TAG_LENGTH = 30;
+
+// A tag as it is kept: spaces tidied and cut to length. "" when nothing is left.
+export const cleanTag = (value) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, MAX_TAG_LENGTH).trim();
+
+const TAG_COLORS = [
+  "bg-sky-100 text-sky-800",
+  "bg-emerald-100 text-emerald-800",
+  "bg-amber-100 text-amber-800",
+  "bg-rose-100 text-rose-800",
+  "bg-violet-100 text-violet-800",
+  "bg-teal-100 text-teal-800",
+  "bg-orange-100 text-orange-800",
+  "bg-fuchsia-100 text-fuchsia-800",
+];
+
+export function tagColor(tag) {
+  let h = 0;
+  for (const c of String(tag).toLowerCase()) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return TAG_COLORS[h % TAG_COLORS.length];
+}
+
 // The number for a wa.me link: digits only, with India's 91 put in front of a 10-digit number.
 export function whatsappNumber(phone) {
   const digits = String(phone ?? "").replace(/\D/g, "");

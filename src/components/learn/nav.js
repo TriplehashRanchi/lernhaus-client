@@ -7,13 +7,14 @@ import { Search } from "lucide-react";
 import { ChatsCircle, GraduationCap, Handshake, Medal, Storefront, Trophy, VideoCamera } from "@phosphor-icons/react";
 import { useAuth } from "@/components/auth-provider";
 import { cn } from "@/lib/utils";
+import { SoftForm } from "@/components/soft-form";
 
 // The sidebar's course search. An affiliate with no course has nothing to search.
 export function StudentSearch() {
   const { user } = useAuth();
   if (user?.affiliateOnly) return null;
   return (
-    <form action="/learn" role="search" className="relative hidden border-b border-border px-2 py-4 md:block">
+    <SoftForm resetAfter action="/learn" role="search" className="relative hidden border-b border-border px-2 py-4 md:block">
       <Search className="pointer-events-none absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-700" aria-hidden />
       <input
         type="search"
@@ -22,7 +23,7 @@ export function StudentSearch() {
         aria-label="Search my courses"
         className="h-11 w-full rounded-lg border border-border bg-background pl-10 pr-3 text-base outline-none placeholder:text-slate-500 focus:border-ring"
       />
-    </form>
+    </SoftForm>
   );
 }
 

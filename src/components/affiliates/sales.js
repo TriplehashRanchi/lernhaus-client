@@ -10,6 +10,7 @@ import { big, download, th } from "@/components/affiliates/shared";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { formatInr } from "@/lib/money";
 import { cn } from "@/lib/utils";
+import { SoftForm } from "@/components/soft-form";
 
 const dateBox = "h-12 rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-ring focus:ring-3 focus:ring-ring/50";
 
@@ -53,7 +54,7 @@ export function AffiliateSales({ rows, totals, from, to }) {
           />
         </div>
         {/* A plain form: choosing dates reloads the page with them in the address. */}
-        <form action="/dashboard/affiliates" className="flex flex-wrap items-center gap-2">
+        <SoftForm key={`${from}|${to}`} action="/dashboard/affiliates" className="flex flex-wrap items-center gap-2">
           <input type="date" name="from" defaultValue={from} aria-label="Start date" className={dateBox} />
           <span className="text-muted-foreground">to</span>
           <input type="date" name="to" defaultValue={to} aria-label="End date" className={dateBox} />
@@ -65,7 +66,7 @@ export function AffiliateSales({ rows, totals, from, to }) {
               Clear
             </Link>
           )}
-        </form>
+        </SoftForm>
         <Button type="button" variant="outline" onClick={exportCsv} disabled={exporting || rows.length === 0} className="h-12 px-4">
           <Download aria-hidden /> Export CSV
         </Button>

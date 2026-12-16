@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { CallLog } from "@/components/leads/call-log";
 import { LeadFiles } from "@/components/leads/lead-files";
+import { TagEditor } from "@/components/leads/lead-tags";
 import { AssignSelect } from "@/components/leads/lead-selection";
 import { LEAD_STATUSES, leadStatus, whatsappNumber } from "@/lib/lead-meta";
 import { cn } from "@/lib/utils";
@@ -83,7 +84,7 @@ export function StatusSelect({ id, status, label }) {
 
 // Everything known about one lead, with the school's own notes, in a drawer from the right like "Create Coupon".
 // `rows` are [label, value] pairs ready to show.
-export function LeadDetails({ id, title, status, rows, notes, courses, phone = null, calls = [], followUp = null, people = [], assignedId = null, canAssign = false, assignments = [], files = [], showAssign = false, canDelete = true, icon = false }) {
+export function LeadDetails({ id, title, status, rows, notes, courses, phone = null, calls = [], followUp = null, people = [], assignedId = null, canAssign = false, assignments = [], files = [], tags = [], allTags = [], showAssign = false, canDelete = true, icon = false }) {
   const { run, pending } = useRunner();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(notes);
@@ -180,6 +181,7 @@ export function LeadDetails({ id, title, status, rows, notes, courses, phone = n
                   </div>
                 )}
               </div>
+              <TagEditor id={id} tags={tags} allTags={allTags} />
               <dl className="divide-y divide-border rounded-xl border border-border">
                 {rows.map(([label, value]) => (
                   <div key={label} className="grid gap-1 px-4 py-3.5 sm:grid-cols-[11rem_1fr] sm:gap-4">
@@ -245,7 +247,7 @@ export function LeadRowActions(props) {
   );
 }
 
-export function ExportLeads() {
+export function ExportLeads({ filters = {} }) {
   const { run, pending } = useRunner();
   const download = ({ csv }) => {
     const link = document.createElement("a");
@@ -256,7 +258,7 @@ export function ExportLeads() {
     URL.revokeObjectURL(link.href);
   };
   return (
-    <button type="button" disabled={pending} onClick={() => run(exportLeads, { onDone: download })} className={btn}>
+    <button type="button" disabled={pending} onClick={() => run(() => exportLeads(filters), { onDone: download })} className={btn}>
       <Download className="h-4 w-4" aria-hidden /> Export
     </button>
   );

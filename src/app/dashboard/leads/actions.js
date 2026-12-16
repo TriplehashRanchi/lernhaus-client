@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireModule } from "@/lib/auth";
-import { assignLeads, bulkDelete, bulkStatus, deleteLead, importLeads, leadAccess, leadsCsv, logCall, replaceLeadKey, setFollowUp, updateLead } from "@/lib/leads";
+import { assignLeads, bulkDelete, bulkStatus, deleteLead, importLeads, leadAccess, leadsCsv, logCall, replaceLeadKey, setFollowUp, tagLeads, untagLeads, updateLead } from "@/lib/leads";
 import { MAX_BYTES, readTable, tableToLeads } from "@/lib/lead-import";
 import { addLeadFile, newLeadFilePath, removeLeadFile } from "@/lib/lead-files";
 import { deletePrivate, headPrivate, signedUploadUrl } from "@/lib/r2";
@@ -77,6 +77,18 @@ export async function setStatusOfSelected(selection, status) {
   return done(await bulkStatus({ creatorId: creator.id, selection, status: String(status), me, only }));
 }
 
+// Tags: anyone who can open the lead may add or remove them (a member who sees only their own leads, on those).
+// selection is { ids: [...] } or { filters: {...} }, as for the other bulk actions.
+export async function addTags(selection, tags) {
+  const { creator, me, only } = await who();
+  return done(await tagLeads({ creatorId: creator.id, selection, tags, me, only }));
+}
+
+export async function removeTag(selection, tag) {
+  const { creator, me, only } = await who();
+  return done(await untagLeads({ creatorId: creator.id, selection, tag: String(tag ?? ""), me, only }));
+}
+
 export async function removeSelected(selection) {
   const { creator, me, canDelete } = await who();
   if (!canDelete) return NOT_ALLOWED;
@@ -93,10 +105,12 @@ export async function newLeadAddress() {
   return done({ ok: true });
 }
 
-export async function exportLeads() {
-  const { creator, canManage } = await who();
+// filters: what the page is filtered by (search, status, tag, dates, list, assigned to); only the leads matching it are exported.
+export async function exportLeads(filters = {}) {
+  const { creator, me, only, canManage } = await who();
   if (!canManage) return NOT_ALLOWED;
-  return { ok: true, csv: await leadsCsv(creator.id) };
+  const clean = Object.fromEntries(Object.entries(filters && typeof filters === "object" ? filters : {}).map(([k, v]) => [k, typeof v === "string" ? v : ""]));
+  return { ok: true, csv: await leadsCsv(creator.id, only, { filters: clean, me }) };
 }
 
 // Adding many leads from a .csv or .xlsx file. FormData: file. Only the owner and admins (who may assign). Returns { ok, added, duplicates, invalid, problems }.

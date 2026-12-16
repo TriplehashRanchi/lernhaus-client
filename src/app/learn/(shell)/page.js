@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/empty-state";
 import Loading from "./loading";
 import { cn } from "@/lib/utils";
+import { SoftForm } from "@/components/soft-form";
 
 export const metadata = { title: "My courses" };
 
@@ -79,7 +80,7 @@ async function Courses({ searchParams }) {
         <p className="mt-1 text-sm text-muted-foreground">Pick up where you left off.</p>
       </div>
 
-      <form action="/learn" role="search" className="relative pb-4 sm:px-6 sm:pb-5">
+      <SoftForm key={q} action="/learn" role="search" className="relative pb-4 sm:px-6 sm:pb-5">
         <Search className="pointer-events-none absolute left-4 top-6 sm:left-10 h-5 w-5 -translate-y-1/2 text-slate-600" aria-hidden />
         <input
           type="search"
@@ -89,7 +90,7 @@ async function Courses({ searchParams }) {
           aria-label="Search courses"
           className="h-12 w-full rounded-lg border border-border bg-background pl-12 pr-3 text-base outline-none placeholder:text-slate-500 focus:border-ring focus:ring-3 focus:ring-ring/50"
         />
-      </form>
+      </SoftForm>
 
       {cards.length === 0 ? (
         <p className="border-border py-8 text-center sm:border-t sm:px-6 sm:py-12 text-sm text-muted-foreground">

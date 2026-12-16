@@ -6,6 +6,7 @@ import { formatDate } from "@/lib/dates";
 import { EmptyState } from "@/components/empty-state";
 import { Pager } from "@/components/dashboard/pager";
 import { cn } from "@/lib/utils";
+import { SoftForm } from "@/components/soft-form";
 
 export const metadata = { title: "Students" };
 
@@ -133,7 +134,7 @@ export default async function StudentsPage({ searchParams }) {
       </dl>
 
       <div className="overflow-hidden rounded-2xl border border-border bg-background">
-        <form action="/dashboard/students" role="search" className="relative px-6 pb-5 pt-6">
+        <SoftForm key={q} action="/dashboard/students" role="search" className="relative px-6 pb-5 pt-6">
           <Search className="pointer-events-none absolute left-10 top-[2.65rem] h-5 w-5 -translate-y-1/2 text-slate-600" aria-hidden />
           <input
             type="search"
@@ -148,7 +149,7 @@ export default async function StudentsPage({ searchParams }) {
             .map(([k, v]) => (
               <input key={k} type="hidden" name={k} value={v} />
             ))}
-        </form>
+        </SoftForm>
 
         {rows.length === 0 ? (
           <p className="border-t border-border px-6 py-12 text-center text-sm text-muted-foreground">

@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/empty-state";
 import { OfferRowActions } from "@/components/offers/row-actions";
 import { LastUpdated, RefreshButton } from "@/components/offers/refresh-bar";
 import { cn } from "@/lib/utils";
+import { SoftForm } from "@/components/soft-form";
 
 export const metadata = { title: "Offers" };
 
@@ -162,7 +163,7 @@ export default async function OffersPage({ searchParams }) {
         </div>
       </div>
 
-      <form action="/dashboard/offers" role="search" className="relative px-6 pb-5">
+      <SoftForm key={q} action="/dashboard/offers" role="search" className="relative px-6 pb-5">
         <Search className="pointer-events-none absolute left-10 top-[1.4rem] h-5 w-5 -translate-y-1/2 text-slate-600" aria-hidden />
         <input
           type="search"
@@ -177,7 +178,7 @@ export default async function OffersPage({ searchParams }) {
           .map(([k, v]) => (
             <input key={k} type="hidden" name={k} value={v} />
           ))}
-      </form>
+      </SoftForm>
 
       {offers.length === 0 ? (
         <p className="border-t border-border px-6 py-12 text-center text-sm text-muted-foreground">

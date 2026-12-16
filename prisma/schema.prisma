@@ -1281,6 +1281,8 @@ model Lead {
   callCount      Int       @default(0)
   // Who the lead is given to: the owner's or a team member's user id (no relation: it is cleared when they leave the team).
   assignedUserId String?   @db.Uuid
+  // The labels the school put on the lead (see lib/lead-meta.js). Their colours come from their names.
+  tags           String[]  @default([])
 
   creator     Creator          @relation(fields: [creatorId], references: [id], onDelete: Cascade)
   calls       LeadCall[]

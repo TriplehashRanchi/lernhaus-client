@@ -4,7 +4,7 @@ import { isAdminMember, hasModule, teamMemberName } from "@/lib/team";
 import { toCsv } from "@/lib/csv";
 import { leadFilePaths } from "@/lib/lead-files";
 import { formatDateTime } from "@/lib/dates";
-import { CALL_OUTCOMES, LEAD_STATUSES, callOutcome, leadStatus } from "@/lib/lead-meta";
+import { CALL_OUTCOMES, LEAD_STATUSES, MAX_TAGS, callOutcome, cleanTag, leadStatus } from "@/lib/lead-meta";
 
 // Leads come in through each school's secret webhook address, from any website or form tool. Field names differ
 // from tool to tool, so the common ones are recognised and everything else is kept in `extra`.
@@ -174,7 +174,7 @@ export async function leadViewCounts(creatorId, { me = "", only = "" } = {}) {
 // assignee: "none" for leads nobody has, or a person's user id. me: the signed-in user (for the "mine" list).
 // only: forces the list to the leads given to that user, whatever else is asked (a member who sees only their own).
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export function leadWhere(creatorId, { q = "", status = "", source = "", from = "", to = "", view = "", assignee = "", me = "", only = "" } = {}) {
+export function leadWhere(creatorId, { q = "", status = "", source = "", tag = "", from = "", to = "", view = "", assignee = "", me = "", only = "" } = {}) {
   const start = istDay(from);
   const last = istDay(to);
   const received = { ...(start ? { gte: start } : {}), ...(last ? { lt: new Date(last.getTime() + 24 * 60 * 60 * 1000) } : {}) };
@@ -183,6 +183,7 @@ export function leadWhere(creatorId, { q = "", status = "", source = "", from = 
     creatorId,
     ...(LEAD_STATUSES.some((s) => s.key === status) ? { status } : {}),
     ...(source ? { source } : {}),
+    ...(cleanTag(tag) ? { tags: { has: cleanTag(tag) } } : {}),
     ...(start || last ? { createdAt: received } : {}),
     ...viewWhere(view, new Date(), me),
     ...(only ? { assignedUserId: only } : assignee === "none" ? { assignedUserId: null } : UUID.test(assignee) ? { assignedUserId: assignee } : {}),
@@ -323,6 +324,54 @@ export async function assignLeads({ creatorId, by = "", selection, to, evenly, m
   return { ok: true, count: ids.length };
 }
 
+// ---------------------------------------------------------------- tags
+
+// Every tag the school uses, the most used first: [{ tag, count }]. `only` limits it to the leads given to that user.
+export async function schoolTags(creatorId, only = "") {
+  const rows = await db.$queryRaw`
+    SELECT t AS tag, count(*)::int AS count
+    FROM "Lead", unnest("tags") AS t
+    WHERE "creatorId" = ${creatorId} AND (${only} = '' OR "assignedUserId"::text = ${only})
+    GROUP BY t ORDER BY count DESC, t LIMIT 200`;
+  return rows.map((r) => ({ tag: r.tag, count: r.count }));
+}
+
+// Puts tags on leads ({ ids } or { filters }, see selectedIds). A tag the school already has is written the way it was
+// first written, so "hot" and "Hot" are one tag. A lead keeps at most MAX_TAGS tags; the oldest ones stay.
+export async function tagLeads({ creatorId, selection, tags, me = "", only = "" }) {
+  const wanted = [];
+  for (const raw of Array.isArray(tags) ? tags : [tags]) {
+    const t = cleanTag(raw);
+    if (t && !wanted.some((w) => w.toLowerCase() === t.toLowerCase())) wanted.push(t);
+  }
+  if (!wanted.length) return { error: "Type a tag first." };
+  if (wanted.length > MAX_TAGS) return { error: `Add up to ${MAX_TAGS} tags at a time.` };
+  const have = await schoolTags(creatorId);
+  const list = wanted.map((t) => have.find((h) => h.tag.toLowerCase() === t.toLowerCase())?.tag ?? t);
+  const ids = await selectedIds(creatorId, selection, { me, only });
+  if (!ids.length) return { error: "No leads selected." };
+  await db.$executeRaw`
+    UPDATE "Lead" SET "tags" = (
+      SELECT COALESCE(array_agg(t ORDER BY o), ARRAY[]::text[]) FROM (
+        SELECT t, o FROM (
+          SELECT DISTINCT ON (t) t, o FROM unnest("tags" || ${list}::text[]) WITH ORDINALITY AS u(t, o) ORDER BY t, o
+        ) d ORDER BY o LIMIT ${MAX_TAGS}
+      ) k
+    )
+    WHERE "creatorId" = ${creatorId} AND "id" = ANY(${ids}::text[])`;
+  return { ok: true, count: ids.length };
+}
+
+// Takes a tag off leads.
+export async function untagLeads({ creatorId, selection, tag, me = "", only = "" }) {
+  const t = cleanTag(tag);
+  if (!t) return { error: "Pick a tag to remove." };
+  const ids = await selectedIds(creatorId, selection, { me, only });
+  if (!ids.length) return { error: "No leads selected." };
+  await db.$executeRaw`UPDATE "Lead" SET "tags" = array_remove("tags", ${t}) WHERE "creatorId" = ${creatorId} AND "id" = ANY(${ids}::text[])`;
+  return { ok: true, count: ids.length };
+}
+
 export async function bulkStatus({ creatorId, selection, status, me = "", only = "" }) {
   if (!LEAD_STATUSES.some((s) => s.key === status)) return { error: "Unknown status." };
   const ids = await selectedIds(creatorId, selection, { me, only });
@@ -345,16 +394,21 @@ export async function deleteLead({ creatorId, id }) {
   return count ? { ok: true, paths } : { error: "That lead is no longer there." };
 }
 
-export async function leadsCsv(creatorId, only = "") {
-  const leads = await db.lead.findMany({ where: { creatorId, ...(only ? { assignedUserId: only } : {}) }, orderBy: { createdAt: "desc" }, take: 10000 });
+// filters: what the leads page is filtered by (see leadWhere); without it every lead is exported.
+export async function leadsCsv(creatorId, only = "", { filters = null, me = "" } = {}) {
+  const where = filters ? leadWhere(creatorId, { ...filters, me, only }) : { creatorId, ...(only ? { assignedUserId: only } : {}) };
+  const leads = await db.lead.findMany({ where, orderBy: { createdAt: "desc" }, take: 10000 });
   const extraKeys = [...new Set(leads.flatMap((l) => Object.keys(l.extra ?? {})))];
+  const names = new Map((await assignees(creatorId)).map((p) => [p.id, p.name]));
   return toCsv([
-    ["Name", "Email", "Phone", "Status", "Source", "Interested in", "Message", "Notes", "Received", "Calls", "Last called", "Next follow-up", ...extraKeys],
+    ["Name", "Email", "Phone", "Status", "Assigned to", "Tags", "Source", "Interested in", "Message", "Notes", "Received", "Calls", "Last called", "Next follow-up", ...extraKeys],
     ...leads.map((l) => [
       l.name,
       l.email,
       l.phone,
       leadStatus(l.status).label,
+      l.assignedUserId ? (names.get(l.assignedUserId) ?? "Former member") : "",
+      l.tags.join(", "),
       l.source,
       l.interest,
       l.message,

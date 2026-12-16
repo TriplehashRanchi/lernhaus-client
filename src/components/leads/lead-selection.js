@@ -1,13 +1,14 @@
 "use client";
 
 import { createContext, useContext, useState } from "react";
-import { Check, ChevronDown, Shuffle, Trash2, UserCheck, UserPlus, X } from "lucide-react";
-import { assignSelected, removeSelected, setStatusOfSelected } from "@/app/dashboard/leads/actions";
+import { Check, ChevronDown, Shuffle, Tag, Trash2, UserCheck, UserPlus, X } from "lucide-react";
+import { addTags, assignSelected, removeSelected, removeTag, setStatusOfSelected } from "@/app/dashboard/leads/actions";
 import { useRunner } from "@/components/courses/use-runner";
 import { askConfirm } from "@/components/confirm";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { LEAD_STATUSES } from "@/lib/lead-meta";
+import { TagInput } from "@/components/leads/lead-tags";
+import { LEAD_STATUSES, tagColor } from "@/lib/lead-meta";
 import { cn } from "@/lib/utils";
 
 const btn = "inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-background px-3.5 text-sm font-medium outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50";
@@ -15,7 +16,7 @@ const Selection = createContext(null);
 
 // Wraps the leads table: which rows are ticked, and the bar of things to do with them. `filters` is what the page is
 // filtered by, so "select all N matching" can cover leads on other pages. `people` are who leads can be given to.
-export function LeadSelection({ pageIds, matching, filters, people, canAssign, canDelete, children }) {
+export function LeadSelection({ pageIds, matching, filters, people, canAssign, canDelete, allTags = [], children }) {
   const [picked, setPicked] = useState(() => new Set());
   const [all, setAll] = useState(false);
   const toggle = (id) => {
@@ -31,7 +32,7 @@ export function LeadSelection({ pageIds, matching, filters, people, canAssign, c
     setPicked(everyOnPage ? new Set() : new Set(pageIds));
   };
   const clear = () => (setPicked(new Set()), setAll(false));
-  const value = { picked, toggle, everyOnPage, togglePage, all, setAll, clear, pageIds, matching, filters, people, canAssign, canDelete };
+  const value = { picked, toggle, everyOnPage, togglePage, all, setAll, clear, pageIds, matching, filters, people, canAssign, canDelete, allTags };
   return <Selection.Provider value={value}>{children}</Selection.Provider>;
 }
 
@@ -50,6 +51,7 @@ export function BulkBar() {
   const { run, pending } = useRunner();
   const [sharing, setSharing] = useState(false);
   const [chosen, setChosen] = useState(() => new Set());
+  const [tagging, setTagging] = useState(false);
   const count = s.all ? s.matching : s.picked.size;
   if (!count) return null;
   const selection = s.all ? { filters: s.filters } : { ids: [...s.picked] };
@@ -106,6 +108,10 @@ export function BulkBar() {
         </DropdownMenuContent>
       </DropdownMenu>
 
+      <button type="button" disabled={pending} onClick={() => setTagging(true)} className={btn}>
+        <Tag className="h-4 w-4" aria-hidden /> Tags
+      </button>
+
       {s.canDelete && (
         <button
           type="button"
@@ -122,6 +128,36 @@ export function BulkBar() {
       <button type="button" onClick={s.clear} className="ml-auto inline-flex items-center gap-1.5 text-sm font-medium text-slate-700 hover:underline">
         <X className="h-4 w-4" aria-hidden /> Clear
       </button>
+
+      <Dialog open={tagging} onOpenChange={setTagging}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Tag {count} {count === 1 ? "lead" : "leads"}</DialogTitle>
+            <DialogDescription>Type a tag to put on {count === 1 ? "this lead" : "all of them"}. Separate several with commas.</DialogDescription>
+          </DialogHeader>
+          <TagInput allTags={s.allTags} pending={pending} label="Add tag" onAdd={(list, reset) => run(() => addTags(selection, list), { success: "Tags added", onDone: () => (reset(), setTagging(false), after()) })} />
+          {s.allTags.length > 0 && (
+            <div>
+              <p className="mb-2 text-sm text-muted-foreground">Or take a tag off these leads</p>
+              <div className="flex flex-wrap gap-2">
+                {s.allTags.map((t) => (
+                  <button
+                    key={t.tag}
+                    type="button"
+                    disabled={pending}
+                    aria-label={`Remove tag ${t.tag} from the selected leads`}
+                    onClick={() => run(() => removeTag(selection, t.tag), { success: "Tag removed", onDone: () => (setTagging(false), after()) })}
+                    className={cn("inline-flex items-center gap-1.5 rounded-full py-1 pl-3 pr-2 text-[13px] font-semibold disabled:opacity-50", tagColor(t.tag))}
+                  >
+                    <span className="truncate">{t.tag}</span>
+                    <X className="h-3.5 w-3.5" aria-hidden />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={sharing} onOpenChange={setSharing}>
         <DialogContent className="sm:max-w-md">
