@@ -189,13 +189,12 @@ export default async function LeadsPage({ searchParams }) {
             <LeadSelection key={leads.map((l) => l.id).join(",")} pageIds={leads.map((l) => l.id)} matching={matching} filters={filters} people={people} canAssign={canAssign} canDelete={canDelete} allTags={allTags}>
             <BulkBar />
             <div className="overflow-x-auto border-t border-border">
-              <table className="stack-table w-full min-w-[1400px] text-left text-sm">
+              <table className="stack-table w-full min-w-[1300px] text-left text-sm">
                 <thead>
                   <tr className="border-b border-border">
                     <th scope="col" className="w-10 py-4 pl-6 pr-0"><HeaderCheck /></th>
                     <th scope="col" className="px-3 py-4 font-semibold">Name</th>
-                    <th scope="col" className={head}>Email</th>
-                    <th scope="col" className={head}>Phone</th>
+                    <th scope="col" className={head}>Contact</th>
                     <th scope="col" className={head}>Received</th>
                     {!only && <th scope="col" className={head}>Assigned to</th>}
                     <th scope="col" className={head}>Tags</th>
@@ -228,12 +227,10 @@ export default async function LeadsPage({ searchParams }) {
                           <LeadDetails id={l.id} title={title} status={l.status} rows={rows} notes={l.notes} courses={courses} phone={l.phone} calls={calls} followUp={followUp} people={people} assignedId={l.assignedUserId} canAssign={canAssign} assignments={assignmentsOf.get(l.id) ?? []} files={filesOf.get(l.id) ?? []} tags={l.tags} allTags={allTags} showAssign={!only} />
                           {courses && <span title={courses.join(", ")} className="mt-1 block w-fit rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide whitespace-nowrap text-brand-700">Existing student</span>}
                         </td>
-                        <td data-label="Email" className="px-3 py-4">
-                          {l.email && <a href={`mailto:${l.email}`} title={l.email} className="block max-w-[12rem] truncate hover:underline">{l.email}</a>}
-                          {!l.email && "—"}
-                        </td>
-                        <td data-label="Phone" className="whitespace-nowrap px-3 py-4">
-                          {l.phone ? <a href={`tel:${l.phone}`} className="hover:underline">{l.phone}</a> : "—"}
+                        <td data-label="Contact" className="px-3 py-4">
+                          {l.email && <a href={`mailto:${l.email}`} title={l.email} className="block max-w-[14rem] truncate hover:underline">{l.email}</a>}
+                          {l.phone && <a href={`tel:${l.phone}`} className={cn("block whitespace-nowrap hover:underline", l.email && "mt-0.5 text-muted-foreground")}>{l.phone}</a>}
+                          {!l.email && !l.phone && "—"}
                         </td>
                         <td data-label="Received" className="whitespace-nowrap px-3 py-4">
                           {formatDateTime(l.createdAt).split(" · ")[0]}
