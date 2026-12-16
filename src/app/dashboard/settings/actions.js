@@ -8,7 +8,9 @@ import { encrypt } from "@/lib/crypto";
 import { slugSchemaKeeping } from "@/lib/slug";
 import { readImage, uploadPublicImage } from "@/lib/storage";
 import { accountNumberSchema, destinationLabel, ifscSchema, legalNameSchema, panSchema, upiSchema } from "@/lib/payout-details";
-import { phoneSchema } from "@/lib/validation";
+import { nameSchema, phoneSchema } from "@/lib/validation";
+import { DEMO_LOCKED, profileLocked, removeAvatar, setAvatar } from "@/lib/profile";
+import { rateLimit, waitText } from "@/lib/rate-limit";
 import { cleanSocialLinks, SOCIAL_SITES } from "@/lib/storefront";
 import { cleanSections } from "@/lib/storefront-sections";
 
@@ -265,5 +267,32 @@ export async function savePhone(formData) {
   if (!parsed.success) return { error: "Please fix the highlighted field.", fieldErrors: { phone: parsed.error.issues[0].message } };
   await db.user.update({ where: { id: user.id }, data: { phone: parsed.data } });
   revalidatePath(PATH, "layout");
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------- a team member's own details
+
+// A team member saves their own name, phone and photo (the school's profile is the owner's). FormData: name, phone, and
+// either avatar (a file) or removeAvatar=1. Returns { ok } or { error, fieldErrors }.
+export async function saveMemberProfile(formData) {
+  const { user, member } = await requireCreator("/dashboard/settings/me");
+  if (!member) return { error: "Your own profile is under Personal information." };
+  if (profileLocked(user)) return { error: DEMO_LOCKED };
+  const gate = await rateLimit({ key: `profile:${user.id}`, max: 30, windowSeconds: 60 * 60 });
+  if (!gate.ok) return { error: `Too many changes. Try again in ${waitText(gate.retryAfter)}.` };
+
+  // The name only: the phone number has its own page (Update number/email).
+  const name = nameSchema.safeParse(String(formData.get("name") ?? ""));
+  if (!name.success) return { error: "Please fix the highlighted field.", fieldErrors: { name: name.error.issues[0].message } };
+  await db.user.update({ where: { id: user.id }, data: { name: name.data } });
+
+  const file = formData.get("avatar");
+  if (file && typeof file !== "string" && file.size > 0) {
+    const photo = await setAvatar(user, Buffer.from(await file.arrayBuffer()));
+    if (!photo.ok) return { error: photo.error, fieldErrors: { avatar: photo.error } };
+  } else if (formData.get("removeAvatar") === "1" && user.avatarUrl) {
+    await removeAvatar(user);
+  }
+  revalidatePath("/dashboard", "layout");
   return { ok: true };
 }

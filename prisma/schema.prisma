@@ -1146,6 +1146,8 @@ model TeamMember {
   modules   String[]
   // Sees only the leads given to them (see Leads).
   ownLeadsOnly Boolean @default(false)
+  // The name the coach typed when inviting. Copied to the person's account when they first sign in, if it has no name.
+  name      String?
   invitedAt DateTime  @default(now())
   joinedAt  DateTime?
 
@@ -1283,6 +1285,7 @@ model Lead {
   creator     Creator          @relation(fields: [creatorId], references: [id], onDelete: Cascade)
   calls       LeadCall[]
   assignments LeadAssignment[]
+  files       LeadFile[]
 
   @@unique([creatorId, email])
   @@unique([creatorId, phone])
@@ -1309,6 +1312,23 @@ model LeadAssignment {
 
 // One call to a lead, logged by whoever made it. byName is kept as written, so the history stays when a person
 // leaves. outcome is one of CALL_OUTCOMES in src/lib/lead-meta.js.
+// A file attached to a lead (a screenshot, a PDF...). The file itself is in the private bucket at `path`.
+model LeadFile {
+  id        String   @id @default(cuid())
+  leadId    String
+  creatorId String
+  name      String
+  path      String
+  size      Int
+  mime      String   @default("")
+  byName    String   @default("")
+  createdAt DateTime @default(now())
+
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([leadId, createdAt])
+}
+
 model LeadCall {
   id          String   @id @default(cuid())
   leadId      String

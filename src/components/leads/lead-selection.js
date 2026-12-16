@@ -15,7 +15,7 @@ const Selection = createContext(null);
 
 // Wraps the leads table: which rows are ticked, and the bar of things to do with them. `filters` is what the page is
 // filtered by, so "select all N matching" can cover leads on other pages. `people` are who leads can be given to.
-export function LeadSelection({ pageIds, matching, filters, people, canAssign, canManage, children }) {
+export function LeadSelection({ pageIds, matching, filters, people, canAssign, canDelete, children }) {
   const [picked, setPicked] = useState(() => new Set());
   const [all, setAll] = useState(false);
   const toggle = (id) => {
@@ -31,7 +31,7 @@ export function LeadSelection({ pageIds, matching, filters, people, canAssign, c
     setPicked(everyOnPage ? new Set() : new Set(pageIds));
   };
   const clear = () => (setPicked(new Set()), setAll(false));
-  const value = { picked, toggle, everyOnPage, togglePage, all, setAll, clear, pageIds, matching, filters, people, canAssign, canManage };
+  const value = { picked, toggle, everyOnPage, togglePage, all, setAll, clear, pageIds, matching, filters, people, canAssign, canDelete };
   return <Selection.Provider value={value}>{children}</Selection.Provider>;
 }
 
@@ -106,7 +106,7 @@ export function BulkBar() {
         </DropdownMenuContent>
       </DropdownMenu>
 
-      {s.canManage && (
+      {s.canDelete && (
         <button
           type="button"
           disabled={pending}

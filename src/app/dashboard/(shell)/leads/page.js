@@ -9,6 +9,8 @@ import { formatDateTime } from "@/lib/dates";
 import { siteUrl } from "@/lib/site-url";
 import { EmptyState } from "@/components/empty-state";
 import { Pager } from "@/components/dashboard/pager";
+import { ImportLeads } from "@/components/leads/import-leads";
+import { signedDownloadUrl } from "@/lib/r2";
 import { ConnectLeads, ExportLeads, LeadDetails, LeadRowActions, StatusSelect } from "@/components/leads/lead-controls";
 import { AssignSelect, BulkBar, HeaderCheck, LeadSelection, RowCheck } from "@/components/leads/lead-selection";
 
@@ -24,7 +26,7 @@ const field = "h-11 rounded-lg border border-border bg-background px-3 text-sm o
 
 export default async function LeadsPage({ searchParams }) {
   const { creator, user, member } = await requireModule("leads", "/dashboard/leads");
-  const { me, only, canAssign, canManage } = leadAccess({ user, member });
+  const { me, only, canAssign, canManage, canDelete } = leadAccess({ user, member });
   const sp = await searchParams;
   const view = LEAD_VIEWS.some((v) => v.key && v.key === one(sp.view)) ? one(sp.view) : "";
   const filters = { q: one(sp.q).trim().slice(0, 100), status: one(sp.status), from: one(sp.from).slice(0, 10), to: one(sp.to).slice(0, 10), view, assignee: only ? "" : one(sp.assignee) };
@@ -48,6 +50,12 @@ export default async function LeadsPage({ searchParams }) {
       { id: c.id, outcome: c.outcome, note: c.note, durationSec: c.durationSec, byName: c.byName, when: formatDateTime(c.calledAt), followUp: c.followUpAt ? formatDateTime(c.followUpAt) : null },
     ]);
   }
+  const fileRows = leads.length ? await db.leadFile.findMany({ where: { leadId: { in: leads.map((l) => l.id) } }, orderBy: { createdAt: "desc" }, take: 1000 }) : [];
+  const filesOf = new Map();
+  for (const f of fileRows) {
+    const url = await signedDownloadUrl(f.path).catch(() => null);
+    filesOf.set(f.leadId, [...(filesOf.get(f.leadId) ?? []), { id: f.id, name: f.name, size: f.size, mime: f.mime, byName: f.byName, when: formatDateTime(f.createdAt), url }]);
+  }
   const history = leads.length ? await db.leadAssignment.findMany({ where: { leadId: { in: leads.map((l) => l.id) } }, orderBy: { createdAt: "desc" }, take: 300 }) : [];
   const assignmentsOf = new Map();
   for (const a of history) {
@@ -69,6 +77,7 @@ export default async function LeadsPage({ searchParams }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold tracking-tight">Leads</h1>
         <div className="flex gap-2">
+          {canAssign && !creator.isDemo && <ImportLeads />}
           {total > 0 && canManage && <ExportLeads />}
           {url && <ConnectLeads url={url} />}
         </div>
@@ -150,7 +159,7 @@ export default async function LeadsPage({ searchParams }) {
               </Link>
             </p>
           ) : (
-            <LeadSelection key={leads.map((l) => l.id).join(",")} pageIds={leads.map((l) => l.id)} matching={matching} filters={filters} people={people} canAssign={canAssign} canManage={canManage}>
+            <LeadSelection key={leads.map((l) => l.id).join(",")} pageIds={leads.map((l) => l.id)} matching={matching} filters={filters} people={people} canAssign={canAssign} canDelete={canDelete}>
             <BulkBar />
             <div className="overflow-x-auto border-t border-border">
               <table className="stack-table w-full min-w-[1240px] text-left text-sm">
@@ -188,7 +197,7 @@ export default async function LeadsPage({ searchParams }) {
                           <RowCheck id={l.id} label={title} />
                         </td>
                         <td className="max-w-xs px-3 py-4">
-                          <LeadDetails id={l.id} title={title} status={l.status} rows={rows} notes={l.notes} courses={courses} phone={l.phone} calls={calls} followUp={followUp} people={people} assignedId={l.assignedUserId} canAssign={canAssign} assignments={assignmentsOf.get(l.id) ?? []} showAssign={!only} />
+                          <LeadDetails id={l.id} title={title} status={l.status} rows={rows} notes={l.notes} courses={courses} phone={l.phone} calls={calls} followUp={followUp} people={people} assignedId={l.assignedUserId} canAssign={canAssign} assignments={assignmentsOf.get(l.id) ?? []} files={filesOf.get(l.id) ?? []} showAssign={!only} />
                           {courses && <span title={courses.join(", ")} className="mt-1 block w-fit rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide whitespace-nowrap text-brand-700">Existing student</span>}
                         </td>
                         <td data-label="Email" className="px-3 py-4">
@@ -222,7 +231,7 @@ export default async function LeadsPage({ searchParams }) {
                           <StatusSelect id={l.id} status={l.status} label={title} />
                         </td>
                         <td data-label="Actions" className={`px-3 py-4 ${stuck}`}>
-                          <LeadRowActions id={l.id} title={title} status={l.status} rows={rows} notes={l.notes} courses={courses} phone={l.phone} calls={calls} followUp={followUp} people={people} assignedId={l.assignedUserId} canAssign={canAssign} assignments={assignmentsOf.get(l.id) ?? []} showAssign={!only} canDelete={canManage} />
+                          <LeadRowActions id={l.id} title={title} status={l.status} rows={rows} notes={l.notes} courses={courses} phone={l.phone} calls={calls} followUp={followUp} people={people} assignedId={l.assignedUserId} canAssign={canAssign} assignments={assignmentsOf.get(l.id) ?? []} files={filesOf.get(l.id) ?? []} showAssign={!only} canDelete={canDelete} />
                         </td>
                       </tr>
                     );

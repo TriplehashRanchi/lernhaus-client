@@ -90,6 +90,7 @@ function AddMember({ modules, onDone }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [email, setEmail] = useState("");
+  const [name, setName] = useState("");
   const [picked, setPicked] = useState([ALL]);
   const [ownLeads, setOwnLeads] = useState(false);
   const [error, setError] = useState("");
@@ -99,7 +100,7 @@ function AddMember({ modules, onDone }) {
     setError("");
     startTransition(async () => {
       try {
-        const res = await inviteTeamMember({ email, modules: picked, ownLeadsOnly: ownLeads });
+        const res = await inviteTeamMember({ email, name, modules: picked, ownLeadsOnly: ownLeads });
         if (!res?.ok) return setError(res?.error ?? "Could not add them. Please try again.");
         toast.success(res.emailed ? "Added. We've emailed them a link to sign in." : "Added. Ask them to sign in with that email.");
         onDone();
@@ -112,6 +113,9 @@ function AddMember({ modules, onDone }) {
 
   return (
     <form onSubmit={submit} aria-label="Add a team member" className="space-y-5">
+      <Field label="Name" htmlFor="team-name">
+        <input id="team-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="Full name" className={inputClass} autoComplete="off" />
+      </Field>
       <Field label="Their email" htmlFor="team-email" required error={error} hint="They sign in with this email to open your dashboard. It can't be an email that already has its own school.">
         <input id="team-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" className={inputClass} autoComplete="off" aria-invalid={Boolean(error)} />
       </Field>

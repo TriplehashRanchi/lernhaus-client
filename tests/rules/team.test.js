@@ -62,6 +62,29 @@ describe("team: adding people", () => {
   });
 });
 
+describe("team: the name given when inviting", () => {
+  it("keeps a given name, refuses a silly one, and allows none", async () => {
+    const { user, creator } = await makeCreator();
+    const add = (email, name) => addMember({ creatorId: creator.id, ownerEmail: user.email, email, name, modules: ["leads"] });
+    expect((await add("a@example.test", "  Asha Rao ")).member.name).toBe("Asha Rao");
+    expect((await add("b@example.test", "")).member.name).toBeNull();
+    expect((await add("c@example.test")).member.name).toBeNull();
+    expect((await add("d@example.test", "A")).error).toBeTruthy();
+  });
+
+  it("gives the name to their account on first sign-in, but never over a name they already have", async () => {
+    const { user, creator } = await makeCreator();
+    await addMember({ creatorId: creator.id, ownerEmail: user.email, email: "new@example.test", name: "Asha Rao", modules: ["leads"] });
+    await addMember({ creatorId: creator.id, ownerEmail: user.email, email: "old@example.test", name: "Typed Name", modules: ["leads"] });
+    const fresh = await db.user.create({ data: { id: crypto.randomUUID(), email: "new@example.test" } });
+    const known = await makeUser("old@example.test");
+    await schoolFor(fresh.id, fresh.email);
+    await schoolFor(known.id, known.email);
+    expect((await db.user.findUnique({ where: { id: fresh.id } })).name).toBe("Asha Rao");
+    expect((await db.user.findUnique({ where: { id: known.id } })).name).toBe("Test Student");
+  });
+});
+
 describe("team: which school someone runs", () => {
   it("finds the owner's school, ties an invite to the account on first sign-in, and forgets a removed member", async () => {
     const { user, creator } = await makeCreator();

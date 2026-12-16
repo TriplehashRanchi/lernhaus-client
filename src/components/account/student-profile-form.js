@@ -22,7 +22,8 @@ const localPhone = (phone) => (phone ? phone.replace(/^\+91/, "") : "");
 // A student's Personal information: photo, full name and mobile number. The e-mail is shown but can't change, as it
 // is what they sign in with. (The coach's ProfileForm, without the page link and bio.)
 // `locked`: the shared demo account, which every visitor uses, so it is shown but can't be changed.
-export function StudentProfileForm({ name: savedName, phone: savedPhone, email, avatarUrl, locked = false }) {
+// `save` is the action that stores it (a student's by default; a team member's on the dashboard).
+export function StudentProfileForm({ name: savedName, phone: savedPhone, email, avatarUrl, locked = false, save = saveMyProfile, showPhone = true }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const hydrated = useSyncExternalStore(() => () => {}, () => true, () => false);
@@ -69,12 +70,12 @@ export function StudentProfileForm({ name: savedName, phone: savedPhone, email, 
     setErrors({});
     const fd = new FormData();
     fd.set("name", name);
-    fd.set("phone", phone);
+    if (showPhone) fd.set("phone", phone);
     if (file) fd.set("avatar", file);
     if (removeAvatar) fd.set("removeAvatar", "1");
     startTransition(async () => {
       try {
-        const res = await saveMyProfile(fd);
+        const res = await save(fd);
         if (res?.fieldErrors) setErrors(res.fieldErrors);
         if (!res?.ok) {
           toast.error(res?.error ?? "Could not save. Please try again.");
@@ -141,6 +142,7 @@ export function StudentProfileForm({ name: savedName, phone: savedPhone, email, 
           <input id="profile-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoComplete="name" aria-invalid={Boolean(errors.name)} className={inputClass} />
         </Field>
 
+        {showPhone && (
         <Field label="Mobile number (optional)" htmlFor="profile-phone" error={errors.phone}>
           <div className="flex items-stretch overflow-hidden rounded-lg border border-border focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 has-[input[aria-invalid=true]]:border-destructive">
             <span className="flex items-center gap-2 border-r border-border bg-muted px-3 text-sm text-muted-foreground">
@@ -158,6 +160,7 @@ export function StudentProfileForm({ name: savedName, phone: savedPhone, email, 
             />
           </div>
         </Field>
+        )}
 
         <Field label="Email" htmlFor="profile-email">
           <div className="flex h-11 items-center justify-between gap-2 rounded-lg border border-border bg-muted px-3 text-sm text-muted-foreground">

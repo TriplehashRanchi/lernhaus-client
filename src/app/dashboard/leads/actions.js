@@ -2,7 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { requireModule } from "@/lib/auth";
-import { assignLeads, bulkDelete, bulkStatus, deleteLead, leadAccess, leadsCsv, logCall, replaceLeadKey, setFollowUp, updateLead } from "@/lib/leads";
+import { assignLeads, bulkDelete, bulkStatus, deleteLead, importLeads, leadAccess, leadsCsv, logCall, replaceLeadKey, setFollowUp, updateLead } from "@/lib/leads";
+import { MAX_BYTES, readTable, tableToLeads } from "@/lib/lead-import";
+import { addLeadFile, newLeadFilePath, removeLeadFile } from "@/lib/lead-files";
+import { deletePrivate, headPrivate, signedUploadUrl } from "@/lib/r2";
+import { rateLimit, waitText } from "@/lib/rate-limit";
 
 const PATH = "/dashboard/leads";
 const NOT_ALLOWED = { error: "You do not have access to do that." };
@@ -53,9 +57,11 @@ export async function setLeadFollowUp(id, followUp) {
 }
 
 export async function removeLead(id) {
-  const { creator, canManage } = await who();
-  if (!canManage) return NOT_ALLOWED;
-  return done(await deleteLead({ creatorId: creator.id, id }));
+  const { creator, canDelete } = await who();
+  if (!canDelete) return NOT_ALLOWED;
+  const res = await deleteLead({ creatorId: creator.id, id });
+  if (res.paths?.length) await deletePrivate(res.paths);
+  return done(res);
 }
 
 // selection is { ids: [...] } for ticked leads, or { filters: {...} } for every lead matching the page's filters.
@@ -72,9 +78,11 @@ export async function setStatusOfSelected(selection, status) {
 }
 
 export async function removeSelected(selection) {
-  const { creator, me, canManage } = await who();
-  if (!canManage) return NOT_ALLOWED;
-  return done(await bulkDelete({ creatorId: creator.id, selection, me }));
+  const { creator, me, canDelete } = await who();
+  if (!canDelete) return NOT_ALLOWED;
+  const res = await bulkDelete({ creatorId: creator.id, selection, me });
+  if (res.paths?.length) await deletePrivate(res.paths);
+  return done(res);
 }
 
 export async function newLeadAddress() {
@@ -89,4 +97,65 @@ export async function exportLeads() {
   const { creator, canManage } = await who();
   if (!canManage) return NOT_ALLOWED;
   return { ok: true, csv: await leadsCsv(creator.id) };
+}
+
+// Adding many leads from a .csv or .xlsx file. FormData: file. Only the owner and admins (who may assign). Returns { ok, added, duplicates, invalid, problems }.
+export async function importLeadsFile(formData) {
+  const { creator, canAssign } = await who();
+  if (!canAssign) return NOT_ALLOWED;
+  if (creator.isDemo) return { error: "The demo school cannot receive leads." };
+  const gate = await rateLimit({ key: `lead-import:${creator.id}`, max: 20, windowSeconds: 60 * 60 });
+  if (!gate.ok) return { error: `Too many uploads. Try again in ${waitText(gate.retryAfter)}.` };
+  const file = formData.get("file");
+  if (!file || typeof file === "string" || !file.size) return { error: "Choose a file to upload." };
+  if (file.size > MAX_BYTES) return { error: "That file is too large. Keep it under 4 MB, or upload it in parts." };
+  const table = await readTable(Buffer.from(await file.arrayBuffer()), file.name);
+  if (table.error) return table;
+  const parsed = tableToLeads(table.rows);
+  if (parsed.error) return parsed;
+  return done(await importLeads({ creatorId: creator.id, items: parsed.items }));
+}
+
+// ---------------------------------------------------------------- files on a lead
+
+// Step 1: a one-file upload address (the file goes straight to storage). Anyone who can open the lead may add files.
+export async function createLeadFileUpload(leadId, { name, size } = {}) {
+  const { creator, user, only } = await who();
+  const gate = await rateLimit({ key: `lead-file:${user.id}`, max: 60, windowSeconds: 60 * 60 });
+  if (!gate.ok) return { error: `Too many uploads. Try again in ${waitText(gate.retryAfter)}.` };
+  const target = await newLeadFilePath({ creatorId: creator.id, leadId, only, name, size });
+  if (target.error) return target;
+  try {
+    return { ok: true, path: target.path, contentType: target.contentType, uploadUrl: await signedUploadUrl(target.path, target.contentType) };
+  } catch (e) {
+    console.error("lead file upload address failed", e.message);
+    return { error: "Could not start the upload. Please try again." };
+  }
+}
+
+// Step 2: the file is uploaded, so attach it. The size is read from storage, not from the browser.
+export async function attachLeadFile(leadId, { path, name } = {}) {
+  const { creator, user, only } = await who();
+  let object = null;
+  try {
+    object = await headPrivate(String(path ?? ""));
+  } catch (e) {
+    console.error("headPrivate failed", e.message);
+  }
+  if (!object) return { error: "The upload did not finish. Please try again." };
+  const res = await addLeadFile({ creatorId: creator.id, leadId, only, path: String(path ?? ""), name: String(name ?? ""), size: object.size, byName: user.name || user.email });
+  if (!res.ok) {
+    await deletePrivate([String(path ?? "")]);
+    return res;
+  }
+  return done({ ok: true });
+}
+
+// Only the owner and admins remove a file.
+export async function deleteLeadFile(id) {
+  const { creator, canDelete } = await who();
+  if (!canDelete) return NOT_ALLOWED;
+  const res = await removeLeadFile({ creatorId: creator.id, id });
+  if (res.ok) await deletePrivate([res.path]);
+  return done({ ok: res.ok, error: res.error });
 }

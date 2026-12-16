@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { isAdminEmail } from "@/lib/admin-emails";
 import { isDemoEmail } from "@/lib/demo/constants";
+import { nameSchema } from "@/lib/validation";
 
 // Team access: a creator lets other people run their dashboard. Each member has the modules (parts of the
 // dashboard) they may use; ["*"] is Admin, which is every module, including ones added later. Payout details,
@@ -69,6 +70,8 @@ export async function schoolFor(userId, email) {
         data: { userId, joinedAt: new Date() },
         include: { creator: true },
       });
+      // The name the coach gave them, unless they already have one of their own.
+      if (invite.name) await db.user.updateMany({ where: { id: userId, OR: [{ name: null }, { name: "" }] }, data: { name: invite.name } });
     }
   }
   if (!member) return null;
@@ -111,8 +114,12 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // "Sees only their own leads" only means something for a member who can use Leads and is not an Admin.
 const ownLeads = (flag, modules) => Boolean(flag) && modules.includes("leads") && !modules.includes(ALL);
 
-export async function addMember({ creatorId, ownerEmail, email, modules, ownLeadsOnly = false }) {
+export async function addMember({ creatorId, ownerEmail, email, name, modules, ownLeadsOnly = false }) {
   const address = normalEmail(email);
+  // The name is optional, but when given it must be a real one.
+  const given = String(name ?? "").trim();
+  const parsedName = given ? nameSchema.safeParse(given) : { success: true, data: null };
+  if (!parsedName.success) return { error: parsedName.error.issues[0].message };
   if (!EMAIL.test(address) || address.length > 254) return { error: "Enter a valid email address." };
   if (address === normalEmail(ownerEmail)) return { error: "That's your own email." };
   if (isAdminEmail(address) || isDemoEmail(address)) return { error: "This email can't be added to a team." };
@@ -125,7 +132,7 @@ export async function addMember({ creatorId, ownerEmail, email, modules, ownLead
   if (user?.creator) return { error: "This email already has its own school. They need a different email to join your team." };
   if (taken) return { error: taken.creatorId === creatorId ? "They're already on your team." : "This email is already on another school's team." };
   try {
-    const member = await db.teamMember.create({ data: { creatorId, email: address, modules: picked.modules, ownLeadsOnly: ownLeads(ownLeadsOnly, picked.modules) } });
+    const member = await db.teamMember.create({ data: { creatorId, email: address, name: parsedName.data, modules: picked.modules, ownLeadsOnly: ownLeads(ownLeadsOnly, picked.modules) } });
     return { ok: true, member };
   } catch (e) {
     if (e?.code === "P2002") return { error: "This email is already on a team." };

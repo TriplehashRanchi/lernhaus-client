@@ -242,10 +242,10 @@ describe("giving leads to people", () => {
     const notMine = await mk(creator.id, 2, { assignedUserId: owner.id });
     const nobodys = await mk(creator.id, 3);
     const access = leadAccess({ user: caller, member });
-    expect(access).toMatchObject({ only: caller.id, canAssign: false, canManage: false });
-    expect(leadAccess({ user: owner, member: null })).toMatchObject({ only: "", canAssign: true, canManage: true });
-    expect(leadAccess({ user: caller, member: { ...member, modules: ["*"] } })).toMatchObject({ only: "", canAssign: true });
-    expect(leadAccess({ user: caller, member: { ...member, ownLeadsOnly: false } })).toMatchObject({ only: "", canAssign: false, canManage: true });
+    expect(access).toMatchObject({ only: caller.id, canAssign: false, canManage: false, canDelete: false });
+    expect(leadAccess({ user: owner, member: null })).toMatchObject({ only: "", canAssign: true, canManage: true, canDelete: true });
+    expect(leadAccess({ user: caller, member: { ...member, modules: ["*"] } })).toMatchObject({ only: "", canAssign: true, canDelete: true });
+    expect(leadAccess({ user: caller, member: { ...member, ownLeadsOnly: false } })).toMatchObject({ only: "", canAssign: false, canManage: true, canDelete: false }); // sees every lead, still cannot delete
     const listed = await db.lead.findMany({ where: leadWhere(creator.id, { only: caller.id, assignee: "none" }) });
     expect(listed.map((l) => l.id)).toEqual([mine.id]);
     expect((await updateLead({ creatorId: creator.id, id: notMine.id, status: "LOST", only: caller.id })).error).toBeTruthy();

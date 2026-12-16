@@ -65,6 +65,9 @@ export default async function SettingsPage() {
       </section>
 
       <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {member && (
+          <SettingsLink href="/dashboard/settings/me" icon={UserCircle} title="Personal information" description="Update your name and photo" />
+        )}
         {hasModule(member, "storefront") && (
           <SettingsLink
             href="/dashboard/settings/profile"

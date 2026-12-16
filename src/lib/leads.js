@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { db } from "@/lib/db";
 import { isAdminMember, hasModule, teamMemberName } from "@/lib/team";
 import { toCsv } from "@/lib/csv";
+import { leadFilePaths } from "@/lib/lead-files";
 import { formatDateTime } from "@/lib/dates";
 import { CALL_OUTCOMES, LEAD_STATUSES, callOutcome, leadStatus } from "@/lib/lead-meta";
 
@@ -264,7 +265,7 @@ export async function setFollowUp({ creatorId, id, followUp, only = "" }) {
 export function leadAccess({ user, member }) {
   const admin = !member || isAdminMember(member);
   const own = Boolean(member?.ownLeadsOnly) && !admin;
-  return { me: user.id, only: own ? user.id : "", canAssign: admin, canManage: !own };
+  return { me: user.id, only: own ? user.id : "", canAssign: admin, canManage: !own, canDelete: admin };
 }
 
 // The people leads can be given to: the owner and the team members who have signed in and may use Leads.
@@ -333,13 +334,15 @@ export async function bulkStatus({ creatorId, selection, status, me = "", only =
 export async function bulkDelete({ creatorId, selection, me = "" }) {
   const ids = await selectedIds(creatorId, selection, { me, only: "" });
   if (!ids.length) return { error: "No leads selected." };
+  const paths = await leadFilePaths(creatorId, ids);
   await db.lead.deleteMany({ where: { id: { in: ids }, creatorId } });
-  return { ok: true, count: ids.length };
+  return { ok: true, count: ids.length, paths };
 }
 
 export async function deleteLead({ creatorId, id }) {
+  const paths = await leadFilePaths(creatorId, [String(id ?? "")]);
   const { count } = await db.lead.deleteMany({ where: { id: String(id ?? ""), creatorId } });
-  return count ? { ok: true } : { error: "That lead is no longer there." };
+  return count ? { ok: true, paths } : { error: "That lead is no longer there." };
 }
 
 export async function leadsCsv(creatorId, only = "") {
@@ -363,4 +366,43 @@ export async function leadsCsv(creatorId, only = "") {
       ...extraKeys.map((k) => l.extra?.[k]),
     ]),
   ]);
+}
+
+// ---------------------------------------------------------------- bulk upload
+
+// Adds the leads of an uploaded file. items are [{ row, lead } | { row, error }] (see lib/lead-import.js). A lead whose
+// email or phone is already in Leads (or earlier in the same file) is skipped, so nothing existing is changed. They
+// arrive unassigned; the owner gives them out with the bulk Assign.
+export async function importLeads({ creatorId, items }) {
+  const problems = items.filter((i) => i.error).map((i) => ({ row: i.row, error: i.error }));
+  const good = items.filter((i) => i.lead);
+  const emails = good.map((i) => i.lead.email).filter(Boolean);
+  const phones = good.map((i) => i.lead.phone).filter(Boolean);
+  const takenEmail = new Set();
+  const takenPhone = new Set();
+  for (let at = 0; at < Math.max(emails.length, phones.length); at += 1000) {
+    const found = await db.lead.findMany({
+      where: { creatorId, OR: [{ email: { in: emails.slice(at, at + 1000) } }, { phone: { in: phones.slice(at, at + 1000) } }] },
+      select: { email: true, phone: true },
+    });
+    for (const f of found) (f.email && takenEmail.add(f.email), f.phone && takenPhone.add(f.phone));
+  }
+  const fresh = [];
+  let duplicates = 0;
+  for (const { lead } of good) {
+    if ((lead.email && takenEmail.has(lead.email)) || (lead.phone && takenPhone.has(lead.phone))) {
+      duplicates++;
+      continue;
+    }
+    if (lead.email) takenEmail.add(lead.email);
+    if (lead.phone) takenPhone.add(lead.phone);
+    fresh.push({ creatorId, ...lead, source: lead.source || "Upload" });
+  }
+  let added = 0;
+  for (let at = 0; at < fresh.length; at += 1000) {
+    const part = fresh.slice(at, at + 1000);
+    const made = await db.lead.createMany({ data: part, skipDuplicates: true });
+    added += made.count;
+  }
+  return { ok: true, added, duplicates: duplicates + (fresh.length - added), invalid: problems.length, problems: problems.slice(0, 20) };
 }

@@ -11,6 +11,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { CallLog } from "@/components/leads/call-log";
+import { LeadFiles } from "@/components/leads/lead-files";
 import { AssignSelect } from "@/components/leads/lead-selection";
 import { LEAD_STATUSES, leadStatus, whatsappNumber } from "@/lib/lead-meta";
 import { cn } from "@/lib/utils";
@@ -82,11 +83,11 @@ export function StatusSelect({ id, status, label }) {
 
 // Everything known about one lead, with the school's own notes, in a drawer from the right like "Create Coupon".
 // `rows` are [label, value] pairs ready to show.
-export function LeadDetails({ id, title, status, rows, notes, courses, phone = null, calls = [], followUp = null, people = [], assignedId = null, canAssign = false, assignments = [], showAssign = false, canDelete = true, icon = false }) {
+export function LeadDetails({ id, title, status, rows, notes, courses, phone = null, calls = [], followUp = null, people = [], assignedId = null, canAssign = false, assignments = [], files = [], showAssign = false, canDelete = true, icon = false }) {
   const { run, pending } = useRunner();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(notes);
-  const [tab, setTab] = useState("details"); // "details" | "calls"
+  const [tab, setTab] = useState("details"); // "details" | "calls" | "files"
   return (
     <>
       <button
@@ -122,6 +123,7 @@ export function LeadDetails({ id, title, status, rows, notes, courses, phone = n
               {[
                 ["details", "Details"],
                 ["calls", calls.length ? `Calls (${calls.length})` : "Calls"],
+                ["files", files.length ? `Files (${files.length})` : "Files"],
               ].map(([key, label]) => (
                 <button
                   key={key}
@@ -136,7 +138,11 @@ export function LeadDetails({ id, title, status, rows, notes, courses, phone = n
               ))}
             </div>
 
-            {tab === "calls" ? (
+            {tab === "files" ? (
+              <div className="min-h-0 flex-1 overflow-y-auto px-6 py-6 sm:px-8">
+                <LeadFiles id={id} files={files} canDelete={canDelete} />
+              </div>
+            ) : tab === "calls" ? (
               <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-6 sm:px-8">
                 <div className="flex flex-wrap gap-2">
                   <ContactButtons phone={phone} labels />
