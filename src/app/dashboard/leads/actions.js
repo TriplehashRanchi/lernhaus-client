@@ -135,6 +135,7 @@ export async function importLeadsFile(formData) {
 // Step 1: a one-file upload address (the file goes straight to storage). Anyone who can open the lead may add files.
 export async function createLeadFileUpload(leadId, { name, size } = {}) {
   const { creator, user, only } = await who();
+  if (creator.isDemo) return { error: "The demo school can't take uploads." };
   const gate = await rateLimit({ key: `lead-file:${user.id}`, max: 60, windowSeconds: 60 * 60 });
   if (!gate.ok) return { error: `Too many uploads. Try again in ${waitText(gate.retryAfter)}.` };
   const target = await newLeadFilePath({ creatorId: creator.id, leadId, only, name, size });

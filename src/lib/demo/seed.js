@@ -4,6 +4,7 @@ import { setEnabled } from "@/lib/automations";
 import { demoContent } from "@/lib/demo/content";
 import { seedCatalog } from "./seed-catalog.js";
 import { seedCommunity, seedLessonComments, seedQuestions, seedSubmissions } from "./seed-community.js";
+import { seedLeads } from "./seed-leads.js";
 import { seedLearning } from "./seed-learning.js";
 import { seedGamification } from "./seed-points.js";
 import { seedSales, seedStudents } from "./seed-sales.js";
@@ -43,6 +44,8 @@ export async function seedDemoSchool({ creatorId, studentUserId, now = new Date(
   await seedLessonComments({ content, catalog, enrollments, person, now });
   await seedSubmissions({ content, catalog, enrollments, person, now });
   await seedGamification({ creatorId, content, catalog, finished, activity, enrollments, person, now });
+
+  await seedLeads({ creatorId, creatorUserId: creator.userId, content, now });
 
   // Automatic emails that are switched on (they never send anything: demo addresses are skipped).
   for (const kind of content.automations?.enabled ?? []) {

@@ -14,6 +14,7 @@ const STEPS = [
   { tour: "community", title: "Community and chat", text: "Give students a place to ask questions, share progress and talk to each other." },
   { tour: "certificates", title: "Certificates", text: "Students earn a certificate when they finish, which they can share anywhere." },
   { tour: "gamification", title: "Points, badges and leaderboard", text: "Reward progress with points and badges so students keep coming back." },
+  { tour: "leads", title: "Leads and calling", text: "Collect enquiries, give them to your team, log calls and follow-ups, and tag them to find them later." },
   { tour: "students", title: "Students", text: "See everyone enrolled and how far each of them has got." },
   { tour: "earnings", title: "Orders and earnings", text: "Track every sale and what you have earned, with payouts to your bank." },
 ];

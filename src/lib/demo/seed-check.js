@@ -5,6 +5,7 @@ import { isDesign, templateSchema } from "@/lib/certificate-text";
 import { cleanChannelFields, cleanLink, cleanName } from "@/lib/channels";
 import { couponCodeSchema } from "@/lib/coupons";
 import { isDripType } from "@/lib/drip";
+import { CALL_OUTCOMES, LEAD_STATUSES, MAX_TAGS, cleanTag } from "@/lib/lead-meta";
 import { slugFormat } from "@/lib/slug";
 import { cleanSocialLinks } from "@/lib/storefront";
 import { cleanSections } from "@/lib/storefront-sections";
@@ -142,4 +143,16 @@ export function checkContent(content) {
   }
   unique("affiliate code", (content.affiliates ?? []).map((a) => cleanCode(a.code)));
   unique("affiliate", (content.affiliates ?? []).map((a) => a.student));
+
+  // Leads.
+  const leads = content.leads ?? [];
+  for (const l of leads) {
+    if (!l.name || !/^[a-z0-9.]+$/.test(l.email ?? "")) fail(`lead "${l.name}": the email must be lower-case letters, digits and dots`);
+    if (!/^\d{10}$/.test(l.phone ?? "")) fail(`lead "${l.name}": the phone must be 10 digits`);
+    if (!LEAD_STATUSES.some((s) => s.key === l.status)) fail(`lead "${l.name}": unknown status "${l.status}"`);
+    if ((l.tags ?? []).length > MAX_TAGS || (l.tags ?? []).some((t) => cleanTag(t) !== t || !t)) fail(`lead "${l.name}": tags must be short text, up to ${MAX_TAGS}`);
+    for (const c of l.calls ?? []) if (!CALL_OUTCOMES.some((o) => o.key === c.outcome)) fail(`lead "${l.name}": unknown call outcome "${c.outcome}"`);
+  }
+  unique("lead email", leads.map((l) => l.email));
+  unique("lead phone", leads.map((l) => l.phone));
 }
