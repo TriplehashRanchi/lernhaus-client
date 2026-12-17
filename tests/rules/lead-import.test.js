@@ -32,6 +32,19 @@ describe("importing leads: reading the file", () => {
     expect(items[1]).toMatchObject({ row: 3, error: expect.stringMatching(/email or phone/) });
   });
 
+  it("reads a Tags column into tags: split, cleaned, no repeats, not kept as an extra detail", async () => {
+    const { items } = tableToLeads(parseCsv('Name,Email,Tags\nAsha,a@x.com,"hot, Webinar; HOT |  April  "\nBo,b@x.com,\n'));
+    expect(items[0].lead.tags).toEqual(["hot", "Webinar", "April"]);
+    expect(items[0].lead.extra).toEqual({});
+    expect(items[1].lead.tags).toEqual([]);
+  });
+
+  it("saves the tags of imported leads", async () => {
+    const { creator } = await makeCreator();
+    await importLeads({ creatorId: creator.id, items: tableToLeads(parseCsv('Name,Email,Tag\nAsha,a@x.com,"hot, webinar"\n')).items });
+    expect((await db.lead.findFirst({ where: { creatorId: creator.id } })).tags).toEqual(["hot", "webinar"]);
+  });
+
   it("refuses a wrong file type, an empty file and too many rows", async () => {
     expect((await readTable(Buffer.from("x"), "leads.pdf")).error).toMatch(/csv or .xlsx/);
     expect(tableToLeads([["Name", "Phone"]]).error).toMatch(/no leads/);

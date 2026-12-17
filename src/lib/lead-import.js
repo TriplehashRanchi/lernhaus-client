@@ -1,5 +1,6 @@
 import { readSheet } from "read-excel-file/node";
 import { parseLead } from "@/lib/leads";
+import { MAX_TAGS, cleanTag } from "@/lib/lead-meta";
 
 // Reading a spreadsheet of leads (a CSV or an Excel .xlsx file) into rows the Leads page can add.
 
@@ -57,6 +58,16 @@ export async function readTable(buffer, filename) {
   return { error: "Upload a .csv or .xlsx file." };
 }
 
+// "hot, webinar; April" into ["hot", "webinar", "April"]: cleaned, no repeats (any capitals), at most MAX_TAGS.
+export function splitTags(value) {
+  const out = [];
+  for (const part of String(value ?? "").split(/[,;|\n]/)) {
+    const tag = cleanTag(part);
+    if (tag && !out.some((t) => t.toLowerCase() === tag.toLowerCase())) out.push(tag);
+  }
+  return out.slice(0, MAX_TAGS);
+}
+
 // Rows with a heading line first, as [{ row, lead } | { row, error }] with row the line number in the file.
 // The headings are matched like the webhook's field names ("Name", "Mobile", "Email ID"...); other columns are kept as extra details.
 export function tableToLeads(rows) {
@@ -67,9 +78,11 @@ export function tableToLeads(rows) {
   const names = head.map((h) => h.trim());
   return {
     items: rest.map((cells) => {
-      const row = Object.fromEntries(names.map((n, i) => [n, cells[i] ?? ""]).filter(([n]) => n));
-      const parsed = parseLead(row);
-      return parsed.error ? { error: parsed.error } : { lead: parsed.lead };
+      const all = names.map((n, i) => [n, cells[i] ?? ""]).filter(([n]) => n);
+      const isTags = ([n]) => /^tags?$/.test(n.toLowerCase().replace(/[^a-z]/g, ""));
+      const parsed = parseLead(Object.fromEntries(all.filter((e) => !isTags(e))));
+      const tags = splitTags(all.filter(isTags).map(([, v]) => v).join(","));
+      return parsed.error ? { error: parsed.error } : { lead: { ...parsed.lead, tags } };
     }).map((item, i) => ({ row: i + 2, ...item })),
   };
 }

@@ -7,7 +7,7 @@ import { useRunner } from "@/components/courses/use-runner";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 const btn = "inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-background px-3.5 text-sm font-medium outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50";
-const SAMPLE = "Name,Phone,Email\r\nAsha Rao,9812345678,asha@example.com\r\n";
+const SAMPLE = 'Name,Phone,Email,Tags,Custom column 1,Custom column 2,Custom column 3,Custom column 4,Custom column 5,Custom column 6\r\nAsha Rao,9812345678,asha@example.com,"hot, webinar",,,,,,\r\n';
 
 const Tile = ({ n, label, cls }) => (
   <div className={`rounded-xl px-2 py-4 ${cls}`}>
@@ -105,6 +105,15 @@ export function ImportLeads() {
               </label>
             )}
             <input id="lead-file" type="file" accept=".csv,.xlsx" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="sr-only" />
+
+            <div className="rounded-xl bg-muted/50 p-4 text-sm text-muted-foreground">
+              <p className="mb-1.5 font-semibold text-foreground">What to put in your file</p>
+              <ul className="list-disc space-y-1 pl-5">
+                <li>Start your file with these 4 columns: <span className="font-medium text-foreground">Name, Phone, Email and Tags</span>.</li>
+                <li>Separate several tags with commas, like hot, webinar.</li>
+                <li>Want to keep more details, like City or Budget? Add a column for each, with any name. You can add as many as you like.</li>
+              </ul>
+            </div>
 
             <button type="button" onClick={sample} className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 hover:underline">
               <Download className="h-4 w-4" aria-hidden /> Download a sample file
