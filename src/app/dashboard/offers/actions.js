@@ -39,6 +39,16 @@ async function uniqueSlug(creatorId, base) {
   return `${padded.slice(0, 20)}-${Date.now().toString(36)}`;
 }
 
+// A JSON list from the form; anything else reads as an empty list.
+function parseJson(v) {
+  try {
+    const parsed = JSON.parse(String(v ?? "[]"));
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
 // Creates (id is empty) or updates an offer. Returns { ok, id } or { error, fieldErrors }.
 export async function saveOffer(id, formData) {
   const { user, creator } = await requireModule("offers", "/dashboard/offers");
@@ -68,6 +78,12 @@ export async function saveOffer(id, formData) {
     successMessage: String(formData.get("successMessage") ?? ""),
     courseIds,
     redirectUrl: String(formData.get("redirectUrl") ?? ""),
+    buttonText: String(formData.get("buttonText") ?? ""),
+    buttonUrl: String(formData.get("buttonUrl") ?? ""),
+    buttonHidden: formData.get("buttonHidden") === "1",
+    redirectDelaySec: Math.round(Number(formData.get("redirectDelay") ?? 0)) || 0,
+    customFields: parseJson(formData.get("customFields")),
+    customScript: String(formData.get("customScript") ?? ""),
   });
   if (!result.success) {
     return { error: "Please fix the highlighted fields.", fieldErrors: fieldErrorsFrom(result.error) };
@@ -107,6 +123,12 @@ export async function saveOffer(id, formData) {
     slug: data.slug,
     successMessage: data.successMessage || null,
     redirectUrl: data.redirectUrl,
+    buttonText: data.buttonText || null,
+    buttonUrl: data.buttonUrl,
+    buttonHidden: data.buttonHidden,
+    redirectDelaySec: data.redirectDelaySec,
+    customFields: data.customFields,
+    customScript: data.customScript || null,
     ...(coverUrl !== undefined ? { coverUrl } : {}),
   };
   const items = orderedCourseIds.map((courseId, position) => ({ courseId, position }));

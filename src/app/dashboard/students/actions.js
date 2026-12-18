@@ -155,7 +155,7 @@ export async function studentDetails(userId) {
   const enrollments = await db.enrollment.findMany({
     where: { userId: id, course: { creatorId: creator.id } },
     orderBy: { createdAt: "asc" },
-    include: { course: { select: { id: true, title: true } }, order: { select: { offer: { select: { id: true, title: true, priceInr: true } } } }, user: { select: { name: true, email: true, phone: true } } },
+    include: { course: { select: { id: true, title: true } }, order: { select: { answers: true, utmLink: true, offer: { select: { id: true, title: true, priceInr: true } } } }, user: { select: { name: true, email: true, phone: true } } },
   });
   if (!enrollments.length) return { error: "Student not found." };
 
@@ -173,7 +173,9 @@ export async function studentDetails(userId) {
   for (const e of enrollments) {
     const offer = e.order?.offer;
     const key = offer?.id ?? "none";
-    const g = groups.get(key) ?? { id: key, title: offer?.title ?? "Added without a purchase", price: offer ? offer.priceInr : -1, courses: [] };
+    const g = groups.get(key) ?? { id: key, title: offer?.title ?? "Added without a purchase", price: offer ? offer.priceInr : -1, courses: [], answers: [], utm: "" };
+    if (!g.utm && e.order?.utmLink) g.utm = e.order.utmLink;
+    for (const a of Array.isArray(e.order?.answers) ? e.order.answers : []) if (a?.title && a?.value && !g.answers.some((x) => x.title === a.title && x.value === a.value)) g.answers.push({ title: String(a.title), value: String(a.value) });
     const t = total.get(e.courseId) ?? 0;
     const n = doneCount.get(e.courseId) ?? 0;
     g.courses.push({ id: e.courseId, title: e.course.title, joined: e.createdAt.toISOString(), n, total: t, pct: t ? Math.round((n / t) * 100) : 0 });
@@ -190,4 +192,49 @@ export async function studentDetails(userId) {
     offers: [...groups.values()].sort((a, b) => b.price - a.price).map(({ price, ...g }) => g),
     courses: enrollments.length,
   };
+}
+
+// The school's published offers a student could be given, each with whether they already have every course in it and
+// whether one of their orders is for that offer (so it can be revoked).
+export async function offersForStudent(userId) {
+  const { creator } = await requireModule("students", "/dashboard/students");
+  if (creator.isDemo) return { error: DEMO };
+  if (!isId(userId)) return { error: "Student not found." };
+  const mine = await db.enrollment.findMany({ where: { userId: String(userId), course: { creatorId: creator.id } }, select: { courseId: true, order: { select: { offerId: true } } } });
+  if (!mine.length) return { error: "Student not found." };
+  const owned = new Set(mine.map((e) => e.courseId));
+  const bought = new Set(mine.map((e) => e.order?.offerId).filter(Boolean));
+  const offers = await db.offer.findMany({
+    where: { creatorId: creator.id, status: "PUBLISHED", items: { some: { course: { status: "PUBLISHED" } } } },
+    orderBy: { title: "asc" },
+    select: { id: true, title: true, items: { select: { courseId: true, course: { select: { status: true } } } } },
+  });
+  return { ok: true, offers: offers.map((o) => ({ id: o.id, title: o.title, has: o.items.filter((i) => i.course.status === "PUBLISHED").every((i) => owned.has(i.courseId)), given: bought.has(o.id) })) };
+}
+
+// Gives an existing student more of this school's published offers: every course in them, a free (₹0) order and the usual
+// access email for each. An offer they already have in full is skipped.
+export async function giveStudentOffers(userId, offerIds) {
+  const { creator } = await requireModule("students", "/dashboard/students");
+  if (creator.isDemo) return { error: DEMO };
+  if (!isId(userId)) return { error: "Student not found." };
+  const wanted = [...new Set((Array.isArray(offerIds) ? offerIds : []).map(String))];
+  if (!wanted.length) return { error: "Pick at least one offer." };
+  if (wanted.length > MAX_OFFERS) return { error: `Pick up to ${MAX_OFFERS} offers at a time.` };
+  const user = await db.user.findFirst({ where: { id: String(userId), enrollments: { some: { course: { creatorId: creator.id } } } } });
+  if (!user) return { error: "Student not found." };
+  const offers = await db.offer.findMany({
+    where: { id: { in: wanted }, creatorId: creator.id, status: "PUBLISHED", items: { some: { course: { status: "PUBLISHED" } } } },
+    include: { items: { include: { course: { select: { status: true } } } }, creator: { select: { displayName: true } } },
+    orderBy: { createdAt: "asc" },
+  });
+  if (offers.length !== wanted.length) return { error: "Pick your published offers." };
+  let given = 0;
+  for (const offer of offers) {
+    const granted = await grantOffer({ offer, user, buyer: { name: user.name || "", email: user.email, phone: user.phone || "" } });
+    if (!granted.already) given++;
+  }
+  revalidatePath("/dashboard/students");
+  if (!given) return { error: "This student already has " + (offers.length === 1 ? "that offer." : "those offers.") };
+  return { ok: true, given, skipped: offers.length - given };
 }

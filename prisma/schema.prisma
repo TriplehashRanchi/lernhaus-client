@@ -165,6 +165,16 @@ model Offer {
   successMessage     String?
   // Where the buyer is sent straight after paying (the creator's own page), instead of our receipt.
   redirectUrl        String?
+  // Seconds the buyer sees our receipt before being sent to redirectUrl (0 = straight away).
+  redirectDelaySec   Int         @default(0)
+  // The receipt page's main button: the creator's own text and link instead of "Start learning", or no button at all.
+  buttonText         String?
+  buttonUrl          String?
+  buttonHidden       Boolean     @default(false)
+  // Extra questions asked at checkout: [{ id, title, help, optional }]. Empty = none.
+  customFields       Json?
+  // A tracking snippet (Facebook Pixel, Google Tag Manager...) the creator pastes; run on the offer page and the receipt.
+  customScript       String?     @db.Text
   status             OfferStatus @default(DRAFT)
   // Percent of a sale an affiliate earns; empty = affiliates are off for this offer.
   affiliatePercent   Int?
@@ -284,6 +294,10 @@ model Order {
   buyerName         String
   buyerEmail        String
   buyerPhone        String
+  // The buyer's answers to the offer's custom fields at checkout: [{ title, value }].
+  answers           Json?
+  // The full link the buyer came in through when it carried UTM tags (utm_source=...), so the creator sees where the sale came from.
+  utmLink           String?   @db.Text
   amountInr         Int // paise actually charged, so later price changes do not matter
   // Set when the payment is confirmed: the platform commission and what the creator earns from
   // this order (amountInr = commissionInr + creatorShareInr). 0 for free orders.

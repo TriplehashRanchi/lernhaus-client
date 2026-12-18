@@ -10,6 +10,7 @@ import { SoftForm } from "@/components/soft-form";
 import { StudentDetails } from "@/components/students/student-details";
 import { AddStudent } from "@/components/students/add-student";
 import { DeleteStudent } from "@/components/students/delete-student";
+import { GiveOffers } from "@/components/students/give-offers";
 import { BulkBar, HeaderCheck, RowCheck, StudentSelection } from "@/components/students/student-selection";
 
 export const metadata = { title: "Students" };
@@ -267,6 +268,7 @@ export default async function StudentsPage({ searchParams }) {
                     <td data-label="Actions" className={`px-4 py-4 align-middle ${stuck}`}>
                       <div className="flex items-center justify-end gap-2">
                         <StudentDetails userId={e.id} name={e.user.name || e.user.email} icon />
+                        {!creator.isDemo && <GiveOffers userId={e.id} name={e.user.name || e.user.email} />}
                         {!creator.isDemo && <DeleteStudent userId={e.id} name={e.user.name || e.user.email} />}
                       </div>
                     </td>

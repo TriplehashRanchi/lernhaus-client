@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/lib/db";
-import { addStudents, deleteStudent, deleteStudents, revokeCourse, revokeOffer, studentDetails } from "@/app/dashboard/students/actions";
+import { addStudents, deleteStudent, giveStudentOffers, offersForStudent, deleteStudents, revokeCourse, revokeOffer, studentDetails } from "@/app/dashboard/students/actions";
 import { resetDb, makeCreator, makeOffer, makeUser } from "../helpers/factory.js";
 
 let signedIn;
@@ -222,5 +222,46 @@ describe("deleting several students at once", () => {
     signedIn = { creator: { ...creator, isDemo: true }, user };
     expect((await deleteStudents([keep.id])).error).toMatch(/demo/);
     expect(await db.enrollment.count({ where: { userId: keep.id } })).toBe(1);
+  });
+});
+
+describe("giving an existing student more offers", () => {
+  it("lists the offers, marks the ones they have, and gives the rest", async () => {
+    const { creator, user } = await makeCreator();
+    signedIn = { creator, user };
+    const student = await makeUser();
+    const a = await makeOffer(creator, { priceInr: 100_000 });
+    const b = await makeOffer(creator, { priceInr: 200_000 });
+    await buy(a.offer, a.courses, student);
+
+    const list = await offersForStudent(student.id);
+    expect(list.offers.find((o) => o.id === a.offer.id).has).toBe(true);
+    expect(list.offers.find((o) => o.id === b.offer.id).has).toBe(false);
+    expect(list.offers.find((o) => o.id === a.offer.id).given).toBe(true);
+    expect(list.offers.find((o) => o.id === b.offer.id).given).toBe(false);
+
+    expect((await giveStudentOffers(student.id, [b.offer.id])).ok).toBe(true);
+    expect(await db.enrollment.count({ where: { userId: student.id, courseId: b.courses[0].id } })).toBe(1);
+    expect((await giveStudentOffers(student.id, [a.offer.id, b.offer.id])).error).toMatch(/already has/);
+  });
+
+  it("refuses another school's student, a draft offer and the demo", async () => {
+    const a = await makeCreator();
+    const b = await makeCreator();
+    const student = await makeUser();
+    const theirs = await makeOffer(b.creator);
+    await buy(theirs.offer, theirs.courses, student);
+    const mine = await makeOffer(a.creator);
+
+    signedIn = { creator: a.creator, user: a.user };
+    expect((await giveStudentOffers(student.id, [mine.offer.id])).error).toBe("Student not found.");
+    expect((await offersForStudent(student.id)).error).toBe("Student not found.");
+
+    const own = await makeUser();
+    await buy(mine.offer, mine.courses, own);
+    expect((await giveStudentOffers(own.id, [theirs.offer.id])).error).toBe("Pick your published offers.");
+
+    signedIn = { creator: { ...a.creator, isDemo: true }, user: a.user };
+    expect((await giveStudentOffers(own.id, [mine.offer.id])).error).toMatch(/demo/);
   });
 });

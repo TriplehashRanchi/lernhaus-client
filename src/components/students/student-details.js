@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Dialog as DrawerPrimitive } from "@base-ui/react/dialog";
-import { CalendarDays, CheckCircle2, Eye, Mail, Package, Phone, UserMinus, X } from "lucide-react";
+import { CalendarDays, CheckCircle2, ChevronDown, Eye, Mail, Package, Phone, UserMinus, X } from "lucide-react";
 import { revokeCourse, revokeOffer, studentDetails } from "@/app/dashboard/students/actions";
 import { askConfirm } from "@/components/confirm";
 import { useRunner } from "@/components/courses/use-runner";
@@ -56,6 +56,59 @@ function CourseRow({ c, onRevoke, busy }) {
   );
 }
 
+// One offer, closed until the coach opens it: its title and course count, then (opened) the courses with progress and what
+// the buyer told us at signup.
+function OfferBox({ o, onRevoke, onRevokeOffer, busy }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <section className="overflow-hidden rounded-xl border border-border">
+      <div className={cn("flex items-center gap-2 bg-muted/50 px-4 py-3 text-sm", open && "border-b border-border")}>
+        <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex min-w-0 flex-1 items-center gap-2 text-left font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+          <Package className="h-4 w-4 shrink-0 text-brand-600" aria-hidden />
+          <span className="min-w-0 flex-1">
+            <span className="block break-words">{o.title}</span>
+            <span className="block text-xs font-normal text-muted-foreground">
+              {o.courses.length} {o.courses.length === 1 ? "course" : "courses"}
+            </span>
+          </span>
+          <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-brand-700">
+            {open ? "Hide details" : "View details"}
+            <ChevronDown className={cn("h-4 w-4 transition-transform", open && "rotate-180")} aria-hidden />
+          </span>
+        </button>
+        <button type="button" disabled={busy} onClick={() => onRevokeOffer(o)} className="shrink-0 rounded-md px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50">
+          {o.id === "none" ? "Revoke all" : "Revoke offer"}
+        </button>
+      </div>
+      {open && (
+        <>
+          <ul className="divide-y divide-border">
+            {o.courses.map((c) => (
+              <CourseRow key={c.id} c={c} onRevoke={o.courses.length > 1 ? onRevoke : null} busy={busy} />
+            ))}
+          </ul>
+          {o.utm && (
+            <div className="border-t border-border bg-muted/30 px-4 py-3 text-sm">
+              <p className="text-xs text-muted-foreground">Came from (UTM link)</p>
+              <p className="mt-0.5 break-all font-medium">{o.utm}</p>
+            </div>
+          )}
+          {o.answers?.length > 0 && (
+            <dl className="space-y-2 border-t border-border bg-muted/30 px-4 py-3 text-sm">
+              {o.answers.map((a) => (
+                <div key={`${a.title}:${a.value}`}>
+                  <dt className="text-xs text-muted-foreground">{a.title}</dt>
+                  <dd className="break-words font-medium">{a.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
 function Body({ data, onRevoke, onRevokeOffer, busy }) {
   return (
     <div className="space-y-7">
@@ -69,23 +122,7 @@ function Body({ data, onRevoke, onRevokeOffer, busy }) {
         <h3 className="mb-3 text-sm font-semibold">Offers ({data.offers.length})</h3>
         <div className="space-y-4">
           {data.offers.map((o) => (
-            <section key={o.id} className="overflow-hidden rounded-xl border border-border">
-              <h4 className="flex items-center gap-2 border-b border-border bg-muted/50 px-4 py-3 text-sm font-semibold">
-                <Package className="h-4 w-4 shrink-0 text-brand-600" aria-hidden />
-                <span className="min-w-0 flex-1 break-words">{o.title}</span>
-                <span className="shrink-0 text-xs font-normal text-muted-foreground">
-                  {o.courses.length} {o.courses.length === 1 ? "course" : "courses"}
-                </span>
-                <button type="button" disabled={busy} onClick={() => onRevokeOffer(o)} className="shrink-0 rounded-md px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50">
-                  {o.id === "none" ? "Revoke all" : "Revoke offer"}
-                </button>
-              </h4>
-              <ul className="divide-y divide-border">
-                {o.courses.map((c) => (
-                  <CourseRow key={c.id} c={c} onRevoke={o.courses.length > 1 ? onRevoke : null} busy={busy} />
-                ))}
-              </ul>
-            </section>
+            <OfferBox key={o.id} o={o} onRevoke={onRevoke} onRevokeOffer={onRevokeOffer} busy={busy} />
           ))}
         </div>
       </div>

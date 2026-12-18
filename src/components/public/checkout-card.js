@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore, useTransition } from "react";
+import { useEffect, useState, useSyncExternalStore, useTransition } from "react";
 import { CheckCircle2, ChevronDown, TicketPercent, X } from "lucide-react";
 import { confirmPayment, previewCoupon, startCheckout } from "@/app/c/actions";
 import { IndiaFlag } from "@/components/icons/india-flag";
@@ -59,7 +59,7 @@ function AlreadyOwned({ result }) {
 // The right-hand panel of the offer page: who is buying, what it costs, and the pay button.
 // The form reads its values from the DOM at submit time, so text typed before the page finished
 // loading is never lost.
-export function CheckoutCard({ offerId, title, type, priceInr, compareAtPriceInr, viewer, disabledReason, demo = false }) {
+export function CheckoutCard({ offerId, title, type, priceInr, compareAtPriceInr, viewer, disabledReason, demo = false, customFields = [] }) {
   const hydrated = useSyncExternalStore(() => () => {}, () => true, () => false);
   const [errors, setErrors] = useState({});
   const [notice, setNotice] = useState("");
@@ -79,6 +79,11 @@ export function CheckoutCard({ offerId, title, type, priceInr, compareAtPriceInr
   const showCompare = !free && compareAtPriceInr != null && compareAtPriceInr > priceInr;
   const phoneDigits = viewer?.phone ? viewer.phone.replace(/^\+91/, "") : "";
   const busy = pending || phase !== "idle";
+
+  // Remember a UTM link when the buyer lands with one, in case the address changes before they pay.
+  useEffect(() => {
+    if (window.location.search.includes("utm_")) sessionStorage.setItem(`utm:${offerId}`, window.location.href);
+  }, [offerId]);
 
   // A successful purchase has a receipt page. Load it fresh so it sees the new session.
   function goToReceipt(out) {
@@ -185,6 +190,9 @@ export function CheckoutCard({ offerId, title, type, priceInr, compareAtPriceInr
       email: String(fd.get("email") ?? ""),
       phone: String(fd.get("phone") ?? ""),
       coupon: applied?.code ?? "",
+      // The link the buyer came in through, when it carried UTM tags (kept from the first visit in this tab).
+      utm: window.location.search.includes("utm_") ? window.location.href : sessionStorage.getItem(`utm:${offerId}`) ?? "",
+      answers: Object.fromEntries(customFields.map((f) => [f.id, String(fd.get(`cf_${f.id}`) ?? "")])),
     };
     const checks = {
       name: nameSchema.safeParse(values.name),
@@ -193,6 +201,7 @@ export function CheckoutCard({ offerId, title, type, priceInr, compareAtPriceInr
     };
     const next = {};
     for (const [k, r] of Object.entries(checks)) if (!r.success) next[k] = r.error.issues[0].message;
+    for (const f of customFields) if (!f.optional && !values.answers[f.id].trim()) next[f.id] = `${f.title}: this field is required`;
     setErrors(next);
     if (Object.keys(next).length) return;
 
@@ -285,6 +294,35 @@ export function CheckoutCard({ offerId, title, type, priceInr, compareAtPriceInr
                 className={cn(rowInput, "min-w-0 flex-1")}
               />
             </div>
+            {customFields.map((f) => (
+              <div key={f.id}>
+                <label htmlFor={`buyer-cf-${f.id}`} className="sr-only">
+                  {f.title}
+                </label>
+                {f.type === "dropdown" ? (
+                  <select id={`buyer-cf-${f.id}`} name={`cf_${f.id}`} defaultValue="" aria-invalid={Boolean(errors[f.id])} className={rowInput}>
+                    <option value="">{f.optional ? `${f.title} (optional)` : f.title}</option>
+                    {(f.options ?? []).map((o) => (
+                      <option key={o} value={o}>
+                        {o}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    id={`buyer-cf-${f.id}`}
+                    name={`cf_${f.id}`}
+                    placeholder={f.optional ? `${f.title} (optional)` : f.title}
+                    title={f.help || undefined}
+                    maxLength={300}
+                    autoComplete="off"
+                    aria-invalid={Boolean(errors[f.id])}
+                    className={rowInput}
+                  />
+                )}
+                {f.help && <p className="px-4 pb-2 text-xs text-muted-foreground">{f.help}</p>}
+              </div>
+            ))}
           </div>
           {messages.length > 0 && (
             <ul className="mt-3 space-y-1">

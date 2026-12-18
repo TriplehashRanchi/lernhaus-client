@@ -62,7 +62,7 @@ export async function resolveBuyerAccount({ name, email, phone }) {
 // Returns { already: true } when the user already had everything.
 //   coupon: { id, code, discountInr } when a coupon brought the price to ₹0; it is recorded on the
 //   order and counted once.
-export async function grantOffer({ offer, user, buyer, amountInr = 0, razorpay = null, coupon = null }) {
+export async function grantOffer({ offer, user, buyer, amountInr = 0, razorpay = null, coupon = null, answers = null, utmLink = null }) {
   const courseIds = offer.items.filter((i) => i.course.status === "PUBLISHED").map((i) => i.courseId);
   // An offer with no courses is a payment page: every purchase is a new order, with nothing to unlock.
   const paymentPage = offer.items.length === 0;
@@ -86,6 +86,8 @@ export async function grantOffer({ offer, user, buyer, amountInr = 0, razorpay =
         buyerEmail: buyer.email,
         buyerPhone: buyer.phone,
         amountInr,
+        ...(answers ? { answers } : {}),
+        ...(utmLink ? { utmLink } : {}),
         status: "PAID",
         paidAt: new Date(),
         ...(razorpay ?? {}),

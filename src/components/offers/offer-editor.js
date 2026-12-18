@@ -8,6 +8,8 @@ import { ArrowDown, ArrowUp, ImageIcon, Plus, X } from "lucide-react";
 import { saveOffer, setOfferStatus } from "@/app/dashboard/offers/actions";
 import { RichTextEditor } from "@/components/rich-text-editor";
 import { OfferPreview } from "@/components/offers/offer-preview";
+import { CustomFields } from "@/components/offers/custom-fields";
+import { SwitchRow } from "@/components/offers/switch-row";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { rupeesToPaise } from "@/lib/money";
@@ -64,6 +66,14 @@ export function OfferEditor({ offer, creatorName, creatorSlug, courses }) {
   // After payment: our receipt page, or straight to the creator's own link (like Razorpay).
   const [afterPay, setAfterPay] = useState(offer?.redirectUrl ? "redirect" : "receipt");
   const [redirectUrl, setRedirectUrl] = useState(offer?.redirectUrl ?? "");
+  const [customFields, setCustomFields] = useState(offer?.customFields ?? []);
+  const [customScript, setCustomScript] = useState(offer?.customScript ?? "");
+  const [scriptOn, setScriptOn] = useState(Boolean(offer?.customScript));
+  const [buttonOn, setButtonOn] = useState(Boolean(offer?.buttonText || offer?.buttonUrl || offer?.buttonHidden));
+  const [buttonText, setButtonText] = useState(offer?.buttonText ?? "");
+  const [buttonUrl, setButtonUrl] = useState(offer?.buttonUrl ?? "");
+  const [buttonHidden, setButtonHidden] = useState(Boolean(offer?.buttonHidden));
+  const [redirectDelay, setRedirectDelay] = useState(String(offer?.redirectDelaySec ?? 0));
   const [courseIds, setCourseIds] = useState(offer?.courseIds ?? []);
   const [coverFile, setCoverFile] = useState(null);
   const [coverPreview, setCoverPreview] = useState(offer?.coverUrl ?? null);
@@ -133,6 +143,12 @@ export function OfferEditor({ offer, creatorName, creatorSlug, courses }) {
     fd.set("slugAuto", slugEdited ? "0" : "1");
     fd.set("successMessage", successMessage);
     fd.set("redirectUrl", afterPay === "redirect" ? redirectUrl : "");
+    fd.set("customFields", JSON.stringify(customFields));
+    fd.set("customScript", scriptOn ? customScript : "");
+    fd.set("redirectDelay", redirectDelay);
+    fd.set("buttonText", buttonOn ? buttonText : "");
+    fd.set("buttonUrl", buttonOn ? buttonUrl : "");
+    fd.set("buttonHidden", buttonOn && buttonHidden ? "1" : "0");
     fd.set("courseIds", JSON.stringify(courseIds));
     if (coverFile) fd.set("cover", coverFile);
     if (removeCover) fd.set("removeCover", "1");
@@ -154,7 +170,7 @@ export function OfferEditor({ offer, creatorName, creatorSlug, courses }) {
           const fe = res.fieldErrors;
           setErrors({ ...fe, price: fe.price ?? fe.priceInr, compareAtPrice: fe.compareAtPrice ?? fe.compareAtPriceInr });
           // Jump to the tab that holds the first problem.
-          if (fe.successMessage || fe.redirectUrl) setTab("success");
+          if (fe.successMessage || fe.redirectUrl || fe.redirectDelaySec || fe.buttonText || fe.buttonUrl || fe.customFields || fe.customScript) setTab("success");
           else if (fe.courseIds) setTab("content");
           else setTab("details");
         }
@@ -515,44 +531,43 @@ export function OfferEditor({ offer, creatorName, creatorSlug, courses }) {
 
           {tab === "success" && (
             <div className="space-y-6">
-              <fieldset>
-                <legend className="text-sm font-medium">After payment</legend>
-                <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                  {[
-                    { value: "receipt", title: "Show the receipt", text: "Our confirmation page, with your message below." },
-                    { value: "redirect", title: "Send them to a link", text: "Straight to your own page, like a thank-you page or a WhatsApp group." },
-                  ].map((o) => (
-                    <label key={o.value} className="flex cursor-pointer gap-3 rounded-xl border border-border p-4 hover:bg-muted has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50">
-                      <input type="radio" name="offer-after-pay" value={o.value} checked={afterPay === o.value} onChange={() => setAfterPay(o.value)} className="mt-1 size-4 accent-brand-600" />
-                      <span>
-                        <span className="block text-sm font-semibold">{o.title}</span>
-                        <span className="mt-0.5 block text-sm text-muted-foreground">{o.text}</span>
-                      </span>
-                    </label>
-                  ))}
+              <SwitchRow label="Add custom script" info="Facebook Pixel, Google Tag Manager or your own tracking script" checked={scriptOn} onChange={setScriptOn}>
+                <textarea
+                  id="offer-script"
+                  aria-label="Custom script"
+                  value={customScript}
+                  onChange={(e) => setCustomScript(e.target.value)}
+                  maxLength={10000}
+                  rows={6}
+                  spellCheck={false}
+                  aria-invalid={Boolean(errors.customScript)}
+                  placeholder="<script>…</script>"
+                  className="w-full rounded-lg border border-border bg-background px-4 py-3 font-mono text-xs outline-none focus:border-ring focus:ring-3 focus:ring-ring/50"
+                />
+                <p className="text-sm text-muted-foreground">Add your Facebook Pixel snippet, Google Tag Manager code or other tracking script to track conversions. It runs on this offer&apos;s page and on the receipt page (not when buyers are sent straight to your own link).</p>
+                {errors.customScript && <p role="alert" className="text-sm text-destructive">{errors.customScript}</p>}
+              </SwitchRow>
+              <SwitchRow label="Customise button" info="Change the button on the receipt page, or hide it" checked={buttonOn} onChange={setButtonOn}>
+                <div className="relative">
+                  <input aria-label="Button text" value={buttonText} onChange={(e) => setButtonText(e.target.value)} maxLength={20} placeholder="Button text, like Join WhatsApp Group" aria-invalid={Boolean(errors.buttonText)} className="h-12 w-full rounded-lg border border-border bg-background px-4 pr-16 text-base outline-none placeholder:text-slate-500 focus:border-ring focus:ring-3 focus:ring-ring/50 aria-invalid:border-destructive" />
+                  <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">{buttonText.length} / 20</span>
                 </div>
-              </fieldset>
-              {afterPay === "redirect" && (
-                <Field
-                  label="Link"
-                  htmlFor="offer-redirect"
-                  required
-                  hint="We add status, order_id and payment_id to the address, so your page can tell who paid. The buyer still gets the receipt by email."
-                  error={errors.redirectUrl}
-                >
-                  <input
-                    id="offer-redirect"
-                    type="url"
-                    inputMode="url"
-                    value={redirectUrl}
-                    onChange={(e) => setRedirectUrl(e.target.value)}
-                    maxLength={500}
-                    placeholder="https://example.com/thank-you"
-                    aria-invalid={Boolean(errors.redirectUrl)}
-                    className="h-11 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-ring focus:ring-3 focus:ring-ring/50"
-                  />
-                </Field>
-              )}
+                {errors.buttonText && <p role="alert" className="text-sm text-destructive">{errors.buttonText}</p>}
+                <input aria-label="Button link" type="url" inputMode="url" value={buttonUrl} onChange={(e) => setButtonUrl(e.target.value)} maxLength={500} placeholder="https://chat.whatsapp.com/…" aria-invalid={Boolean(errors.buttonUrl)} className="h-12 w-full rounded-lg border border-border bg-background px-4 text-base outline-none placeholder:text-slate-500 focus:border-ring focus:ring-3 focus:ring-ring/50 aria-invalid:border-destructive" />
+                {errors.buttonUrl && <p role="alert" className="text-sm text-destructive">{errors.buttonUrl}</p>}
+                <label className="flex cursor-pointer items-center gap-3 text-base">
+                  <input type="checkbox" checked={buttonHidden} onChange={(e) => setButtonHidden(e.target.checked)} className="h-5 w-5 accent-primary" />
+                  Hide button
+                </label>
+                <p className="text-sm text-muted-foreground">Replaces the &quot;Start learning&quot; button on the receipt page with your own text and link. Tick Hide button to show no button.</p>
+              </SwitchRow>
+              <SwitchRow label="Redirect URL" info="Send buyers to your own page after they pay" checked={afterPay === "redirect"} onChange={(on) => setAfterPay(on ? "redirect" : "receipt")}>
+                <input id="offer-redirect" aria-label="Redirect URL" type="url" inputMode="url" value={redirectUrl} onChange={(e) => setRedirectUrl(e.target.value)} maxLength={500} placeholder="https://example.com/thank-you" aria-invalid={Boolean(errors.redirectUrl)} className="h-12 w-full rounded-lg border border-border bg-background px-4 text-base outline-none placeholder:text-slate-500 focus:border-ring focus:ring-3 focus:ring-ring/50 aria-invalid:border-destructive" />
+                {errors.redirectUrl && <p role="alert" className="text-sm text-destructive">{errors.redirectUrl}</p>}
+                <input id="offer-redirect-delay" aria-label="Seconds to wait before redirecting" type="number" inputMode="numeric" min={0} max={10} value={redirectDelay} onChange={(e) => setRedirectDelay(e.target.value)} placeholder="0" className="h-12 w-full rounded-lg border border-border bg-background px-4 text-base outline-none placeholder:text-slate-500 focus:border-ring focus:ring-3 focus:ring-ring/50 aria-invalid:border-destructive" />
+                <p className="text-sm text-muted-foreground">Max 10 seconds / Min 0. At 0 buyers go straight to your link; otherwise they see the receipt first, then are sent on.</p>
+                <p className="text-sm text-muted-foreground">We add status, order_id and payment_id to the address, so your page can tell who paid. The buyer still gets the receipt by email.</p>
+              </SwitchRow>
               <Field
                 label="Success message"
                 htmlFor="offer-success"
@@ -571,6 +586,8 @@ export function OfferEditor({ offer, creatorName, creatorSlug, courses }) {
                 />
                 <p className="mt-1 text-right text-xs text-muted-foreground">{successMessage.length} / 500</p>
               </Field>
+              <CustomFields value={customFields} onChange={setCustomFields} />
+              {errors.customFields && <p role="alert" className="text-sm text-destructive">{errors.customFields}</p>}
             </div>
           )}
         </div>

@@ -8,6 +8,74 @@ export const MAX_PRICE_PAISE = 50_000_000; // ₹5,00,000
 export const TITLE_MAX = 100;
 export const SUCCESS_MAX = 500;
 export const REDIRECT_MAX = 500;
+export const MAX_CUSTOM_FIELDS = 10;
+export const FIELD_TITLE_MAX = 80;
+export const FIELD_HELP_MAX = 200;
+export const ANSWER_MAX = 300;
+export const MAX_OPTIONS = 20;
+export const BUTTON_TEXT_MAX = 20;
+export const SCRIPT_MAX = 10000;
+
+// The extra questions a creator adds to checkout: a short-text box or a dropdown (pick one of the options) each, with a title, optional help text, and whether
+// the buyer may leave it empty. A hidden field is not shown at checkout: every order simply gets its fixed value (to tell
+// offers or sources apart in the answers). Saved on the offer as [{ id, title, help, optional, hidden, value, type, options }].
+export const customFieldsSchema = z
+  .array(
+    z.object({
+      id: z.string().trim().min(1).max(40),
+      title: z.string().trim().min(1, "Enter a title").max(FIELD_TITLE_MAX, `Use ${FIELD_TITLE_MAX} characters or fewer`),
+      help: z.string().trim().max(FIELD_HELP_MAX, `Use ${FIELD_HELP_MAX} characters or fewer`),
+      type: z.enum(["text", "dropdown"]).default("text"),
+      options: z.array(z.string().trim().min(1).max(FIELD_TITLE_MAX)).max(MAX_OPTIONS).default([]),
+      optional: z.boolean(),
+      hidden: z.boolean().default(false),
+      value: z.string().trim().max(ANSWER_MAX, `Use ${ANSWER_MAX} characters or fewer`).default(""),
+    })
+      .refine((f) => !f.hidden || f.value, { message: "Enter the value for a hidden field" })
+      .refine((f) => f.type !== "dropdown" || (!f.hidden && new Set(f.options).size >= 2), { message: "Add at least two different options to a dropdown" })
+  )
+  .max(MAX_CUSTOM_FIELDS, `Add up to ${MAX_CUSTOM_FIELDS} fields`);
+
+// The link the buyer arrived through, kept when it carries UTM tags: an http(s) address with at least one utm_ parameter,
+// at most 1000 characters. Anything else is dropped (null).
+export function cleanUtmLink(raw) {
+  const text = String(raw ?? "").trim();
+  if (!text || text.length > 1000) return null;
+  let url;
+  try {
+    url = new URL(text);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+  if (![...url.searchParams.keys()].some((k) => k.toLowerCase().startsWith("utm_"))) return null;
+  return url.href;
+}
+
+// Checks the buyer's answers against the offer's fields (from our database, never the browser's copy). Returns
+// { answers: [{ title, value }] } in the fields' order, or { error, fieldErrors: { [fieldId]: message } }.
+export function checkAnswers(fields, given) {
+  const list = Array.isArray(fields) ? fields : [];
+  const raw = given && typeof given === "object" ? given : {};
+  const answers = [];
+  const fieldErrors = {};
+  for (const f of list) {
+    if (f.hidden) {
+      if (f.value) answers.push({ title: f.title, value: String(f.value).slice(0, ANSWER_MAX) });
+      continue;
+    }
+    const value = String(raw[f.id] ?? "").replace(/\s+/g, " ").trim().slice(0, ANSWER_MAX + 1);
+    if (!value) {
+      if (!f.optional) fieldErrors[f.id] = "This field is required";
+      continue;
+    }
+    if (f.type === "dropdown" && !(f.options ?? []).includes(value)) fieldErrors[f.id] = "Pick one of the options";
+    else if (value.length > ANSWER_MAX) fieldErrors[f.id] = `Use ${ANSWER_MAX} characters or fewer`;
+    else answers.push({ title: f.title, value });
+  }
+  if (Object.keys(fieldErrors).length) return { error: "Please check your details.", fieldErrors };
+  return { answers };
+}
 
 // Shape of a saved offer after the form values are parsed. Prices are already in paise.
 // `currentSlug` is the link of the offer being edited (null for a new one): keeping it is allowed even if it is now a
@@ -24,6 +92,26 @@ export const offerSchema = (currentSlug = null) =>
       priceInr: z.number().int().min(0).max(MAX_PRICE_PAISE),
       compareAtPriceInr: z.number().int().min(0).max(MAX_PRICE_PAISE).nullable(),
       slug: slugSchemaKeeping(currentSlug),
+      // The receipt's button: the creator's text and link (empty = our "Start learning"), or hidden.
+      buttonText: z.string().trim().max(BUTTON_TEXT_MAX, `Use ${BUTTON_TEXT_MAX} characters or fewer`).default(""),
+      buttonUrl: z
+        .string()
+        .trim()
+        .max(REDIRECT_MAX, `Use ${REDIRECT_MAX} characters or fewer`)
+        .transform((v, ctx) => {
+          if (!v) return null;
+          const url = parseWebUrl(v);
+          if (!url) {
+            ctx.addIssue({ code: "custom", message: "Enter a web address, like https://chat.whatsapp.com/abc" });
+            return z.NEVER;
+          }
+          return url;
+        })
+        .default(null),
+      buttonHidden: z.boolean().default(false),
+      redirectDelaySec: z.number().int().min(0, "Use 0 to 10 seconds").max(10, "Use 0 to 10 seconds").default(0),
+      customFields: customFieldsSchema.default([]),
+      customScript: z.string().trim().max(SCRIPT_MAX, `Use ${SCRIPT_MAX} characters or fewer`).default(""),
       successMessage: z.string().trim().max(SUCCESS_MAX, `Use ${SUCCESS_MAX} characters or fewer`),
       courseIds: z.array(z.string().min(1)).max(50),
       // Empty = show our receipt. Otherwise an http(s) address; "example.com/thanks" gets https:// added.
@@ -42,6 +130,9 @@ export const offerSchema = (currentSlug = null) =>
         }),
     })
     .superRefine((v, ctx) => {
+      if (!v.buttonHidden && Boolean(v.buttonText) !== Boolean(v.buttonUrl)) {
+        ctx.addIssue({ code: "custom", path: [v.buttonText ? "buttonUrl" : "buttonText"], message: "Add both the button text and its link" });
+      }
       if (v.type === "ONE_TIME") {
         if (v.priceInr < MIN_PRICE_PAISE) {
           ctx.addIssue({ code: "custom", path: ["price"], message: "The minimum price is ₹1" });

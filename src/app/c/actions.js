@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { completePaidOrder, grantOffer, resolveBuyerAccount } from "@/lib/fulfil";
 import { createRazorpayOrder, orderMode, paymentsConfigured, publicKeyId, verifyPaymentSignature } from "@/lib/razorpay";
 import { receiptPath } from "@/lib/receipt";
-import { redirectTarget } from "@/lib/offers";
+import { checkAnswers, cleanUtmLink, redirectTarget } from "@/lib/offers";
 import { emailSchema, nameSchema, phoneSchema } from "@/lib/validation";
 import { isAdminEmail } from "@/lib/admin-emails";
 import { clientIp, rateLimit, waitText } from "@/lib/rate-limit";
@@ -42,6 +42,8 @@ function finish({ user, offer, already, viewerId, order }) {
 // everything there is no new order, so the checkout just says so.
 function afterPurchase({ offer, already, order }) {
   if (offer.redirectUrl) {
+    // With a delay, a new purchase shows our receipt first, and the receipt page sends the buyer on.
+    if (order && !already && offer.redirectDelaySec > 0) return receiptPath({ creatorSlug: offer.creator.slug, offerSlug: offer.slug, orderId: order.id });
     if (order && !already) return redirectTarget({ redirectUrl: offer.redirectUrl, order, status: order.amountInr > 0 ? "paid" : "registered" });
     if (already) return redirectTarget({ redirectUrl: offer.redirectUrl, status: "already_owned" });
   }
@@ -97,6 +99,12 @@ export async function startCheckout(offerId, details) {
   // No courses at all is a payment page; courses that are all unpublished means it isn't ready.
   if (offer.items.length > 0 && published.length === 0) return { error: "This offer is not ready yet. Please check back soon." };
 
+  // The answers to the offer's custom fields, checked against the fields saved in our database.
+  const checked = checkAnswers(offer.customFields, details?.answers);
+  if (checked.error) return checked;
+  const answers = checked.answers.length ? checked.answers : null;
+  const utmLink = cleanUtmLink(details?.utm);
+
   // A coupon is checked again here from the database; the price shown in the browser is only a preview.
   let applied = null;
   const couponCode = String(details?.coupon ?? "").trim();
@@ -122,7 +130,7 @@ export async function startCheckout(offerId, details) {
 
     if (offer.type === "FREE") {
       const { user } = await resolveBuyerAccount(buyer);
-      const granted = await grantOffer({ offer, user, buyer });
+      const granted = await grantOffer({ offer, user, buyer, answers, utmLink });
       return finish({ user, offer, already: granted.already, viewerId: viewer, order: granted.order });
     }
 
@@ -134,6 +142,8 @@ export async function startCheckout(offerId, details) {
         user,
         buyer,
         amountInr: 0,
+        answers,
+        utmLink,
         coupon: { id: applied.coupon.id, code: applied.coupon.code, discountInr: applied.discountInr },
       });
       return finish({ user, offer, already: granted.already, viewerId: viewer, order: granted.order });
@@ -171,6 +181,8 @@ export async function startCheckout(offerId, details) {
         buyerName: buyer.name,
         buyerEmail: buyer.email,
         buyerPhone: buyer.phone,
+        ...(answers ? { answers } : {}),
+        ...(utmLink ? { utmLink } : {}),
         amountInr, // always worked out from our database (price minus any coupon)
         status: "CREATED",
         testMode: mode === "test",

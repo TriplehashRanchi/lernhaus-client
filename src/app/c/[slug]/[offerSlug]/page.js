@@ -6,6 +6,7 @@ import { formatInr } from "@/lib/money";
 import { richToText, sanitizeRichText } from "@/lib/rich-text";
 import { site } from "@/lib/site";
 import { CheckoutCard } from "@/components/public/checkout-card";
+import { CustomScript } from "@/components/public/custom-script";
 import { TrackAffiliate } from "@/components/affiliates/track-click";
 import Loading from "./loading";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -73,6 +74,7 @@ async function OfferContent({ params }) {
       )}
 
       {published && <TrackAffiliate offerId={offer.id} />}
+      {published && !creator.isDemo && offer.customScript && <CustomScript snippet={offer.customScript} id={`offer-${offer.id}`} />}
 
       {/* Two halves: the offer on white, the payment panel on grey. */}
       <div className="grid min-h-screen lg:grid-cols-2">
@@ -148,6 +150,7 @@ async function OfferContent({ params }) {
               priceInr={offer.priceInr}
               compareAtPriceInr={offer.compareAtPriceInr}
               demo={creator.isDemo}
+              customFields={Array.isArray(offer.customFields) ? offer.customFields.filter((f) => !f.hidden).map(({ id, title, help, optional, type, options }) => ({ id, title, help, optional, type, options })) : []}
               viewer={viewer.user ? { name: viewer.user.name, email: viewer.user.email, phone: viewer.user.phone } : null}
               disabledReason={published ? "" : "This is a preview. Publish the offer to let people buy it."}
             />
