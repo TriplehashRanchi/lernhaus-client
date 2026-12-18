@@ -7,14 +7,21 @@ import { EmptyState } from "@/components/empty-state";
 import { Pager } from "@/components/dashboard/pager";
 import { cn } from "@/lib/utils";
 import { SoftForm } from "@/components/soft-form";
+import { StudentDetails } from "@/components/students/student-details";
+import { AddStudent } from "@/components/students/add-student";
+import { DeleteStudent } from "@/components/students/delete-student";
+import { BulkBar, HeaderCheck, RowCheck, StudentSelection } from "@/components/students/student-selection";
 
 export const metadata = { title: "Students" };
 
 const PAGE_SIZE = 25;
-const SORTS = ["joined", "progress", "name"];
+const SORTS = ["joined", "name"];
 // An MVP-sized safety limit. Searching, sorting and paging happen in memory over at most this
 // many enrollments; a creator with more students than this needs database-side paging.
 const MAX_ROWS = 5000;
+
+// The Actions column stays in view while the table scrolls sideways (same as the Leads table).
+const stuck = "md:sticky md:right-0 md:bg-background md:before:pointer-events-none md:before:absolute md:before:inset-y-0 md:before:-left-4 md:before:w-4 md:before:bg-gradient-to-r md:before:from-transparent md:before:to-slate-900/[0.06]";
 
 const one = (v) => (typeof v === "string" ? v : "");
 
@@ -27,30 +34,31 @@ export default async function StudentsPage({ searchParams }) {
   const dir = sp.dir === "asc" ? "asc" : "desc";
   const page = Math.max(1, parseInt(one(sp.page), 10) || 1);
 
-  const courses = await db.course.findMany({
+  const offers = await db.offer.findMany({
     where: { creatorId: creator.id },
     orderBy: { title: "asc" },
     select: { id: true, title: true },
   });
-  const courseId = courses.some((c) => c.id === sp.course) ? sp.course : "";
+  const giveOffers = creator.isDemo ? [] : await db.offer.findMany({ where: { creatorId: creator.id, status: "PUBLISHED", items: { some: { course: { status: "PUBLISHED" } } } }, orderBy: { title: "asc" }, select: { id: true, title: true } });
+  const offerId = offers.some((o) => o.id === sp.offer) ? sp.offer : "";
 
   const enrollments = await db.enrollment.findMany({
     where: {
       course: { creatorId: creator.id },
-      ...(courseId ? { courseId } : {}),
+      ...(offerId ? { order: { offerId } } : {}),
       ...(q ? { user: { OR: [{ name: { contains: q, mode: "insensitive" } }, { email: { contains: q, mode: "insensitive" } }, { phone: { contains: q } }] } } : {}),
     },
     orderBy: { createdAt: "desc" },
     take: MAX_ROWS,
     include: {
       user: { select: { id: true, name: true, email: true, phone: true } },
-      course: { select: { id: true, title: true } },
+      order: { select: { offer: { select: { id: true, title: true, priceInr: true } } } },
     },
   });
 
   // Progress: how many of a course's lessons each student has completed.
   const lessons = await db.lesson.findMany({
-    where: { module: { course: { creatorId: creator.id, ...(courseId ? { id: courseId } : {}) } } },
+    where: { module: { course: { creatorId: creator.id } } },
     select: { id: true, module: { select: { courseId: true } } },
   });
   const courseOfLesson = new Map(lessons.map((l) => [l.id, l.module.courseId]));
@@ -66,14 +74,28 @@ export default async function StudentsPage({ searchParams }) {
     doneCount.set(key, (doneCount.get(key) ?? 0) + 1);
   }
 
-  const all = enrollments.map((e) => {
+  // One row per student: the offers they bought, when they first joined and their progress over all their courses.
+  const students = new Map();
+  const finished = new Set(); // students who finished at least one course
+  const byHand = new Set(); // students given a course by the coach, with no order
+  for (const e of enrollments) {
     const total = lessonCount.get(e.courseId) ?? 0;
     const n = doneCount.get(`${e.userId}:${e.courseId}`) ?? 0;
-    return { ...e, total, n, pct: total ? Math.round((n / total) * 100) : 0 };
-  });
+    if (total > 0 && n === total) finished.add(e.userId);
+    const s = students.get(e.userId) ?? { id: e.userId, user: e.user, createdAt: e.createdAt, offer: null, byHand: false, courses: 0, total: 0, n: 0 };
+    if (e.createdAt < s.createdAt) s.createdAt = e.createdAt;
+    if (!e.orderId) (byHand.add(e.userId), (s.byHand = true));
+    const offer = e.order?.offer;
+    // The table shows the offer with the highest price (the first one bought, if prices are equal).
+    if (offer && (!s.offer || offer.priceInr > s.offer.priceInr)) s.offer = offer;
+    s.courses++;
+    s.total += total;
+    s.n += n;
+    students.set(e.userId, s);
+  }
+  const all = [...students.values()].map((s) => ({ ...s, pct: s.total ? Math.round((s.n / s.total) * 100) : 0 }));
   const sign = dir === "asc" ? 1 : -1;
   all.sort((a, b) => {
-    if (sort === "progress") return sign * (a.pct - b.pct || a.n - b.n);
     if (sort === "name") return sign * String(a.user.name || a.user.email).localeCompare(String(b.user.name || b.user.email));
     return sign * (a.createdAt.getTime() - b.createdAt.getTime());
   });
@@ -81,10 +103,9 @@ export default async function StudentsPage({ searchParams }) {
   const pages = Math.max(1, Math.ceil(all.length / PAGE_SIZE));
   const current = Math.min(page, pages);
   const rows = all.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
-  const uniqueStudents = new Set(all.map((e) => e.userId)).size;
-  const completed = all.filter((e) => e.total > 0 && e.n === e.total).length;
+  const uniqueStudents = all.length;
 
-  const state = { q, course: courseId, sort: sp.sort ? sort : "", dir: sp.dir ? dir : "" };
+  const state = { q, offer: offerId, sort: sp.sort ? sort : "", dir: sp.dir ? dir : "" };
   const href = (changes = {}) => {
     const merged = { ...state, ...changes };
     const params = new URLSearchParams();
@@ -92,12 +113,15 @@ export default async function StudentsPage({ searchParams }) {
     return `/dashboard/students${params.size ? `?${params}` : ""}`;
   };
   const sortHref = (key) => href({ sort: key, dir: sort === key && dir === "asc" ? "desc" : "asc", page: "" });
-  const filtered = Boolean(q || courseId);
+  const filtered = Boolean(q || offerId);
 
   if (!filtered && all.length === 0) {
     return (
       <div className="mx-auto max-w-6xl">
-        <h1 className="text-2xl font-semibold tracking-tight">Students</h1>
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-2xl font-semibold tracking-tight">Students</h1>
+          {!creator.isDemo && <AddStudent offers={giveOffers} />}
+        </div>
         <div className="mt-6">
           <EmptyState icon={Users} title="No students yet" description="Students who buy or join your courses will appear here with their progress." />
         </div>
@@ -118,13 +142,16 @@ export default async function StudentsPage({ searchParams }) {
 
   return (
     <div className="mx-auto max-w-7xl space-y-5">
-      <h1 className="text-2xl font-semibold tracking-tight">Students</h1>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold tracking-tight">Students</h1>
+        {!creator.isDemo && <AddStudent offers={giveOffers} />}
+      </div>
 
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 [&>*:first-child]:col-span-2 sm:[&>*:first-child]:col-span-1">
         {[
           ["Students", uniqueStudents],
-          ["Enrollments", all.length],
-          ["Completed a course", completed],
+          ["Added by me", byHand.size],
+          ["Completed a course", finished.size],
         ].map(([label, value]) => (
           <div key={label} className="rounded-2xl border border-border bg-background p-5">
             <dt className="text-sm text-muted-foreground">{label}</dt>
@@ -144,7 +171,7 @@ export default async function StudentsPage({ searchParams }) {
             aria-label="Search students"
             className="h-12 w-full rounded-lg border border-border bg-background pl-12 pr-3 text-base outline-none placeholder:text-slate-500 focus:border-ring focus:ring-3 focus:ring-ring/50"
           />
-          {Object.entries({ course: courseId, sort: sp.sort ? sort : "", dir: sp.dir ? dir : "" })
+          {Object.entries({ offer: offerId, sort: sp.sort ? sort : "", dir: sp.dir ? dir : "" })
             .filter(([, v]) => v !== "")
             .map(([k, v]) => (
               <input key={k} type="hidden" name={k} value={v} />
@@ -159,39 +186,43 @@ export default async function StudentsPage({ searchParams }) {
             </Link>
           </p>
         ) : (
+          <StudentSelection key={rows.map((r) => r.id).join(",")} pageIds={rows.map((r) => r.id)}>
+          <BulkBar />
           <div className="overflow-x-auto border-t border-border">
             <table className="stack-table w-full min-w-[820px] text-left text-sm">
               <thead>
                 <tr className="border-b border-border text-base">
-                  <th scope="col" className="px-6 py-5 font-semibold">
+                  {!creator.isDemo && <th scope="col" className="w-10 py-5 pl-6 pr-0"><HeaderCheck /></th>}
+                  <th scope="col" className={cn("py-5 pr-4 font-semibold", creator.isDemo ? "pl-6" : "pl-3")}>
                     <span className="flex items-center gap-1">
                       Student
                       {sortLink("name", "name")}
                     </span>
                   </th>
+                  <th scope="col" className={divider}>Contact</th>
                   <th scope="col" className={divider}>
                     <span className="flex items-center gap-1">
-                      Course
-                      <details key={`course-${courseId}`} className="relative">
+                      Offers
+                      <details key={`offer-${offerId}`} className="relative">
                         <summary
-                          aria-label="Filter by course"
+                          aria-label="Filter by offer"
                           className={cn(
                             "flex h-7 w-7 cursor-pointer list-none items-center justify-center rounded text-slate-500 hover:bg-muted hover:text-slate-900 [&::-webkit-details-marker]:hidden",
-                            courseId && "text-brand-600"
+                            offerId && "text-brand-600"
                           )}
                         >
                           <Filter className="h-4 w-4" aria-hidden />
                         </summary>
                         <ul className="absolute left-0 top-full z-20 mt-2 max-h-72 w-64 overflow-y-auto rounded-xl border border-border bg-popover p-1.5 text-sm font-normal shadow-lg">
                           <li>
-                            <Link href={href({ course: "", page: "" })} className={cn("block rounded-lg px-3 py-2 hover:bg-muted", !courseId && "bg-brand-50 font-semibold text-brand-700")}>
-                              All courses
+                            <Link href={href({ offer: "", page: "" })} className={cn("block rounded-lg px-3 py-2 hover:bg-muted", !offerId && "bg-brand-50 font-semibold text-brand-700")}>
+                              All offers
                             </Link>
                           </li>
-                          {courses.map((c) => (
-                            <li key={c.id}>
-                              <Link href={href({ course: c.id, page: "" })} className={cn("block rounded-lg px-3 py-2 hover:bg-muted", courseId === c.id && "bg-brand-50 font-semibold text-brand-700")}>
-                                {c.title}
+                          {offers.map((o) => (
+                            <li key={o.id}>
+                              <Link href={href({ offer: o.id, page: "" })} className={cn("block rounded-lg px-3 py-2 hover:bg-muted", offerId === o.id && "bg-brand-50 font-semibold text-brand-700")}>
+                                {o.title}
                               </Link>
                             </li>
                           ))}
@@ -205,34 +236,38 @@ export default async function StudentsPage({ searchParams }) {
                       {sortLink("joined", "joined date")}
                     </span>
                   </th>
-                  <th scope="col" className={divider}>
-                    <span className="flex items-center gap-1">
-                      Progress
-                      {sortLink("progress", "progress")}
-                    </span>
-                  </th>
+                  <th scope="col" className={`whitespace-nowrap px-4 py-5 text-right font-semibold ${stuck}`}>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((e) => (
                   <tr key={e.id} className="border-b border-border last:border-0">
-                    <td className="max-w-xs px-6 py-4 align-middle">
-                      <p className="break-words font-semibold">{e.user.name || "—"}</p>
-                      <p className="break-all text-muted-foreground">{e.user.email}</p>
+                    {!creator.isDemo && (
+                      <td className="w-10 py-4 pl-6 pr-0 align-middle">
+                        <RowCheck id={e.id} label={e.user.name || e.user.email} />
+                      </td>
+                    )}
+                    <td className={cn("max-w-xs py-4 pr-4 align-middle", creator.isDemo ? "pl-6" : "pl-3")}>
+                      <StudentDetails userId={e.id} name={e.user.name || "No name"} />
+                    </td>
+                    <td data-label="Contact" className="max-w-xs px-4 py-4 align-middle">
+                      <p className="break-all">{e.user.email}</p>
                       {e.user.phone && <p className="text-muted-foreground">{e.user.phone}</p>}
                     </td>
-                    <td data-label="Course" className="max-w-xs px-4 py-4 align-middle">
-                      <span className="break-words">{e.course.title}</span>
+                    <td data-label="Offers" className="max-w-xs px-4 py-4 align-middle">
+                      {e.offer ? (
+                        <span className="break-words">{e.offer.title}</span>
+                      ) : e.byHand ? (
+                        <span className="text-muted-foreground">Added by you</span>
+                      ) : (
+                        "—"
+                      )}
                     </td>
                     <td data-label="Joined" className="whitespace-nowrap px-4 py-4 align-middle">{formatDate(e.createdAt)}</td>
-                    <td data-label="Progress" className="px-4 py-4 align-middle">
-                      <div className="w-44">
-                        <div role="progressbar" aria-label={`Progress of ${e.user.name || e.user.email}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={e.pct} className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
-                          <div className="h-full rounded-full bg-primary" style={{ width: `${e.pct}%` }} />
-                        </div>
-                        <p className="mt-1.5 text-xs text-muted-foreground">
-                          {e.n} of {e.total} {e.total === 1 ? "lesson" : "lessons"} · {e.pct}%
-                        </p>
+                    <td data-label="Actions" className={`px-4 py-4 align-middle ${stuck}`}>
+                      <div className="flex items-center justify-end gap-2">
+                        <StudentDetails userId={e.id} name={e.user.name || e.user.email} icon />
+                        {!creator.isDemo && <DeleteStudent userId={e.id} name={e.user.name || e.user.email} />}
                       </div>
                     </td>
                   </tr>
@@ -240,6 +275,7 @@ export default async function StudentsPage({ searchParams }) {
               </tbody>
             </table>
           </div>
+          </StudentSelection>
         )}
 
         <Pager page={current} pages={pages} total={all.length} pageSize={PAGE_SIZE} hrefFor={(n) => href({ page: n > 1 ? n : "" })} />
