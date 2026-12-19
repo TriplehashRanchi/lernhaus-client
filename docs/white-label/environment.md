@@ -25,6 +25,7 @@ one. Every variable falls in one of three groups:
 | `NEXT_PUBLIC_LOGIN_CODE_LENGTH` = `6` | Our Supabase setup always uses 6-digit codes. |
 | `NEXT_PUBLIC_GOOGLE_AUTH` = `false` | Academies sign in with email codes only. |
 | `ADMIN_EMAILS` | Our own support email(s). |
+| `REVIEW_ACCOUNT_EMAIL`, `REVIEW_ACCOUNT_CODE` | The same sign-in for Apple and Google reviewers in every customer's app. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | One shared SES SMTP login for all academies. |
 | `R2_ACCOUNT_ID` | Our one Cloudflare account. |
 
@@ -66,6 +67,8 @@ AcademyPilot's Bunny "Allowed referrers" and in the `lms-bucket-private` CORS ru
 | `NEXT_PUBLIC_CUSTOMER` | Academy | ✓ | Picks the folder `customers/<id>/`: name, logo, colours, policies, academy mode. Unset means AcademyPilot. A name that has no folder stops the build ("Unknown customer"). | The folder name in the repo. | `astrohealer` |
 | `ACADEMY_OWNER_EMAIL` | Academy | | The one email that owns the school. Their first sign-in creates the school from the folder. Only matters while no school exists: changing it later does not move an existing school (see README, "Owner email"). This email always gets a sign-in code, even before it has an account. | The customer (the owner's email). While testing, our own email. | `owner@their-domain.in` |
 | `ADMIN_EMAILS` | Optional | | Comma-separated emails that see `/admin` (our support view). On an academy, set it to our support email so we can help them. Never the customer's email. | Us. | `support@hashboard.in` |
+| `REVIEW_ACCOUNT_EMAIL` | With a mobile app | | The email Apple and Google reviewers sign in with. Nothing to set up: the account is made at the first sign-in and gets every published course (on AcademyPilot, the demo school's). Must never be an owner's, team member's or admin's email. | Copy from an existing academy. | `app-review@our-domain` |
+| `REVIEW_ACCOUNT_CODE` | With a mobile app | | Its fixed code, as many digits as `NEXT_PUBLIC_LOGIN_CODE_LENGTH`. It opens every customer's courses, so give it only to the stores. If it leaks, change it on every customer and in both store listings. | Copy from an existing academy. | `######` |
 
 ## 2. Addresses
 
@@ -207,6 +210,8 @@ Paste into Coolify (the app > Environment Variables > **Developer view**), then 
 NEXT_PUBLIC_CUSTOMER=<id>
 ACADEMY_OWNER_EMAIL=
 ADMIN_EMAILS=
+REVIEW_ACCOUNT_EMAIL=
+REVIEW_ACCOUNT_CODE=
 NEXT_PUBLIC_APP_URL=
 NEXT_PUBLIC_SITE_URL=
 NEXT_PUBLIC_SUPABASE_URL=
