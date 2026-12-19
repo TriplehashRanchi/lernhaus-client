@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { db } from "@/lib/db";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail } from "@/lib/email";
@@ -6,6 +7,7 @@ import { isAdminEmail } from "@/lib/admin-emails";
 import { isAcademyOwnerEmail } from "@/lib/academy";
 import { CODE_LENGTH } from "@/lib/code-length";
 import { emailSchema } from "@/lib/validation";
+import { schoolFor } from "@/lib/team";
 
 // Passwordless sign-in. Supabase makes the one-time code (via the admin API, so Supabase sends
 // nothing itself); we email it through our own SMTP and Supabase checks it later. The code
@@ -20,6 +22,26 @@ export const MAX_WRONG_CODES = 8; // per issued code; after that the person must
 
 const ago = (ms) => new Date(Date.now() - ms);
 
+// The app-store review account. Apple and Google reviewers cannot read an emailed code, so one student account can sign
+// in with a fixed code instead. It is off unless both REVIEW_ACCOUNT_EMAIL and REVIEW_ACCOUNT_CODE (digits, as many as a
+// normal code) are set, it only ever works for that one email, and only while that email is an existing student: never
+// a school owner, a team member or an admin.
+function reviewCode(email) {
+  const reviewEmail = String(process.env.REVIEW_ACCOUNT_EMAIL ?? "").trim().toLowerCase();
+  const code = String(process.env.REVIEW_ACCOUNT_CODE ?? "").trim();
+  if (!reviewEmail || code.length !== CODE_LENGTH || !/^\d+$/.test(code)) return null;
+  return String(email ?? "").trim().toLowerCase() === reviewEmail ? code : null;
+}
+
+async function reviewStudent(email) {
+  if (!reviewCode(email) || isAdminEmail(email)) return null;
+  const user = await db.user.findUnique({ where: { email: String(email).trim().toLowerCase() }, select: { id: true, email: true } });
+  if (!user || (await schoolFor(user.id, user.email))) return null;
+  return user;
+}
+
+const sameCode = (a, b) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+
 // Asks for a sign-in code to be emailed.
 //   intent "login":  only for emails that already have an account. For any other email nothing
 //                    is sent and the answer is { error: "no_account" }. The exceptions are an email listed in ADMIN_EMAILS,
@@ -29,6 +51,9 @@ const ago = (ms) => new Date(Date.now() - ms);
 //                    it) and sends the code. The email only becomes usable once the code is entered.
 // Returns { ok: true, resendIn } or { error, waitSeconds? }.
 export async function requestLoginCode({ email, name, phone, intent, ip }) {
+  // The review account has nothing to email: it signs in with its fixed code.
+  if (intent === "login" && (await reviewStudent(email))) return { ok: true, resendIn: RESEND_SECONDS };
+
   const last = await db.authEmailLog.findFirst({
     where: { email, kind: "code", createdAt: { gte: ago(RESEND_SECONDS * 1000) } },
     orderBy: { createdAt: "desc" },
@@ -106,6 +131,15 @@ export async function verifyEmailCode(supabase, { email, code, ip }) {
   }
   if ((await wrongCodeCount(mail.data)) >= MAX_WRONG_CODES) {
     return { error: "locked", message: "Too many wrong codes. Request a new code and try again." };
+  }
+
+  // The review account's fixed code: a real one-time code is made behind the scenes and used, so the session is a normal one.
+  const fixed = reviewCode(mail.data);
+  if (fixed && sameCode(token, fixed) && (await reviewStudent(mail.data))) {
+    const { data } = await createAdminClient().auth.admin.generateLink({ type: "magiclink", email: mail.data });
+    const otp = data?.properties?.email_otp;
+    const signedIn = otp ? await supabase.auth.verifyOtp({ email: mail.data, token: otp, type: "email" }) : null;
+    if (signedIn && !signedIn.error && signedIn.data?.user) return { ok: true, authUser: signedIn.data.user, session: signedIn.data.session };
   }
 
   let result = await supabase.auth.verifyOtp({ email: mail.data, token, type: "email" });
