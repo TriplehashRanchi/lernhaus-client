@@ -20,7 +20,16 @@ const all = [
   { href: "/dashboard/workshops", label: "Workshops", icon: VideoCamera, module: "workshops" },
   { href: "/dashboard/certificates", label: "Certificates", icon: Medal, module: "certificates" },
   { href: "/dashboard/community", label: "Community", icon: Users, module: "community" },
-  { href: "/dashboard/automations", label: "Automations", icon: Lightning, module: "automations" },
+  {
+    label: "Automations",
+    icon: Lightning,
+    module: "automations",
+    children: [
+      // The email editor pages are under /dashboard/automations/<email>, so only the WhatsApp page is left out.
+      { href: "/dashboard/automations", label: "Email Automation", not: "/dashboard/automations/whatsapp" },
+      { href: "/dashboard/automations/whatsapp", label: "Whatsapp Automation" },
+    ],
+  },
   {
     label: "Gamification",
     icon: Trophy,
@@ -56,7 +65,7 @@ const current = "bg-brand-50 font-semibold text-slate-900";
 // A menu item with pages under it. It is open while one of those pages is shown, and can be opened or
 // closed by clicking it.
 function Group({ item, pathname }) {
-  const matches = (c) => (c.exact ? pathname === c.href : pathname.startsWith(c.href));
+  const matches = (c) => (c.exact ? pathname === c.href : pathname.startsWith(c.href)) && !(c.not && pathname.startsWith(c.not));
   const inside = item.children.some(matches);
   // null = the creator has not chosen, so it follows the page.
   const [chosen, setChosen] = useState(null);

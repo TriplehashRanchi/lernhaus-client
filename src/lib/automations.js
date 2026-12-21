@@ -10,10 +10,11 @@ import { formatInr } from "@/lib/money";
 import { fetchOrderPayments, orderMode, paymentsConfigured } from "@/lib/razorpay";
 import { isRichEmpty, sanitizeRichText } from "@/lib/rich-text";
 import { siteUrl } from "@/lib/site-url";
+import { WORKSHOP_KINDS, workshopCandidates } from "@/lib/workshop-notices";
 
 // The creator's automatic emails: their settings and wording, and the scheduled run that sends the ones
-// that are due. Purchase confirmations are sent at the moment of purchase (lib/purchase-email.js); the
-// other four are found by runAutomations().
+// that are due. Purchase confirmations are sent at the moment of purchase (lib/purchase-email.js); all the
+// others are found by runAutomations().
 
 const DAY = 24 * 60 * 60 * 1000;
 const HOUR = 60 * 60 * 1000;
@@ -187,7 +188,8 @@ export function finishSend(kind, dedupeKey, ok) {
 const firstName = (name, email) => String(name ?? "").trim().split(/\s+/)[0] || String(email ?? "").split("@")[0] || "there";
 
 // Students (per course) who match a progress email and have not had it. `condition` is the extra test.
-//   s.total = lessons in the course, s.done = finished by this student, s.last = when the latest was.
+//   s.total = lessons in the course, s.done = finished by this student, s.last = when the latest was,
+//   s.r10 and s.r50 = when they passed 10% and 50% (empty until they have).
 function progressCandidates(creatorId, kind, condition) {
   return db.$queryRaw`
     SELECT e."userId"::text AS "userId", e."courseId", e."createdAt" AS "joinedAt", u.email, u.name, u.phone, c.title
@@ -195,7 +197,10 @@ function progressCandidates(creatorId, kind, condition) {
     JOIN "Course" c ON c.id = e."courseId"
     JOIN "User" u ON u.id = e."userId"
     CROSS JOIN LATERAL (
-      SELECT count(l.id) AS total, count(p."lessonId") AS done, max(p."completedAt") AS last
+      SELECT count(l.id) AS total, count(p."lessonId") AS done, max(p."completedAt") AS last,
+        -- when the lesson that took them to 10% / 50% of the course was finished
+        (array_agg(p."completedAt" ORDER BY p."completedAt") FILTER (WHERE p."lessonId" IS NOT NULL))[GREATEST(1, ceil(count(l.id) * 0.10)::int)] AS r10,
+        (array_agg(p."completedAt" ORDER BY p."completedAt") FILTER (WHERE p."lessonId" IS NOT NULL))[GREATEST(1, ceil(count(l.id) * 0.50)::int)] AS r50
       FROM "Module" m
       JOIN "Lesson" l ON l."moduleId" = m.id
       LEFT JOIN "LessonProgress" p ON p."lessonId" = l.id AND p."userId" = e."userId"
@@ -238,11 +243,18 @@ async function hasOpenLesson({ userId, courseId, joinedAt }, now, cache) {
 
 // The emails one switched-on template wants to send now, as { key, to, vars, ready }. `ready()` is the
 // last, slower check, made only for the ones about to be sent.
-async function dueFor(template, now, { checkPaid, courses }) {
+async function dueFor(template, now, { checkPaid, checkFailed, courses }) {
   const { kind, creatorId, enabledAt, delay, creator } = template;
   const since = enabledAt ?? now;
 
-  if (kind === "PURCHASE_DROPOFF") {
+  if (WORKSHOP_KINDS.has(kind)) {
+    const rows = await workshopCandidates(template, now);
+    return unsentCandidates(creatorId, kind, rows);
+  }
+
+  if (kind === "PURCHASE_DROPOFF" || kind === "PURCHASE_FAILED") {
+    // Someone whose payment failed gets the failed-payment email, when that one is on, instead of this one.
+    const failedOn = kind === "PURCHASE_DROPOFF" && Boolean(await db.emailTemplate.findFirst({ where: { creatorId, kind: "PURCHASE_FAILED", enabled: true }, select: { kind: true } }));
     const from = new Date(Math.max(since.getTime(), now.getTime() - DROPOFF_FORGET_AFTER_DAYS * DAY));
     const orders = await db.order.findMany({
       where: { status: "CREATED", amountInr: { gt: 0 }, offer: { creatorId, status: "PUBLISHED" }, createdAt: { gte: from, lte: new Date(now.getTime() - delay * HOUR) } },
@@ -268,7 +280,10 @@ async function dueFor(template, now, { checkPaid, courses }) {
         key,
         to: email,
         // Never remind someone who did pay: if Razorpay cannot say, wait for the next run.
-        ready: async () => !(await checkPaid(order)),
+        ready:
+          kind === "PURCHASE_FAILED"
+            ? () => checkFailed(order)
+            : async () => !(await checkPaid(order)) && !(failedOn && (await checkFailed(order))),
         vars: {
           name: firstName(order.buyerName, email),
           email,
@@ -291,13 +306,17 @@ async function dueFor(template, now, { checkPaid, courses }) {
       : kind === "COME_BACK"
         ? // The waiting period must have run out after the email was switched on.
           Prisma.sql`s.done > 0 AND s.done < s.total AND s.last <= ${utc(cutoff)} AND s.last >= ${utc(new Date(since.getTime() - delay * DAY))}`
-        : Prisma.sql`s.done >= s.total AND s.last >= ${utc(since)}`;
+        : kind === "PROGRESS_10"
+          ? Prisma.sql`s.r10 >= ${utc(since)}`
+          : kind === "PROGRESS_50"
+            ? Prisma.sql`s.r50 >= ${utc(since)}`
+            : Prisma.sql`s.done >= s.total AND s.last >= ${utc(since)}`;
 
   const rows = await progressCandidates(creatorId, kind, condition);
   return rows.map((r) => ({
     key: `${r.userId}:${r.courseId}`,
     to: r.email,
-    ready: async () => kind === "COURSE_COMPLETED" || hasOpenLesson(r, now, courses),
+    ready: async () => kind !== "NOT_STARTED" && kind !== "COME_BACK" ? true : hasOpenLesson(r, now, courses),
     vars: {
       name: firstName(r.name, r.email),
       email: r.email,
@@ -310,6 +329,26 @@ async function dueFor(template, now, { checkPaid, courses }) {
   }));
 }
 
+// Workshop emails as { key, to, vars, ready }: without the people who opted out and the emails already sent.
+async function unsentCandidates(creatorId, kind, rows) {
+  if (rows.length === 0) return [];
+  const [optedOut, taken] = await Promise.all([
+    db.emailOptOut.findMany({ where: { creatorId, email: { in: [...new Set(rows.map((r) => r.to))] } }, select: { email: true } }),
+    db.emailSend.findMany({ where: { kind, dedupeKey: { in: rows.map((r) => r.key) } }, select: { dedupeKey: true, status: true, attempts: true } }),
+  ]);
+  const stop = new Set(optedOut.map((o) => o.email));
+  const done = new Set(taken.filter((t) => t.status !== "FAILED" || t.attempts >= MAX_ATTEMPTS).map((t) => t.dedupeKey));
+  return rows.filter((r) => !stop.has(r.to) && !done.has(r.key)).map((r) => ({ ...r, ready: async () => true }));
+}
+
+// A payment attempt that really failed at Razorpay, with no successful one for the same order.
+async function failedAtRazorpay(order) {
+  const mode = orderMode(order);
+  if (!order.razorpayOrderId || !paymentsConfigured(mode)) return false;
+  const payments = await fetchOrderPayments(order.razorpayOrderId, mode);
+  return payments.some((p) => p.status === "failed") && !payments.some((p) => p.status === "captured" || p.status === "authorized");
+}
+
 async function paidAtRazorpay(order) {
   const mode = orderMode(order);
   if (!order.razorpayOrderId || !paymentsConfigured(mode)) return false;
@@ -320,19 +359,22 @@ async function paidAtRazorpay(order) {
 // Sends everything that is due, at most `limit` emails. Safe to run as often as you like.
 // The demo school never sends: its students are fake.
 // Returns { sent, failed, skipped }.
-export async function runAutomations({ now = new Date(), limit = 100, send = sendEmail, checkPaid = paidAtRazorpay } = {}) {
+export async function runAutomations({ now = new Date(), limit = 300, send = sendEmail, checkPaid = paidAtRazorpay, checkFailed = failedAtRazorpay } = {}) {
   const templates = await db.emailTemplate.findMany({
     where: { enabled: true, kind: { not: "PURCHASE_CONFIRMATION" }, creator: { isDemo: false } },
     include: { creator: { select: { id: true, displayName: true, slug: true, emailSettings: true } } },
     orderBy: [{ creatorId: "asc" }, { kind: "asc" }],
   });
+  // Emails tied to a clock go first: a reminder that waits for its turn can arrive after the workshop began.
+  const urgent = (t) => (t.kind.startsWith("WORKSHOP_REMIND") ? 0 : 1);
+  templates.sort((a, b) => urgent(a) - urgent(b));
 
   const totals = { sent: 0, failed: 0, skipped: 0 };
   const courses = new Map();
   for (const template of templates) {
     if (totals.sent + totals.failed >= limit) break;
     try {
-      for (const due of await dueFor(template, now, { checkPaid, courses })) {
+      for (const due of await dueFor(template, now, { checkPaid, checkFailed, courses })) {
         if (totals.sent + totals.failed >= limit) break;
         try {
           if (!(await due.ready())) {

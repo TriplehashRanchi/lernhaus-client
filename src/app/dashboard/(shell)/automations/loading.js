@@ -2,7 +2,7 @@ import { Busy } from "@/components/ui/page-skeletons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SquareButtonSkeleton, SwitchSkeleton, TableSkeleton, w } from "@/components/skeletons/dashboard-growth";
 
-// Automations: the Email Settings card (two fields and Save), then the Templates table of the five automatic
+// Automations: the Email Settings card (two fields and Save), then the Templates table of the automatic
 // emails with a switch and an edit button each.
 export default function AutomationsLoading() {
   return (
@@ -29,7 +29,7 @@ export default function AutomationsLoading() {
           <div className="border-t border-border">
             <TableSkeleton
               headers={["Template Type", "Enabled", "Actions"]}
-              rows={5}
+              rows={16}
               minWidth={544}
               headPad="py-5"
               rowPad="py-5"

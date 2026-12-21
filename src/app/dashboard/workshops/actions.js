@@ -17,6 +17,7 @@ import {
 } from "@/lib/workshops";
 import { decrypt, encrypt } from "@/lib/crypto";
 import { toCsv } from "@/lib/csv";
+import { queueWorkshopNotice } from "@/lib/workshop-notices";
 import { checkZoom, createZoom, deleteZoom, updateZoom, zoomCredsFor, zoomHostUrl } from "@/lib/zoom";
 
 const PATH = "/dashboard/workshops";
@@ -168,6 +169,23 @@ export async function saveWorkshop(formData) {
     if (upcoming.length) await tx.workshopOccurrence.createMany({ data: upcoming.map((s) => ({ workshopId: id, ...s })) });
   });
 
+  // Tell the people who can join: a new workshop, or one that moved (a change that is not the start time says nothing).
+  const next = sessions.find((x) => x.endsAt > now);
+  if (next) {
+    const moved = existing && existing.startsAt.getTime() !== sessions[0].startsAt.getTime();
+    const kind = !existing ? (recurrence.value ? "WORKSHOP_RECURRING" : "WORKSHOP_SCHEDULED") : moved ? "WORKSHOP_RESCHEDULED" : null;
+    if (kind) {
+      await queueWorkshopNotice({
+        creator,
+        kind,
+        workshop: { title, timezone, durationMin, recurrence: recurrence.value, offers: links },
+        startsAt: next.startsAt,
+        oldStartsAt: moved ? existing.startsAt : null,
+        sessions: sessions.filter((x) => x.endsAt > now).length,
+      });
+    }
+  }
+
   revalidatePath(PATH);
   return { ok: true };
 }
@@ -184,6 +202,11 @@ export async function deleteOccurrence(occurrenceId) {
   const left = await db.workshopOccurrence.count({ where: { workshopId: occ.workshopId } });
   if (left <= 1) return deleteWorkshop(occ.workshopId);
   await db.workshopOccurrence.delete({ where: { id: occ.id } });
+  // A session that is already over is not "cancelled".
+  if (occ.endsAt > new Date()) {
+    const offers = await db.workshopOffer.findMany({ where: { workshopId: occ.workshopId }, select: { offerId: true, excluded: true } });
+    await queueWorkshopNotice({ creator, kind: "WORKSHOP_CANCELLED", workshop: { ...occ.workshop, offers }, startsAt: occ.startsAt, sessions: 1 });
+  }
   revalidatePath(PATH);
   return { ok: true };
 }
@@ -191,13 +214,17 @@ export async function deleteOccurrence(occurrenceId) {
 // Deletes a workshop with every session, and its Zoom meeting.
 export async function deleteWorkshop(workshopId) {
   const { creator } = await requireModule("workshops", PATH);
-  const w = await db.workshop.findFirst({ where: { id: String(workshopId ?? ""), creatorId: creator.id } });
+  const w = await db.workshop.findFirst({
+    where: { id: String(workshopId ?? ""), creatorId: creator.id },
+    include: { offers: { select: { offerId: true, excluded: true } }, occurrences: { where: { endsAt: { gt: new Date() } }, orderBy: { startsAt: "asc" } } },
+  });
   if (!w) return { error: "This workshop no longer exists." };
   if (w.zoomId) {
     const creds = await zoomCredsFor(creator.id);
     if (creds) await deleteZoom(creds, w.platform, w.zoomId);
   }
   await db.workshop.delete({ where: { id: w.id } });
+  if (w.occurrences.length) await queueWorkshopNotice({ creator, kind: "WORKSHOP_CANCELLED", workshop: w, startsAt: w.occurrences[0].startsAt, sessions: w.occurrences.length });
   revalidatePath(PATH);
   return { ok: true };
 }

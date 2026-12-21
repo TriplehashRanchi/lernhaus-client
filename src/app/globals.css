@@ -759,3 +759,53 @@ select:not([aria-invalid="true"]):focus {
     justify-self: stretch;
   }
 }
+
+/* ------------------------------------------------------------------------------------------
+ * The WhatsApp automation "coming soon" page (dashboard/automations/whatsapp): a dark card with
+ * moving glows and a phone whose chat writes itself in a 12 second loop. All of it stands still
+ * when reduced motion is preferred (the messages are then simply shown).
+ * ------------------------------------------------------------------------------------------ */
+.wa-hero { background: radial-gradient(120% 90% at 0% 0%, #0f3d2e 0%, transparent 60%), radial-gradient(90% 80% at 100% 100%, #0b3327 0%, transparent 55%), #06120d; }
+.wa-grid {
+  background-image: linear-gradient(rgb(255 255 255 / 0.06) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 0.06) 1px, transparent 1px);
+  background-size: 44px 44px;
+  -webkit-mask-image: radial-gradient(ellipse at 50% 40%, #000 20%, transparent 75%);
+  mask-image: radial-gradient(ellipse at 50% 40%, #000 20%, transparent 75%);
+  animation: wa-grid-slide 18s linear infinite;
+}
+.wa-rise { animation: home-rise-in 0.8s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: var(--delay, 0s); }
+.wa-ping { animation: home-ping 1.6s ease-out infinite; }
+.wa-shine {
+  background: linear-gradient(90deg, #25d366 0%, #bbf7d0 35%, #ffffff 50%, #bbf7d0 65%, #25d366 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: wa-shine 4s linear infinite;
+}
+.wa-card { transition: transform 0.25s ease, border-color 0.25s ease, background-color 0.25s ease; }
+.wa-card:hover { transform: translateY(-4px); border-color: rgb(37 211 102 / 0.5); background-color: rgb(255 255 255 / 0.1); }
+
+.wa-bubble { opacity: 0; transform-origin: left bottom; animation: 12s cubic-bezier(0.22, 1, 0.36, 1) infinite both; }
+.wa-b1 { animation-name: wa-b1; }
+.wa-b2 { animation-name: wa-b2; }
+.wa-b3 { animation-name: wa-b3; }
+.wa-b4 { animation-name: wa-b4; }
+.wa-typing { opacity: 0; animation: wa-typing 12s linear infinite both; }
+.wa-dot { display: block; height: 6px; width: 6px; border-radius: 9999px; background: #94a3b8; animation: wa-dot 0.9s ease-in-out infinite; }
+
+@keyframes wa-grid-slide { to { background-position: 44px 44px; } }
+@keyframes wa-shine { to { background-position: -200% center; } }
+@keyframes wa-b1 { 0%, 4% { opacity: 0; transform: translateY(10px) scale(0.9); } 8%, 93% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; transform: translateY(-6px); } }
+@keyframes wa-b2 { 0%, 20% { opacity: 0; transform: translateY(10px) scale(0.9); } 24%, 93% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; transform: translateY(-6px); } }
+@keyframes wa-b3 { 0%, 54% { opacity: 0; transform: translateY(10px) scale(0.9); } 58%, 93% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; transform: translateY(-6px); } }
+@keyframes wa-b4 { 0%, 74% { opacity: 0; transform: translateY(10px) scale(0.9); } 78%, 93% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; transform: translateY(-6px); } }
+@keyframes wa-typing { 0%, 36% { opacity: 0; } 39%, 52% { opacity: 1; } 54%, 100% { opacity: 0; } }
+@keyframes wa-dot { 0%, 100% { transform: translateY(0); opacity: 0.5; } 50% { transform: translateY(-3px); opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .wa-grid, .wa-rise, .wa-ping, .wa-shine, .wa-bubble, .wa-typing, .wa-dot { animation: none; }
+  .wa-bubble { opacity: 1; }
+  .wa-typing { display: none; }
+  .wa-card:hover { transform: none; }
+}

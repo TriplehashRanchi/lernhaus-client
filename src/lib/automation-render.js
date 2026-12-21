@@ -26,7 +26,7 @@ export function courseNames(titles, fallback = "") {
 
 // "{name}" and friends. An unknown word in braces is left as the creator typed it.
 export function fill(text, vars, transform = (v) => v) {
-  return String(text ?? "").replace(/\{([a-z]+)\}/g, (whole, key) => (Object.hasOwn(vars, key) ? transform(String(vars[key] ?? "")) : whole));
+  return String(text ?? "").replace(/\{([a-zA-Z]+)\}/g, (whole, key) => (Object.hasOwn(vars, key) ? transform(String(vars[key] ?? "")) : whole));
 }
 
 // Mail programs ignore style sheets, so the formatting is written on the tags themselves.

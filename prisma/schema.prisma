@@ -147,6 +147,7 @@ model Creator {
   leads                Lead[]
   leadHook             LeadHook?
   workshops            Workshop[]
+  workshopNotices      WorkshopNotice[]
   zoomAccount          ZoomAccount?
 }
 
@@ -776,6 +777,17 @@ enum EmailKind {
   NOT_STARTED
   COME_BACK
   COURSE_COMPLETED
+  PROGRESS_10
+  PROGRESS_50
+  PURCHASE_FAILED
+  WORKSHOP_SCHEDULED
+  WORKSHOP_RECURRING
+  WORKSHOP_RESCHEDULED
+  WORKSHOP_CANCELLED
+  WORKSHOP_REMIND_24H
+  WORKSHOP_REMIND_30M
+  WORKSHOP_REMIND_15M
+  WORKSHOP_FOLLOWUP
 }
 
 enum EmailSendStatus {
@@ -1430,6 +1442,28 @@ model WorkshopOccurrence {
 
   @@index([workshopId, startsAt])
   @@index([startsAt])
+}
+
+// One thing that happened to a workshop (scheduled, rescheduled, cancelled) and still has to be emailed. It keeps
+// its own copy of the details, so a cancelled workshop can be announced after it is gone. offers: [{ offerId, excluded }]
+// decides who is told (the people who could join), worked out when the email goes out.
+model WorkshopNotice {
+  id          String    @id @default(cuid())
+  creatorId   String
+  kind        EmailKind
+  title       String
+  startsAt    DateTime // the first session still to come
+  oldStartsAt DateTime? // rescheduled: when it was
+  timezone    String
+  durationMin Int
+  sessions    Int       @default(1) // sessions still to come
+  recurrence  Json?
+  offers      Json
+  createdAt   DateTime  @default(now())
+
+  creator Creator @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  @@index([creatorId, kind, createdAt])
 }
 
 // A creator's own Zoom account, for in-built Zoom workshops: the keys of a Server-to-Server OAuth app they made in
