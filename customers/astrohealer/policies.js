@@ -36,7 +36,7 @@ Questions about these terms: astrohealerprammit@gmail.com, +91 9029064413.
 `;
 
 export const privacy = `
-Astrohealer Prammit respects the confidentiality of your personal and spiritual information. This policy explains what we collect when you visit this website, create an account, join a course or book a consultation, and how we use it, in line with India's Digital Personal Data Protection Act, 2023.
+Astrohealer Prammit respects the confidentiality of your personal and spiritual information. This policy explains what we collect when you visit this website, use our mobile app, create an account, join a course or book a consultation, and how we use it, in line with India's Digital Personal Data Protection Act, 2023.
 
 ## Information we collect
 
@@ -75,6 +75,10 @@ We protect your information with reasonable safeguards, and keep it only as long
 ## Your rights
 
 You can ask to see, correct or delete your personal information, or withdraw consent for marketing, by writing to us. Some records must be kept by law.
+
+## Deleting your account
+
+You can delete your account yourself in our mobile app: open My account and choose "Delete my account". You can also email astrohealerprammit@gmail.com from the address you signed up with and ask us to delete it. This removes your account, course access, progress, certificates, comments and messages. We keep order and payment records where the law or our accounts require it.
 
 ## Changes
 
