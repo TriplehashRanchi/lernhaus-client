@@ -18,7 +18,10 @@ import AffiliatePayouts from "@/app/dashboard/(shell)/affiliates/payouts/loading
 import AffiliatePeople from "@/app/dashboard/(shell)/affiliates/people/loading";
 import AffiliateSettings from "@/app/dashboard/(shell)/affiliates/settings/loading";
 import Automations from "@/app/dashboard/(shell)/automations/loading";
-import WhatsappAutomation from "@/app/dashboard/(shell)/automations/whatsapp/loading";
+import WhatsappTemplates from "@/app/dashboard/(shell)/automations/whatsapp/templates/loading";
+import WhatsappTemplateNew from "@/app/dashboard/(shell)/automations/whatsapp/templates/new/loading";
+import WhatsappEvents from "@/app/dashboard/(shell)/automations/whatsapp/events/loading";
+import WhatsappAccount from "@/app/dashboard/(shell)/automations/whatsapp/account/loading";
 import Gamification from "@/app/dashboard/(shell)/gamification/loading";
 import Badges from "@/app/dashboard/(shell)/gamification/badges/loading";
 import Leaderboard from "@/app/dashboard/(shell)/gamification/leaderboard/loading";
@@ -56,7 +59,10 @@ const ROUTES = [
   [/^\/dashboard\/affiliates\/people$/, underAffiliates(AffiliatePeople)],
   [/^\/dashboard\/affiliates\/settings$/, underAffiliates(AffiliateSettings)],
   [/^\/dashboard\/automations$/, Automations],
-  [/^\/dashboard\/automations\/whatsapp$/, WhatsappAutomation],
+  [/^\/dashboard\/automations\/whatsapp(\/templates)?$/, WhatsappTemplates],
+  [/^\/dashboard\/automations\/whatsapp\/templates\/new$/, WhatsappTemplateNew],
+  [/^\/dashboard\/automations\/whatsapp\/events$/, WhatsappEvents],
+  [/^\/dashboard\/automations\/whatsapp\/account$/, WhatsappAccount],
   [/^\/dashboard\/gamification$/, Gamification],
   [/^\/dashboard\/gamification\/badges$/, Badges],
   [/^\/dashboard\/gamification\/leaderboard$/, Leaderboard],

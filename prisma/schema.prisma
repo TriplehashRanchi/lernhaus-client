@@ -148,6 +148,10 @@ model Creator {
   leadHook             LeadHook?
   workshops            Workshop[]
   workshopNotices      WorkshopNotice[]
+  whatsappAccount      WhatsappAccount?
+  whatsappTemplates    WhatsappTemplate[]
+  whatsappAutomations  WhatsappAutomation[]
+  whatsappSends        WhatsappSend[]
   zoomAccount          ZoomAccount?
 }
 
@@ -299,6 +303,8 @@ model Order {
   answers           Json?
   // The full link the buyer came in through when it carried UTM tags (utm_source=...), so the creator sees where the sale came from.
   utmLink           String?   @db.Text
+  // When the buyer ticked "send me updates on WhatsApp" at checkout. Marketing messages go only to people who did.
+  whatsappConsentAt DateTime?
   amountInr         Int // paise actually charged, so later price changes do not matter
   // Set when the payment is confirmed: the platform commission and what the creator earns from
   // this order (amountInr = commissionInr + creatorShareInr). 0 for free orders.
@@ -1481,4 +1487,94 @@ model ZoomAccount {
   updatedAt       DateTime @updatedAt
 
   creator Creator @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+}
+
+// ---------------------------------------------------------------- WhatsApp (through Engazo, see src/lib/whatsapp.js)
+
+// The school's WhatsApp number as Engazo last told us (the truth is at Engazo; this copy saves a call on every page).
+//   status: connected, needs_payment_method or disconnected
+model WhatsappAccount {
+  creatorId    String   @id
+  numberId     String
+  phone        String?
+  verifiedName String?
+  status       String
+  paymentUrl   String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  creator Creator @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+}
+
+// A WhatsApp message the school wrote. WhatsApp must approve the wording before it can be sent, and an approved
+// one can't be edited (the school makes a copy and sends that for approval).
+//   kind: the event it is written for (src/lib/whatsapp-meta.js), which decides the {{variables}} it may use
+//   name: its name at WhatsApp
+//   category: UTILITY or MARKETING. Marketing is only sent to people who agreed at checkout.
+//   status: PENDING, APPROVED, REJECTED, PAUSED or DISABLED. Only APPROVED can be sent.
+model WhatsappTemplate {
+  id             String   @id @default(cuid())
+  creatorId      String
+  kind           String
+  name           String
+  category       String
+  body           String   @db.Text
+  buttonText     String?
+  buttonUrl      String?
+  // One file above the text: IMAGE, DOCUMENT (a PDF) or VIDEO, served from our public file storage. Empty: none.
+  headerType     String?
+  headerUrl      String?
+  headerName     String?
+  status         String   @default("PENDING")
+  rejectedReason String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  creator     Creator              @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  automations WhatsappAutomation[]
+
+  @@unique([creatorId, name])
+  @@index([creatorId, kind])
+}
+
+// One event of a school ("purchase confirmation", "workshop reminder"...): the template it sends and its switch.
+//   enabledAt: only what happens after this moment triggers a message, as with the automatic emails
+model WhatsappAutomation {
+  creatorId  String
+  kind       String
+  templateId String?
+  enabled    Boolean   @default(false)
+  enabledAt  DateTime?
+  updatedAt  DateTime  @updatedAt
+
+  creator  Creator           @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  template WhatsappTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+
+  @@id([creatorId, kind])
+  @@index([templateId])
+}
+
+// Every automatic WhatsApp message we took on. The unique key is what stops anyone getting the same one twice.
+//   status: PENDING (being sent), SENT, DELIVERED, READ, FAILED or SKIPPED (this person cannot get it; see reason)
+model WhatsappSend {
+  id        String   @id @default(cuid())
+  creatorId String
+  kind      String
+  dedupeKey String
+  messageId String?  @unique // Engazo's id, to match delivery events
+  status    String   @default("PENDING")
+  reason    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  creator Creator @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  @@unique([kind, dedupeKey])
+  @@index([creatorId, kind, status])
+}
+
+// The Engazo events already handled: the same event can arrive twice.
+model WhatsappEvent {
+  id        String   @id
+  createdAt DateTime @default(now())
 }

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight, KeyRound, LogOut, UserCircle, UsersRound, Video, Wallet } from "lucide-react";
+import { ChevronRight, KeyRound, LogOut, MessageCircle, UserCircle, UsersRound, Video, Wallet } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireCreator } from "@/lib/auth";
 import { accountStatusLabel } from "@/lib/payout-details";
@@ -7,6 +7,7 @@ import { hasModule } from "@/lib/team";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { isAcademy } from "@/lib/site";
+import { whatsappOn } from "@/lib/whatsapp";
 
 export const metadata = { title: "Settings" };
 
@@ -45,6 +46,9 @@ export default async function SettingsPage() {
   // A team member sees themselves here, not the school, and none of the owner-only settings.
   const account = member ? null : await db.payoutAccount.findUnique({ where: { creatorId: creator.id }, select: { status: true } });
   const zoom = hasModule(member, "workshops") ? await db.zoomAccount.findUnique({ where: { creatorId: creator.id }, select: { zoomEmail: true } }) : null;
+  // WhatsApp: only where it is switched on for this deployment, and never for the demo school.
+  const showWhatsapp = whatsappOn() && !creator.isDemo && hasModule(member, "automations");
+  const whatsapp = showWhatsapp ? await db.whatsappAccount.findUnique({ where: { creatorId: creator.id }, select: { status: true } }) : null;
   const shownName = member ? user.name || user.email : creator.displayName || user.name;
   const shownAvatar = member ? user.avatarUrl : creator.avatarUrl;
   const firstName = (shownName || "there").trim().split(/\s+/)[0];
@@ -100,6 +104,21 @@ export default async function SettingsPage() {
             title="Zoom"
             description="Connect your Zoom account to host workshops on in-built Zoom meetings and webinars"
             badge={zoom ? { text: "Connected", cls: "bg-green-100 text-green-800" } : { text: "Not connected", cls: "bg-slate-100 text-slate-600" }}
+          />
+        )}
+        {showWhatsapp && (
+          <SettingsLink
+            href="/dashboard/automations/whatsapp/account"
+            icon={MessageCircle}
+            title="WhatsApp"
+            description="Connect your WhatsApp number to send automatic messages to your students"
+            badge={
+              whatsapp?.status === "connected"
+                ? { text: "Connected", cls: "bg-green-100 text-green-800" }
+                : whatsapp
+                  ? { text: "Needs attention", cls: "bg-amber-100 text-amber-800" }
+                  : { text: "Not connected", cls: "bg-slate-100 text-slate-600" }
+            }
           />
         )}
         <SettingsLink

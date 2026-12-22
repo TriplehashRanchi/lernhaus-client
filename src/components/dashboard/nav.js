@@ -27,7 +27,14 @@ const all = [
     children: [
       // The email editor pages are under /dashboard/automations/<email>, so only the WhatsApp page is left out.
       { href: "/dashboard/automations", label: "Email Automation", not: "/dashboard/automations/whatsapp" },
-      { href: "/dashboard/automations/whatsapp", label: "Whatsapp Automation" },
+      {
+        label: "Whatsapp Automation",
+        children: [
+          { href: "/dashboard/automations/whatsapp/templates", label: "Templates" },
+          { href: "/dashboard/automations/whatsapp/events", label: "Events Personalisation" },
+          { href: "/dashboard/automations/whatsapp/account", label: "Account Management" },
+        ],
+      },
     ],
   },
   {
@@ -62,11 +69,51 @@ const row = "flex shrink-0 items-center gap-4 rounded-xl px-2.5 py-2.5 text-base
 const idle = "text-[#656565] hover:bg-muted hover:text-slate-900";
 const current = "bg-brand-50 font-semibold text-slate-900";
 
+// Whether the page shown is this menu entry, or one of the pages under it.
+const matches = (c, pathname) => (c.children ? c.children.some((x) => matches(x, pathname)) : (c.exact ? pathname === c.href : pathname.startsWith(c.href)) && !(c.not && pathname.startsWith(c.not)));
+
+// The pages under a menu item. One of them can have pages of its own, which it opens and closes like the item does.
+function Pages({ items, pathname, deep = false }) {
+  return (
+    <ul className="flex flex-col gap-1">
+      {items.map((c) => (
+        <li key={c.href ?? c.label} className="shrink-0">
+          {c.children ? <SubGroup item={c} pathname={pathname} /> : <PageLink item={c} active={matches(c, pathname)} deep={deep} />}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function PageLink({ item, active, deep }) {
+  return (
+    <Link href={item.href} aria-current={active ? "page" : undefined} className={cn("flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm font-medium transition", deep ? "pl-16" : "pl-11", active ? current : idle)}>
+      <span aria-hidden className={cn("h-1.5 w-1.5 shrink-0 rounded-full", active ? "bg-primary" : "bg-slate-400")} />
+      {item.label}
+    </Link>
+  );
+}
+
+function SubGroup({ item, pathname }) {
+  const inside = matches(item, pathname);
+  const [chosen, setChosen] = useState(null);
+  const open = chosen ?? inside;
+  return (
+    <div className="flex flex-col gap-1">
+      <button type="button" onClick={() => setChosen(!open)} aria-expanded={open} className={cn("flex w-full items-center gap-3 rounded-xl px-2.5 py-2 pl-11 text-left text-sm font-medium transition", idle, inside && "font-semibold text-slate-900")}>
+        <span aria-hidden className={cn("h-1.5 w-1.5 shrink-0 rounded-full", inside ? "bg-primary" : "bg-slate-400")} />
+        <span className="flex-1">{item.label}</span>
+        <ChevronDown className={cn("h-4 w-4 shrink-0 transition", open && "rotate-180")} aria-hidden />
+      </button>
+      {open && <Pages items={item.children} pathname={pathname} deep />}
+    </div>
+  );
+}
+
 // A menu item with pages under it. It is open while one of those pages is shown, and can be opened or
 // closed by clicking it.
 function Group({ item, pathname }) {
-  const matches = (c) => (c.exact ? pathname === c.href : pathname.startsWith(c.href)) && !(c.not && pathname.startsWith(c.not));
-  const inside = item.children.some(matches);
+  const inside = item.children.some((c) => matches(c, pathname));
   // null = the creator has not chosen, so it follows the page.
   const [chosen, setChosen] = useState(null);
   const open = chosen ?? inside;
@@ -78,25 +125,7 @@ function Group({ item, pathname }) {
         <span className="flex-1">{item.label}</span>
         <ChevronDown className={cn("h-4 w-4 shrink-0 transition", open && "rotate-180")} aria-hidden />
       </button>
-      {open && (
-        <ul className="flex flex-col gap-1">
-          {item.children.map((c) => {
-            const active = matches(c);
-            return (
-              <li key={c.href} className="shrink-0">
-                <Link
-                  href={c.href}
-                  aria-current={active ? "page" : undefined}
-                  className={cn("flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm font-medium transition pl-11", active ? current : idle)}
-                >
-                  <span aria-hidden className={cn("h-1.5 w-1.5 rounded-full", active ? "bg-primary" : "bg-slate-400")} />
-                  {c.label}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      {open && <Pages items={item.children} pathname={pathname} />}
     </div>
   );
 }

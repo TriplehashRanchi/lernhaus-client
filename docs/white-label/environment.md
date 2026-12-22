@@ -189,6 +189,8 @@ Academies do **not** get `demo-reset`. A task's runs and output are on the same 
 | `MIN_PAYOUT_INR` | Marketplace | | Smallest withdrawal (default 500). Not used on academies. |
 | `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN` | Optional | `NEXT_PUBLIC_` one ✓ | Error reports to Sentry (server and browser). Off when empty. |
 | `SENTRY_ENVIRONMENT`, `NEXT_PUBLIC_SENTRY_ENVIRONMENT` | Optional | `NEXT_PUBLIC_` one ✓ | Label in Sentry; use the customer id, e.g. `astrohealer`. |
+| `ENGAZO_API_KEY` | Optional | | WhatsApp through Engazo (`docs/LMS-INTEGRATION.md`). Each customer needs their own partner key (`ep_live_...`). Secret, server only. WhatsApp shows only when this is set and the customer has `"whatsapp"` in `features`. |
+| `ENGAZO_WEBHOOK_SECRET` | With the key | | `whsec_...`, given once when `https://<site>/api/webhooks/engazo` is registered at Engazo. Without it, delivery and approval news does not arrive (the Refresh button still works). |
 | `NEXT_DIST_DIR` | Never on servers | | Only for building beside a running dev server on a laptop. |
 
 ## Settings on the Supabase service (not the app)

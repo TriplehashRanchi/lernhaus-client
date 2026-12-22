@@ -59,7 +59,7 @@ function AlreadyOwned({ result }) {
 // The right-hand panel of the offer page: who is buying, what it costs, and the pay button.
 // The form reads its values from the DOM at submit time, so text typed before the page finished
 // loading is never lost.
-export function CheckoutCard({ offerId, title, type, priceInr, compareAtPriceInr, viewer, disabledReason, demo = false, customFields = [] }) {
+export function CheckoutCard({ offerId, title, type, priceInr, compareAtPriceInr, viewer, disabledReason, demo = false, customFields = [], askWhatsapp = false }) {
   const hydrated = useSyncExternalStore(() => () => {}, () => true, () => false);
   const [errors, setErrors] = useState({});
   const [notice, setNotice] = useState("");
@@ -193,6 +193,7 @@ export function CheckoutCard({ offerId, title, type, priceInr, compareAtPriceInr
       // The link the buyer came in through, when it carried UTM tags (kept from the first visit in this tab).
       utm: window.location.search.includes("utm_") ? window.location.href : sessionStorage.getItem(`utm:${offerId}`) ?? "",
       answers: Object.fromEntries(customFields.map((f) => [f.id, String(fd.get(`cf_${f.id}`) ?? "")])),
+      whatsapp: fd.get("whatsapp") === "on",
     };
     const checks = {
       name: nameSchema.safeParse(values.name),
@@ -324,6 +325,13 @@ export function CheckoutCard({ offerId, title, type, priceInr, compareAtPriceInr
               </div>
             ))}
           </div>
+          {/* Never ticked in advance: WhatsApp needs people to agree themselves. */}
+          {askWhatsapp && (
+            <label className="mt-3 flex cursor-pointer items-start gap-2.5 text-sm text-slate-700">
+              <input type="checkbox" name="whatsapp" className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--color-primary)]" />
+              Send me course updates and offers on WhatsApp
+            </label>
+          )}
           {messages.length > 0 && (
             <ul className="mt-3 space-y-1">
               {messages.map((m) => (

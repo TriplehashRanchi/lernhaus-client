@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendAccessEmail } from "@/lib/purchase-email";
+import { sendRefundWhatsapp } from "@/lib/whatsapp";
 import { isAcademy } from "@/lib/site";
 import { recordRefund, recordSale, splitAmount } from "@/lib/payments";
 import { countCouponUse } from "@/lib/coupons";
@@ -62,7 +63,7 @@ export async function resolveBuyerAccount({ name, email, phone }) {
 // Returns { already: true } when the user already had everything.
 //   coupon: { id, code, discountInr } when a coupon brought the price to ₹0; it is recorded on the
 //   order and counted once.
-export async function grantOffer({ offer, user, buyer, amountInr = 0, razorpay = null, coupon = null, answers = null, utmLink = null }) {
+export async function grantOffer({ offer, user, buyer, amountInr = 0, razorpay = null, coupon = null, answers = null, utmLink = null, whatsappConsentAt = null }) {
   const courseIds = offer.items.filter((i) => i.course.status === "PUBLISHED").map((i) => i.courseId);
   // An offer with no courses is a payment page: every purchase is a new order, with nothing to unlock.
   const paymentPage = offer.items.length === 0;
@@ -88,6 +89,7 @@ export async function grantOffer({ offer, user, buyer, amountInr = 0, razorpay =
         amountInr,
         ...(answers ? { answers } : {}),
         ...(utmLink ? { utmLink } : {}),
+        ...(whatsappConsentAt ? { whatsappConsentAt } : {}),
         status: "PAID",
         paidAt: new Date(),
         ...(razorpay ?? {}),
@@ -169,7 +171,10 @@ export async function completePaidOrder({ orderId, paymentId }) {
 // Razorpay refunded a payment in full: mark the order REFUNDED and take back only the access
 // this order granted. A course that another paid order also covers stays with the buyer.
 export async function refundOrder({ paymentId }) {
-  const order = await db.order.findUnique({ where: { razorpayPaymentId: paymentId }, include: { offer: { select: { creatorId: true } } } });
+  const order = await db.order.findUnique({
+    where: { razorpayPaymentId: paymentId },
+    include: { offer: { select: { creatorId: true, title: true, creator: { select: { id: true, isDemo: true, displayName: true } } } } },
+  });
   if (!order || order.status === "REFUNDED") return { changed: false };
 
   const changed = await db.$transaction(async (tx) => {
@@ -193,5 +198,7 @@ export async function refundOrder({ paymentId }) {
     }
     return true;
   });
+  // The buyer is told on WhatsApp, when the school has that message on. It never throws.
+  if (changed) await sendRefundWhatsapp(order);
   return { changed };
 }

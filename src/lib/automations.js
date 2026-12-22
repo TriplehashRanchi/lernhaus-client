@@ -187,10 +187,18 @@ export function finishSend(kind, dedupeKey, ok) {
 
 const firstName = (name, email) => String(name ?? "").trim().split(/\s+/)[0] || String(email ?? "").split("@")[0] || "there";
 
-// Students (per course) who match a progress email and have not had it. `condition` is the extra test.
+// Students (per course) who match a progress message and have not had it. `condition` is the extra test.
+// whatsapp: look at the WhatsApp messages already taken on instead of the emails (and not at email opt-outs).
 //   s.total = lessons in the course, s.done = finished by this student, s.last = when the latest was,
 //   s.r10 and s.r50 = when they passed 10% and 50% (empty until they have).
-function progressCandidates(creatorId, kind, condition) {
+function progressCandidates(creatorId, kind, condition, whatsapp) {
+  const untouched = whatsapp
+    ? Prisma.sql`NOT EXISTS (SELECT 1 FROM "WhatsappSend" x WHERE x.kind = ${kind} AND x."dedupeKey" = e."userId"::text || ':' || e."courseId")`
+    : Prisma.sql`NOT EXISTS (SELECT 1 FROM "EmailOptOut" o WHERE o."creatorId" = c."creatorId" AND o.email = lower(u.email))
+      AND NOT EXISTS (
+        SELECT 1 FROM "EmailSend" x
+        WHERE x.kind = CAST(${kind} AS "EmailKind") AND x."dedupeKey" = e."userId"::text || ':' || e."courseId"
+          AND (x.status <> 'FAILED' OR x.attempts >= ${MAX_ATTEMPTS}))`;
   return db.$queryRaw`
     SELECT e."userId"::text AS "userId", e."courseId", e."createdAt" AS "joinedAt", u.email, u.name, u.phone, c.title
     FROM "Enrollment" e
@@ -207,11 +215,7 @@ function progressCandidates(creatorId, kind, condition) {
       WHERE m."courseId" = c.id
     ) s
     WHERE c."creatorId" = ${creatorId} AND c.status = 'PUBLISHED' AND s.total > 0
-      AND NOT EXISTS (SELECT 1 FROM "EmailOptOut" o WHERE o."creatorId" = c."creatorId" AND o.email = lower(u.email))
-      AND NOT EXISTS (
-        SELECT 1 FROM "EmailSend" x
-        WHERE x.kind = CAST(${kind} AS "EmailKind") AND x."dedupeKey" = e."userId"::text || ':' || e."courseId"
-          AND (x.status <> 'FAILED' OR x.attempts >= ${MAX_ATTEMPTS}))
+      AND ${untouched}
       AND ${condition}
     ORDER BY e."createdAt"
     LIMIT 500`;
@@ -243,18 +247,26 @@ async function hasOpenLesson({ userId, courseId, joinedAt }, now, cache) {
 
 // The emails one switched-on template wants to send now, as { key, to, vars, ready }. `ready()` is the
 // last, slower check, made only for the ones about to be sent.
-async function dueFor(template, now, { checkPaid, checkFailed, courses }) {
+// whatsapp: the same question for a WhatsApp event (lib/whatsapp-automations.js). Then "already sent" is read
+// from the WhatsApp messages, and an email opt-out does not count.
+export async function dueFor(template, now, { checkPaid = paidAtRazorpay, checkFailed = failedAtRazorpay, courses = new Map(), whatsapp = false } = {}) {
   const { kind, creatorId, enabledAt, delay, creator } = template;
   const since = enabledAt ?? now;
 
   if (WORKSHOP_KINDS.has(kind)) {
     const rows = await workshopCandidates(template, now);
-    return unsentCandidates(creatorId, kind, rows);
+    return unsentCandidates(creatorId, kind, rows, whatsapp);
   }
 
   if (kind === "PURCHASE_DROPOFF" || kind === "PURCHASE_FAILED") {
     // Someone whose payment failed gets the failed-payment email, when that one is on, instead of this one.
-    const failedOn = kind === "PURCHASE_DROPOFF" && Boolean(await db.emailTemplate.findFirst({ where: { creatorId, kind: "PURCHASE_FAILED", enabled: true }, select: { kind: true } }));
+    const failedOn =
+      kind === "PURCHASE_DROPOFF" &&
+      Boolean(
+        whatsapp
+          ? await db.whatsappAutomation.findFirst({ where: { creatorId, kind: "PURCHASE_FAILED", enabled: true }, select: { kind: true } })
+          : await db.emailTemplate.findFirst({ where: { creatorId, kind: "PURCHASE_FAILED", enabled: true }, select: { kind: true } })
+      );
     const from = new Date(Math.max(since.getTime(), now.getTime() - DROPOFF_FORGET_AFTER_DAYS * DAY));
     const orders = await db.order.findMany({
       where: { status: "CREATED", amountInr: { gt: 0 }, offer: { creatorId, status: "PUBLISHED" }, createdAt: { gte: from, lte: new Date(now.getTime() - delay * HOUR) } },
@@ -270,8 +282,10 @@ async function dueFor(template, now, { checkPaid, checkFailed, courses }) {
       if (seen.has(key)) continue; // several tries at the same offer get one reminder
       seen.add(key);
       const [sent, optedOut, bought, enrolled] = await Promise.all([
-        db.emailSend.findFirst({ where: { kind, dedupeKey: key, OR: [{ status: { not: "FAILED" } }, { attempts: { gte: MAX_ATTEMPTS } }] }, select: { id: true } }),
-        db.emailOptOut.findUnique({ where: { creatorId_email: { creatorId, email } }, select: { email: true } }),
+        whatsapp
+          ? db.whatsappSend.findFirst({ where: { kind, dedupeKey: key }, select: { id: true } })
+          : db.emailSend.findFirst({ where: { kind, dedupeKey: key, OR: [{ status: { not: "FAILED" } }, { attempts: { gte: MAX_ATTEMPTS } }] }, select: { id: true } }),
+        whatsapp ? null : db.emailOptOut.findUnique({ where: { creatorId_email: { creatorId, email } }, select: { email: true } }),
         db.order.findFirst({ where: { offerId: order.offerId, status: { in: ["PAID", "REFUNDED"] }, buyerEmail: { equals: email, mode: "insensitive" } }, select: { id: true } }),
         db.enrollment.findFirst({ where: { courseId: { in: order.offer.items.map((i) => i.courseId) }, user: { email: { equals: email, mode: "insensitive" } } }, select: { id: true } }),
       ]);
@@ -312,7 +326,7 @@ async function dueFor(template, now, { checkPaid, checkFailed, courses }) {
             ? Prisma.sql`s.r50 >= ${utc(since)}`
             : Prisma.sql`s.done >= s.total AND s.last >= ${utc(since)}`;
 
-  const rows = await progressCandidates(creatorId, kind, condition);
+  const rows = await progressCandidates(creatorId, kind, condition, whatsapp);
   return rows.map((r) => ({
     key: `${r.userId}:${r.courseId}`,
     to: r.email,
@@ -330,8 +344,13 @@ async function dueFor(template, now, { checkPaid, checkFailed, courses }) {
 }
 
 // Workshop emails as { key, to, vars, ready }: without the people who opted out and the emails already sent.
-async function unsentCandidates(creatorId, kind, rows) {
+async function unsentCandidates(creatorId, kind, rows, whatsapp) {
   if (rows.length === 0) return [];
+  if (whatsapp) {
+    const taken = await db.whatsappSend.findMany({ where: { kind, dedupeKey: { in: rows.map((r) => r.key) } }, select: { dedupeKey: true } });
+    const done = new Set(taken.map((t) => t.dedupeKey));
+    return rows.filter((r) => !done.has(r.key)).map((r) => ({ ...r, ready: async () => true }));
+  }
   const [optedOut, taken] = await Promise.all([
     db.emailOptOut.findMany({ where: { creatorId, email: { in: [...new Set(rows.map((r) => r.to))] } }, select: { email: true } }),
     db.emailSend.findMany({ where: { kind, dedupeKey: { in: rows.map((r) => r.key) } }, select: { dedupeKey: true, status: true, attempts: true } }),

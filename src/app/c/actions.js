@@ -15,6 +15,7 @@ import { isAdminEmail } from "@/lib/admin-emails";
 import { clientIp, rateLimit, waitText } from "@/lib/rate-limit";
 import { applyCoupon, couponLabel } from "@/lib/coupons";
 import { isDemoEmail } from "@/lib/demo/constants";
+import { whatsappOn } from "@/lib/whatsapp";
 
 const MAX_CHECKOUTS_PER_EMAIL_PER_HOUR = 10;
 
@@ -104,6 +105,8 @@ export async function startCheckout(offerId, details) {
   if (checked.error) return checked;
   const answers = checked.answers.length ? checked.answers : null;
   const utmLink = cleanUtmLink(details?.utm);
+  // The buyer ticked "send me updates on WhatsApp". Marketing messages go only to people who did.
+  const whatsappConsentAt = details?.whatsapp === true && whatsappOn() ? new Date() : null;
 
   // A coupon is checked again here from the database; the price shown in the browser is only a preview.
   let applied = null;
@@ -130,7 +133,7 @@ export async function startCheckout(offerId, details) {
 
     if (offer.type === "FREE") {
       const { user } = await resolveBuyerAccount(buyer);
-      const granted = await grantOffer({ offer, user, buyer, answers, utmLink });
+      const granted = await grantOffer({ offer, user, buyer, answers, utmLink, whatsappConsentAt });
       return finish({ user, offer, already: granted.already, viewerId: viewer, order: granted.order });
     }
 
@@ -144,6 +147,7 @@ export async function startCheckout(offerId, details) {
         amountInr: 0,
         answers,
         utmLink,
+        whatsappConsentAt,
         coupon: { id: applied.coupon.id, code: applied.coupon.code, discountInr: applied.discountInr },
       });
       return finish({ user, offer, already: granted.already, viewerId: viewer, order: granted.order });
@@ -183,6 +187,7 @@ export async function startCheckout(offerId, details) {
         buyerPhone: buyer.phone,
         ...(answers ? { answers } : {}),
         ...(utmLink ? { utmLink } : {}),
+        ...(whatsappConsentAt ? { whatsappConsentAt } : {}),
         amountInr, // always worked out from our database (price minus any coupon)
         status: "CREATED",
         testMode: mode === "test",

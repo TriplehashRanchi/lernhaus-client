@@ -5,6 +5,7 @@ import { sendEmail } from "@/lib/email";
 import { accessEmail } from "@/lib/email-templates";
 import { formatInr } from "@/lib/money";
 import { siteUrl } from "@/lib/site-url";
+import { sendPurchaseWhatsapp } from "@/lib/whatsapp";
 
 const when = new Intl.DateTimeFormat("en-US", {
   month: "long",
@@ -53,11 +54,18 @@ async function creatorsVersion({ order, offerTitle, amountLabel, reference, logi
   return { creatorId: creator.id, message: { ...message, fromName: from, replyTo: creator.emailSettings?.replyTo ?? undefined } };
 }
 
-// Receipt and "log in to start learning" email after a purchase or a free registration.
-// Called once per order, at the moment access is granted. Best effort: it never throws, so a
-// broken mail server can never undo or block a purchase.
+// Receipt and "log in to start learning" email after a purchase or a free registration, and the same news on
+// WhatsApp when the school has switched that on. Called once per order, at the moment access is granted.
+// Best effort: it never throws, so a broken mail server (or WhatsApp) can never undo or block a purchase.
 // hasCourses: false for a payment page (an offer with no courses), whose receipt has no "start learning" button.
 export async function sendAccessEmail({ order, offerTitle, creatorName, hasCourses = true }) {
+  const ok = await sendReceipt({ order, offerTitle, creatorName, hasCourses });
+  // Apart from the email: neither one can stop the other. It never throws.
+  await sendPurchaseWhatsapp({ order, offerTitle });
+  return ok;
+}
+
+async function sendReceipt({ order, offerTitle, creatorName, hasCourses }) {
   try {
     const paid = order.amountInr > 0;
     const loginUrl = `${siteUrl()}/login?${new URLSearchParams({ next: "/learn", email: order.buyerEmail })}`;

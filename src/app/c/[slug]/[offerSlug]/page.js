@@ -5,6 +5,8 @@ import { dynamicRequest, getPublicCreator, getPublicOffer, getViewer } from "@/l
 import { formatInr } from "@/lib/money";
 import { richToText, sanitizeRichText } from "@/lib/rich-text";
 import { site } from "@/lib/site";
+import { db } from "@/lib/db";
+import { whatsappOn } from "@/lib/whatsapp";
 import { CheckoutCard } from "@/components/public/checkout-card";
 import { CustomScript } from "@/components/public/custom-script";
 import { TrackAffiliate } from "@/components/affiliates/track-click";
@@ -54,6 +56,8 @@ async function OfferContent({ params }) {
   if (!data) notFound();
   const { creator, offer, viewer } = data;
   const published = offer.status === "PUBLISHED";
+  // Schools that send WhatsApp messages ask the buyer whether they want them.
+  const askWhatsapp = whatsappOn() && !creator.isDemo && Boolean(await db.whatsappAccount.findUnique({ where: { creatorId: creator.id }, select: { creatorId: true } }));
   const year = new Date().getFullYear();
   const initials = creator.displayName
     .split(/\s+/)
@@ -150,6 +154,7 @@ async function OfferContent({ params }) {
               priceInr={offer.priceInr}
               compareAtPriceInr={offer.compareAtPriceInr}
               demo={creator.isDemo}
+              askWhatsapp={askWhatsapp}
               customFields={Array.isArray(offer.customFields) ? offer.customFields.filter((f) => !f.hidden).map(({ id, title, help, optional, type, options }) => ({ id, title, help, optional, type, options })) : []}
               viewer={viewer.user ? { name: viewer.user.name, email: viewer.user.email, phone: viewer.user.phone } : null}
               disabledReason={published ? "" : "This is a preview. Publish the offer to let people buy it."}

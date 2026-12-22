@@ -30,13 +30,17 @@ export function durationLabel(totalMin) {
   return [hours, mins].filter(Boolean).join(" ") || "0 min";
 }
 
-// Writes down that something happened to a workshop, for the next run to email. Does nothing when the creator
-// has that email switched off, and never for the demo school. Never throws: the workshop change matters more.
+// Writes down that something happened to a workshop, for the next run to email (or send on WhatsApp). Does nothing
+// when the creator has that message switched off in both, and never for the demo school. Never throws: the workshop change matters more.
 //   workshop: { title, timezone, durationMin, recurrence, offers: [{ offerId, excluded }] }
 export async function queueWorkshopNotice({ creator, kind, workshop, startsAt, oldStartsAt = null, sessions = 1 }) {
   try {
     if (!NOTICES.has(kind) || creator.isDemo) return false;
-    const on = await db.emailTemplate.findFirst({ where: { creatorId: creator.id, kind, enabled: true }, select: { kind: true } });
+    // On WhatsApp one event, "workshop creation", covers one-off and repeating workshops.
+    const event = kind === "WORKSHOP_RECURRING" ? "WORKSHOP_SCHEDULED" : kind;
+    const on =
+      (await db.emailTemplate.findFirst({ where: { creatorId: creator.id, kind, enabled: true }, select: { kind: true } })) ??
+      (await db.whatsappAutomation.findFirst({ where: { creatorId: creator.id, kind: event, enabled: true }, select: { kind: true } }));
     if (!on) return false;
     const offers = workshop.offers.map((o) => ({ offerId: o.offerId, excluded: Boolean(o.excluded) }));
     if (!offers.some((o) => !o.excluded)) return false;
@@ -83,6 +87,7 @@ function varsFor(w, person, creator, next) {
 
 // What one switched-on workshop email wants to send now, as { key, to, vars } (one per person per session or notice).
 // The caller leaves out people who opted out and emails already sent.
+//   template.noticeKinds: the notices to read, when they are not just the template's own kind.
 export async function workshopCandidates(template, now) {
   const { kind, creatorId, enabledAt, creator } = template;
   const since = enabledAt ?? now;
@@ -115,7 +120,7 @@ export async function workshopCandidates(template, now) {
     for (const o of occurrences) events.push({ id: o.id, w: { ...o.workshop, startsAt: o.startsAt }, offers: o.workshop.offers, next: "/learn/workshops?tab=completed" });
   } else {
     const notices = await db.workshopNotice.findMany({
-      where: { creatorId, kind, createdAt: { gte: new Date(Math.max(since.getTime(), now.getTime() - NOTICE_FORGET)) } },
+      where: { creatorId, kind: { in: template.noticeKinds ?? [kind] }, createdAt: { gte: new Date(Math.max(since.getTime(), now.getTime() - NOTICE_FORGET)) } },
       orderBy: { createdAt: "asc" },
       take: 20,
     });
