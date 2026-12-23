@@ -80,6 +80,26 @@ export function CheckoutCard({ offerId, title, type, priceInr, compareAtPriceInr
   const phoneDigits = viewer?.phone ? viewer.phone.replace(/^\+91/, "") : "";
   const busy = pending || phase !== "idle";
 
+  // The phone app opens this page with the student's name, email and phone in the address (?name=&email=&phone=), as
+  // it cannot share its sign-in with the browser. They fill the empty boxes (the buyer can still change them), and are
+  // then taken out of the address so they are not kept in a link that gets shared.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const given = {
+      "buyer-name": params.get("name"),
+      "buyer-email": params.get("email"),
+      "buyer-phone": params.get("phone")?.replace(/\D/g, "").slice(-10),
+    };
+    if (!Object.values(given).some(Boolean)) return;
+    for (const [id, value] of Object.entries(given)) {
+      const box = document.getElementById(id);
+      if (box && value && !box.value) box.value = value.slice(0, 200);
+    }
+    ["name", "email", "phone"].forEach((k) => params.delete(k));
+    const rest = params.toString();
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}${rest ? `?${rest}` : ""}${window.location.hash}`);
+  }, []);
+
   // Remember a UTM link when the buyer lands with one, in case the address changes before they pay.
   useEffect(() => {
     if (window.location.search.includes("utm_")) sessionStorage.setItem(`utm:${offerId}`, window.location.href);
