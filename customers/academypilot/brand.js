@@ -21,8 +21,9 @@ const brand = {
   school: null,
   legal: null,
   policies: { terms: "", privacy: "", refund: "" },
-  // whatsapp: WhatsApp through Engazo, with this deployment's own partner key (see src/lib/whatsapp.js).
-  features: ["whatsapp"],
+  // WhatsApp (through Engazo, see src/lib/whatsapp.js) is off here: the pages show "coming soon". To switch it on,
+  // add "whatsapp" and give this deployment its own partner key.
+  features: [],
 };
 
 export default brand;
