@@ -809,3 +809,78 @@ select:not([aria-invalid="true"]):focus {
   .wa-typing { display: none; }
   .wa-card:hover { transform: none; }
 }
+
+/* ------------------------------------------------------------------------------------------------
+ * Landing page for ads (src/app/start/, src/components/landing/). Stills for reduced motion.
+ * ---------------------------------------------------------------------------------------------- */
+.lp-grid {
+  background-image: linear-gradient(to right, rgb(255 255 255 / 0.05) 1px, transparent 1px), linear-gradient(to bottom, rgb(255 255 255 / 0.05) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(70% 60% at 50% 30%, #000 30%, transparent 100%);
+}
+@property --lp-angle { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+@keyframes lp-spin { to { --lp-angle: 360deg; } }
+.lp-border { background: conic-gradient(from var(--lp-angle), rgb(255 255 255 / 0.12), #fbb040, rgb(255 255 255 / 0.12) 40%, #ed4c10 70%, rgb(255 255 255 / 0.12)); animation: lp-spin 6s linear infinite; }
+@keyframes lp-shine { from { transform: translateX(-120%) skewX(-20deg); } to { transform: translateX(220%) skewX(-20deg); } }
+.lp-shine { width: 40%; background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.35), transparent); animation: lp-shine 3.2s ease-in-out infinite; }
+@keyframes lp-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.lp-progress { transform-origin: left; animation: lp-progress var(--dur, 5s) linear both; }
+@keyframes lp-pop { 0% { transform: scale(0.4); opacity: 0; } 70% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1); } }
+.lp-pop { animation: lp-pop 0.7s var(--ease-out-expo) both; }
+@media (prefers-reduced-motion: reduce) {
+  .lp-border, .lp-shine, .lp-progress, .lp-pop { animation: none; }
+}
+
+/* Spotlight beams from the top corners of the landing page hero: a few soft light cones that fan inward and fade out. */
+.lp-beam {
+  position: absolute;
+  top: -60px;
+  width: 100%;
+  height: 640px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgb(0 0 0 / 0.55) 40%, transparent 80%);
+  mask-image: linear-gradient(to bottom, #000 0%, rgb(0 0 0 / 0.55) 40%, transparent 80%);
+  filter: blur(3px);
+}
+.lp-beam-l {
+  left: 0;
+  background:
+    conic-gradient(from 116deg at 0% 0%, transparent 0deg, rgb(255 150 50 / 0.4) 9deg, transparent 22deg),
+    conic-gradient(from 128deg at 0% 0%, transparent 0deg, rgb(255 170 70 / 0.32) 12deg, transparent 32deg),
+    conic-gradient(from 144deg at 0% 0%, transparent 0deg, rgb(255 140 40 / 0.24) 13deg, transparent 34deg),
+    conic-gradient(from 104deg at 0% 0%, transparent 0deg, rgb(255 190 100 / 0.12) 28deg, transparent 70deg);
+}
+.lp-beam-r {
+  right: 0;
+  background:
+    conic-gradient(from 224deg at 100% 0%, transparent 0deg, rgb(255 150 50 / 0.4) 9deg, transparent 22deg),
+    conic-gradient(from 200deg at 100% 0%, transparent 0deg, rgb(255 170 70 / 0.32) 12deg, transparent 32deg),
+    conic-gradient(from 182deg at 100% 0%, transparent 0deg, rgb(255 140 40 / 0.24) 13deg, transparent 34deg),
+    conic-gradient(from 190deg at 100% 0%, transparent 0deg, rgb(255 190 100 / 0.12) 28deg, transparent 70deg);
+}
+
+/* Looping motion for the drawn previews in the "six systems" cards, so each one plays like a short clip. */
+@keyframes lp-seq { 0%, 8% { opacity: 0; transform: translateY(8px); } 18%, 88% { opacity: 1; transform: none; } 96%, 100% { opacity: 0; transform: none; } }
+@keyframes lp-grow { 0%, 15% { width: var(--from, 25%); } 55%, 92% { width: var(--to, 75%); } 100% { width: var(--from, 25%); } }
+@keyframes lp-float { 0%, 40% { opacity: 0; transform: translateY(6px); } 50%, 78% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-10px); } }
+@keyframes lp-beat { 0%, 44%, 66%, 100% { transform: scale(1); } 55% { transform: scale(1.4); } }
+@keyframes lp-press { 0%, 50%, 64%, 100% { transform: scale(1); } 57% { transform: scale(0.94); } }
+@keyframes lp-late-in { 0%, 60% { opacity: 0; } 66%, 93% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes lp-late-out { 0%, 60% { opacity: 1; } 66%, 93% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes lp-toast { 0%, 35% { opacity: 0; transform: translateX(14px); } 45%, 86% { opacity: 1; transform: none; } 96%, 100% { opacity: 0; transform: translateX(14px); } }
+@keyframes lp-cursor { 0%, 12% { opacity: 0; transform: translate(70px, 46px); } 22% { opacity: 1; } 50% { transform: translate(0, 0); } 57% { transform: translate(0, 0) scale(0.85); } 64%, 90% { opacity: 1; transform: translate(0, 0); } 100% { opacity: 0; transform: translate(0, 0); } }
+@keyframes lp-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+.lp-a-seq { animation: lp-seq var(--dur, 6s) ease-out infinite both; animation-delay: var(--d, 0s); }
+.lp-a-grow { animation: lp-grow var(--dur, 6s) ease-in-out infinite both; }
+.lp-a-float { animation: lp-float var(--dur, 6s) ease-out infinite both; }
+.lp-a-beat { animation: lp-beat var(--dur, 6s) ease-in-out infinite both; }
+.lp-a-press { animation: lp-press var(--dur, 6s) ease-in-out infinite both; }
+.lp-a-late-in { animation: lp-late-in var(--dur, 6s) linear infinite both; }
+.lp-a-late-out { animation: lp-late-out var(--dur, 6s) linear infinite both; }
+.lp-a-toast { animation: lp-toast var(--dur, 6s) ease-out infinite both; }
+.lp-a-cursor { animation: lp-cursor var(--dur, 6s) ease-in-out infinite both; }
+.lp-a-bob { animation: lp-bob 4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .lp-a-seq, .lp-a-grow, .lp-a-float, .lp-a-beat, .lp-a-press, .lp-a-late-out, .lp-a-toast, .lp-a-bob { animation: none; }
+  .lp-a-late-in, .lp-a-cursor { animation: none; opacity: 0; }
+}
+
