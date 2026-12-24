@@ -345,13 +345,6 @@ export function CheckoutCard({ offerId, title, type, priceInr, compareAtPriceInr
               </div>
             ))}
           </div>
-          {/* Never ticked in advance: WhatsApp needs people to agree themselves. */}
-          {askWhatsapp && (
-            <label className="mt-3 flex cursor-pointer items-start gap-2.5 text-sm text-slate-700">
-              <input type="checkbox" name="whatsapp" className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--color-primary)]" />
-              Send me course updates and offers on WhatsApp
-            </label>
-          )}
           {messages.length > 0 && (
             <ul className="mt-3 space-y-1">
               {messages.map((m) => (
@@ -473,6 +466,13 @@ export function CheckoutCard({ offerId, title, type, priceInr, compareAtPriceInr
           <p role="note" className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
             This is a shared demo. Use made-up details and Razorpay&apos;s test card 4111 1111 1111 1111 (any future date, any CVV).
           </p>
+        )}
+        {/* Never ticked in advance: WhatsApp needs people to agree themselves. */}
+        {askWhatsapp && (
+          <label className="flex cursor-pointer items-start gap-2.5 text-sm text-slate-700">
+            <input type="checkbox" name="whatsapp" className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--color-primary)]" />
+            Send me course updates and offers on WhatsApp
+          </label>
         )}
         <button
           type="submit"
