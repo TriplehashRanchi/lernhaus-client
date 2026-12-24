@@ -30,6 +30,10 @@ export const WHATSAPP_EVENTS = {
 
 export const WHATSAPP_KINDS = Object.keys(WHATSAPP_EVENTS);
 
+// The "template for" of a template made outside this app (in WhatsApp Manager): it belongs to no event.
+export const IMPORTED_KIND = "imported";
+export const kindTitle = (kind) => (kind === IMPORTED_KIND ? "Made in WhatsApp Manager" : (WHATSAPP_EVENTS[kind]?.title ?? kind));
+
 export const CATEGORIES = [
   { value: "UTILITY", label: "Utility", hint: "Something the student did or asked for: receipts, reminders, updates." },
   { value: "MARKETING", label: "Marketing", hint: "Anything that promotes. Only sent to people who agreed at checkout." },

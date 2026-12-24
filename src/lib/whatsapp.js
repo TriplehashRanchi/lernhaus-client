@@ -5,7 +5,7 @@ import { courseNames } from "@/lib/automation-render";
 import { formatInr } from "@/lib/money";
 import { siteUrl } from "@/lib/site-url";
 import { attachmentFolder } from "@/lib/whatsapp-attachment";
-import { ATTACHMENTS, cleanWhatsappTemplate, SAMPLE_VALUES, variablesIn, WHATSAPP_EVENTS, WHATSAPP_KINDS } from "@/lib/whatsapp-meta";
+import { ATTACHMENTS, cleanWhatsappTemplate, IMPORTED_KIND, SAMPLE_VALUES, variablesIn, WHATSAPP_EVENTS, WHATSAPP_KINDS } from "@/lib/whatsapp-meta";
 
 // WhatsApp for a school, through Engazo (docs/LMS-INTEGRATION.md). One school is one "workspace" at Engazo, named
 // by its Creator.id. The number, the templates and what was sent are also kept here, so pages need no call to
@@ -122,11 +122,49 @@ export async function createWhatsappTemplate(creatorId, input) {
   return { ok: true };
 }
 
-// Copies the state of the school's templates from Engazo. Safe to run again.
+// Every template Engazo lists for the school, page by page.
+async function listRemoteTemplates(creatorId) {
+  const all = [];
+  let cursor = null;
+  do {
+    const page = await engazo("GET", `/templates?limit=200${cursor ? `&starting_after=${encodeURIComponent(cursor)}` : ""}`, { school: creatorId });
+    all.push(...(page?.data ?? []));
+    cursor = page?.has_more ? page.next_cursor : null;
+  } while (cursor);
+  return all;
+}
+
+// A template made outside this app (in WhatsApp Manager), as a row of ours. It has no event of its own,
+// so it is listed as "imported" and cannot be chosen for an event.
+function importedTemplate(creatorId, remote) {
+  const url = (remote.buttons ?? []).find((b) => b?.type === "URL" && b.url && b.text);
+  return {
+    creatorId,
+    kind: IMPORTED_KIND,
+    name: remote.name,
+    category: remote.category ?? "UTILITY",
+    body: remote.body?.text ?? "",
+    buttonText: url?.text ?? null,
+    buttonUrl: url?.url ?? null,
+    status: String(remote.status ?? "PENDING"),
+    rejectedReason: remote.rejected_reason ?? null,
+  };
+}
+
+// Asks Engazo to pull in what Meta lists (also templates made in WhatsApp Manager), then copies every template
+// and its state. Safe to run again.
 async function syncTemplates(creatorId) {
-  if ((await db.whatsappTemplate.count({ where: { creatorId } })) === 0) return;
-  const listed = (await engazo("GET", "/templates", { school: creatorId })).data ?? [];
-  for (const remote of listed) await saveTemplateState(creatorId, remote);
+  await engazo("POST", "/templates/sync", { school: creatorId, body: {} });
+  const listed = await listRemoteTemplates(creatorId);
+  const known = new Set((await db.whatsappTemplate.findMany({ where: { creatorId }, select: { name: true } })).map((t) => t.name));
+  for (const remote of listed) {
+    if (!remote?.name) continue;
+    if (!known.has(remote.name)) {
+      await db.whatsappTemplate.create({ data: importedTemplate(creatorId, remote) });
+      known.add(remote.name);
+    }
+    await saveTemplateState(creatorId, remote);
+  }
 }
 
 // Only an approved template can be sent, so anything else switches off the events that use it.

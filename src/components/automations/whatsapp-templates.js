@@ -9,7 +9,7 @@ import { useRunner } from "@/components/courses/use-runner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { CATEGORIES, TEMPLATE_STATUS, WHATSAPP_EVENTS } from "@/lib/whatsapp-meta";
+import { CATEGORIES, kindTitle, TEMPLATE_STATUS } from "@/lib/whatsapp-meta";
 import { cn } from "@/lib/utils";
 
 const NEW = "/dashboard/automations/whatsapp/templates/new";
@@ -107,7 +107,7 @@ export function WhatsappTemplates({ templates, connected }) {
                 </ChatBackdrop>
               </button>
               <div className="flex items-center justify-between gap-3 bg-[#054d44] px-5 py-2.5 text-xs font-semibold text-white">
-                <span className="truncate uppercase tracking-wide">{WHATSAPP_EVENTS[t.kind]?.title ?? t.kind}</span>
+                <span className="truncate uppercase tracking-wide">{kindTitle(t.kind)}</span>
                 <span className="shrink-0 font-normal text-white/70">{t.created}</span>
               </div>
             </li>
@@ -146,7 +146,7 @@ export function WhatsappTemplates({ templates, connected }) {
                     {categoryLabel(t.category)}
                   </td>
                   <td data-label="Template For" className="px-4 py-4 text-center">
-                    {WHATSAPP_EVENTS[t.kind]?.title ?? t.kind}
+                    {kindTitle(t.kind)}
                   </td>
                   <td data-label="Status" className="px-4 py-4 text-center">
                     <Status status={t.status} />

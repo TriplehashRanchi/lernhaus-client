@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { requireModule } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getWhatsapp, whatsappOn } from "@/lib/whatsapp";
-import { NAME_MAX } from "@/lib/whatsapp-meta";
+import { IMPORTED_KIND, NAME_MAX } from "@/lib/whatsapp-meta";
 import { WhatsappOff } from "@/components/automations/whatsapp-shell";
 import { WhatsappTemplateForm } from "@/components/automations/whatsapp-template-form";
 
@@ -19,7 +19,7 @@ export default async function NewWhatsappTemplatePage({ searchParams }) {
 
   const from = sp?.clone ? await db.whatsappTemplate.findFirst({ where: { id: String(sp.clone), creatorId: creator.id } }) : null;
   const initial = from
-    ? { kind: from.kind, name: `${from.name.slice(0, NAME_MAX - 5)}_copy`, body: from.body, buttonText: from.buttonText ?? "", buttonUrl: from.buttonUrl ?? "", category: from.category, headerType: from.headerType ?? "", headerUrl: from.headerUrl ?? "", headerName: from.headerName ?? "" }
+    ? { kind: from.kind === IMPORTED_KIND ? "" : from.kind, name: `${from.name.slice(0, NAME_MAX - 5)}_copy`, body: from.body, buttonText: from.buttonText ?? "", buttonUrl: from.buttonUrl ?? "", category: from.category, headerType: from.headerType ?? "", headerUrl: from.headerUrl ?? "", headerName: from.headerName ?? "" }
     : { kind: String(sp?.for ?? "") };
 
   return (

@@ -39,7 +39,8 @@ function fakeEngazo() {
       return { data: remote.numbers };
     }
     if (method === "POST" && path === "/connect-links") return { url: "https://app.engazo.in/connect/abc" };
-    if (method === "GET" && path === "/templates") return { data: remote.templates };
+    if (method === "POST" && path === "/templates/sync") return { synced: remote.templates.length };
+    if (method === "GET" && path.startsWith("/templates?")) return { data: remote.templates, has_more: false, next_cursor: null };
     if (method === "POST" && path === "/templates") {
       if (remote.templates.some((t) => t.name === body.name)) throw new EngazoError(409, { code: "conflict" });
       const t = { ...body, status: "PENDING", rejected_reason: null };
@@ -246,6 +247,22 @@ describe("an event", () => {
     expect(await chooseWhatsappTemplate(creator.id, "PURCHASE_CONFIRMATION", template.id)).toEqual({ ok: true });
     expect(await setWhatsappEnabled(creator.id, "PURCHASE_CONFIRMATION", true)).toEqual({ ok: true });
     expect(await event(creator.id, "PURCHASE_CONFIRMATION")).toMatchObject({ enabled: true, templateId: template.id });
+  });
+
+  it("lists a template made in WhatsApp Manager too, once, and refreshes it", async () => {
+    const creator = await connected();
+    remote.templates.push({ name: "made_in_meta", category: "MARKETING", status: "APPROVED", body: { text: "Hello {{1}}" }, buttons: [{ type: "URL", text: "Open", url: "https://example.test" }] });
+    await syncWhatsapp(creator.id);
+    await syncWhatsapp(creator.id);
+    expect(engazo).toHaveBeenCalledWith("POST", "/templates/sync", { school: creator.id, body: {} });
+    const rows = (await getWhatsapp(creator.id)).templates;
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ name: "made_in_meta", kind: "imported", category: "MARKETING", status: "APPROVED", body: "Hello {{1}}", buttonText: "Open", buttonUrl: "https://example.test" });
+    remote.templates[0].status = "PAUSED";
+    await syncWhatsapp(creator.id);
+    expect((await getWhatsapp(creator.id)).templates[0].status).toBe("PAUSED");
+    // It belongs to no event, so it cannot be picked for one.
+    expect(await chooseWhatsappTemplate(creator.id, "PURCHASE_CONFIRMATION", rows[0].id)).toHaveProperty("error");
   });
 
   it("goes off when WhatsApp rejects its template", async () => {
