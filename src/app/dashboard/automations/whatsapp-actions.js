@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireModule } from "@/lib/auth";
 import { EngazoError } from "@/lib/engazo";
 import { siteUrl } from "@/lib/site-url";
-import { chooseWhatsappTemplate, createWhatsappTemplate, setWhatsappEnabled, startConnect, syncWhatsapp, whatsappOn } from "@/lib/whatsapp";
+import { chooseWhatsappTemplate, createWhatsappTemplate, saveWhatsappProfile, setWhatsappEnabled, startConnect, syncWhatsapp, whatsappOn } from "@/lib/whatsapp";
 
 const BASE = "/dashboard/automations/whatsapp";
 const ACCOUNT = `${BASE}/account`;
@@ -92,4 +92,17 @@ export async function toggleWhatsapp(kind, enabled) {
   const res = await setWhatsappEnabled(creator.id, String(kind ?? ""), Boolean(enabled));
   if (res.ok) refresh();
   return res;
+}
+
+// "Save" on the WhatsApp profile: the details, and the address of a picture uploaded just before (if it changed).
+export async function saveProfile(input, picture) {
+  const { creator, error } = await owner(ACCOUNT);
+  if (error) return { error };
+  try {
+    const res = await saveWhatsappProfile(creator.id, input, picture);
+    if (res.ok) refresh();
+    return res;
+  } catch (e) {
+    return { error: problem(e) };
+  }
 }

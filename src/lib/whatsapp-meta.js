@@ -179,3 +179,39 @@ export const TEMPLATE_STATUS = {
   PAUSED: { text: "Paused", cls: "bg-red-600 text-white" },
   DISABLED: { text: "Disabled", cls: "bg-red-600 text-white" },
 };
+
+// ---------------------------------------------------------------- the business profile
+
+// What customers see when they open the chat: picture, about line and details. WhatsApp's limits.
+export const PROFILE_LIMITS = { about: 139, description: 512, address: 256, email: 128, websites: 2 };
+export const VERTICALS = [
+  { value: "EDU", label: "Education" },
+  { value: "PROF_SERVICES", label: "Professional services" },
+  { value: "HEALTH", label: "Health and wellness" },
+  { value: "BEAUTY", label: "Beauty and fitness" },
+  { value: "ENTERTAIN", label: "Entertainment" },
+  { value: "NONPROFIT", label: "Non-profit" },
+  { value: "EVENT_PLAN", label: "Event planning" },
+  { value: "FINANCE", label: "Finance" },
+  { value: "RETAIL", label: "Retail" },
+  { value: "OTHER", label: "Other" },
+];
+
+// Checks the profile form. Returns { ok: patch } for Engazo (an empty string clears a field, except about),
+// or { error, fieldErrors }.
+export function cleanProfile(input) {
+  const text = (v) => String(v ?? "").trim();
+  const value = { about: text(input?.about), description: text(input?.description), address: text(input?.address), email: text(input?.email), vertical: text(input?.vertical) };
+  const websites = (Array.isArray(input?.websites) ? input.websites : []).map(text).filter(Boolean);
+  const fieldErrors = {};
+  if (!value.about) fieldErrors.about = "Write a short line about your business";
+  for (const key of ["about", "description", "address", "email"]) {
+    if (value[key].length > PROFILE_LIMITS[key]) fieldErrors[key] = `At most ${PROFILE_LIMITS[key]} characters`;
+  }
+  if (value.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.email)) fieldErrors.email = "Enter a valid email address";
+  if (websites.length > PROFILE_LIMITS.websites) fieldErrors.websites = `At most ${PROFILE_LIMITS.websites} websites`;
+  else if (websites.some((w) => !/^https?:\/\/\S+$/i.test(w))) fieldErrors.websites = "Each website must start with http:// or https://";
+  if (value.vertical && !/^[A-Z_]{2,30}$/.test(value.vertical)) fieldErrors.vertical = "Choose a category";
+  if (Object.keys(fieldErrors).length) return { error: "Please fix the highlighted fields.", fieldErrors };
+  return { ok: { ...value, websites } };
+}

@@ -4,10 +4,10 @@ import { db } from "@/lib/db";
 import { engazo, EngazoError } from "@/lib/engazo";
 import { refundOrder } from "@/lib/fulfil";
 import { sendAccessEmail } from "@/lib/purchase-email";
-import { chooseWhatsappTemplate, createWhatsappTemplate, getWhatsapp, handleEngazoEvent, sendPurchaseWhatsapp, setWhatsappEnabled, startConnect, syncWhatsapp, whatsappOn } from "@/lib/whatsapp";
-import { attachmentFolder, saveAttachment } from "@/lib/whatsapp-attachment";
+import { chooseWhatsappTemplate, createWhatsappTemplate, getWhatsapp, getWhatsappProfile, handleEngazoEvent, saveWhatsappProfile, sendPurchaseWhatsapp, setWhatsappEnabled, startConnect, syncWhatsapp, whatsappOn } from "@/lib/whatsapp";
+import { attachmentFolder, saveAttachment, saveProfilePicture } from "@/lib/whatsapp-attachment";
 import { runWhatsappAutomations } from "@/lib/whatsapp-automations";
-import { cleanWhatsappTemplate, fillTemplate, templateName, variablesIn, WHATSAPP_EVENTS, WHATSAPP_KINDS } from "@/lib/whatsapp-meta";
+import { cleanProfile, cleanWhatsappTemplate, fillTemplate, templateName, variablesIn, WHATSAPP_EVENTS, WHATSAPP_KINDS } from "@/lib/whatsapp-meta";
 import { queueWorkshopNotice } from "@/lib/workshop-notices";
 import { POST } from "@/app/api/webhooks/engazo/route";
 import { resetDb, makeCreator, makeOffer, makeUser } from "../helpers/factory.js";
@@ -26,7 +26,7 @@ const ago = (ms) => new Date(Date.now() - ms);
 // A small Engazo: one number, and templates that start PENDING.
 let remote;
 function fakeEngazo() {
-  remote = { workspace: false, numbers: [NUMBER], templates: [], sent: [], failWith: null };
+  remote = { profile: { about: "Hello", websites: [], vertical: "EDU" }, workspace: false, numbers: [NUMBER], templates: [], sent: [], failWith: null };
   engazo.mockReset();
   engazo.mockImplementation(async (method, path, { body, key } = {}) => {
     if (method === "GET" && path.startsWith("/workspaces/")) {
@@ -39,6 +39,8 @@ function fakeEngazo() {
       return { data: remote.numbers };
     }
     if (method === "POST" && path === "/connect-links") return { url: "https://app.engazo.in/connect/abc" };
+    if (method === "GET" && path.endsWith("/profile")) return remote.profile;
+    if (method === "PATCH" && path.endsWith("/profile")) return (remote.profile = { ...remote.profile, ...body });
     if (method === "POST" && path === "/templates/sync") return { synced: remote.templates.length };
     if (method === "GET" && path.startsWith("/templates?")) return { data: remote.templates, has_more: false, next_cursor: null };
     if (method === "POST" && path === "/templates") {
@@ -538,5 +540,55 @@ describe("the webhook address", () => {
     expect((await call({ id: "evt_3", type: "ping", data: {} }, { at: Math.floor(Date.now() / 1000) - 3600 })).status).toBe(400);
     delete process.env.ENGAZO_WEBHOOK_SECRET;
     expect((await call({ id: "evt_4", type: "ping", data: {} })).status).toBe(400);
+  });
+});
+
+describe("the business profile", () => {
+  const FORM = { about: "Open every day, 9 to 6", description: "", address: "", email: "hello@example.test", websites: ["https://example.test", ""], vertical: "EDU" };
+
+  it("checks the form against WhatsApp's limits", () => {
+    expect(cleanProfile(FORM).ok).toMatchObject({ about: "Open every day, 9 to 6", websites: ["https://example.test"] });
+    expect(cleanProfile({ ...FORM, about: "" }).fieldErrors).toHaveProperty("about"); // about cannot be cleared
+    expect(cleanProfile({ ...FORM, about: "x".repeat(140) }).fieldErrors).toHaveProperty("about");
+    expect(cleanProfile({ ...FORM, email: "nope" }).fieldErrors).toHaveProperty("email");
+    expect(cleanProfile({ ...FORM, websites: ["a.com"] }).fieldErrors).toHaveProperty("websites");
+    expect(cleanProfile({ ...FORM, websites: ["https://a.test", "https://b.test", "https://c.test"] }).fieldErrors).toHaveProperty("websites");
+  });
+
+  it("is read from WhatsApp and saved there, with a picture only from this school's folder", async () => {
+    const creator = await connected();
+    expect(await getWhatsappProfile(creator.id)).toMatchObject({ about: "Hello" });
+    expect((await saveWhatsappProfile(creator.id, { ...FORM, about: "" })).fieldErrors).toHaveProperty("about");
+    expect(await saveWhatsappProfile(creator.id, FORM, "https://elsewhere.test/me.png")).toEqual({ error: "Upload the picture again." });
+    const mine = attachmentFolder(creator.id) + "profile-1.png";
+    const res = await saveWhatsappProfile(creator.id, FORM, mine);
+    expect(res.ok).toBe(true);
+    expect(engazo).toHaveBeenCalledWith("PATCH", expect.stringMatching(/\/numbers\/.+\/profile$/), { school: creator.id, body: expect.objectContaining({ about: "Open every day, 9 to 6", picture_url: mine }) });
+    // Without a new picture the picture is left alone.
+    await saveWhatsappProfile(creator.id, FORM);
+    expect(engazo.mock.calls.filter((c) => c[0] === "PATCH").at(-1)[2].body).not.toHaveProperty("picture_url");
+  });
+
+  it("needs a connected number", async () => {
+    const { creator } = await makeCreator();
+    expect(await getWhatsappProfile(creator.id)).toBeNull();
+    expect(await saveWhatsappProfile(creator.id, FORM)).toEqual({ error: "Connect your WhatsApp number first." });
+  });
+
+  it("takes only a square JPG or PNG of 640 pixels or more", async () => {
+    const png = (w, h) => {
+      const b = Buffer.alloc(40);
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52]).copy(b);
+      b.writeUInt32BE(w, 16);
+      b.writeUInt32BE(h, 20);
+      return b;
+    };
+    const file = (b) => ({ name: "me.png", size: b.length, arrayBuffer: async () => Uint8Array.from(b).buffer });
+    const put = vi.fn(async (key) => `https://files.test/${key}`);
+    expect((await saveProfilePicture("c1", file(png(800, 800)), put)).url).toMatch(/whatsapp\/c1\/profile-.+\.png$/);
+    expect(await saveProfilePicture("c1", file(png(500, 500)), put)).toHaveProperty("error"); // too small
+    expect(await saveProfilePicture("c1", file(png(1000, 700)), put)).toHaveProperty("error"); // not square
+    expect(await saveProfilePicture("c1", file(Buffer.from("%PDF-1.4 hello world")), put)).toHaveProperty("error");
+    expect(put).toHaveBeenCalledTimes(1);
   });
 });

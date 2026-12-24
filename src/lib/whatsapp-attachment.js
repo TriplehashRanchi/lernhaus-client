@@ -30,3 +30,32 @@ export async function saveAttachment(creatorId, type, file, put = putPublic) {
   const name = String(file.name ?? "").replace(/[\r\n\t]+/g, " ").trim().slice(0, 200) || `file.${kind.ext}`;
   return { url, name };
 }
+
+// The size of a PNG or JPEG, read from its header. null when it cannot be read.
+export function imageSize(buf) {
+  if (buf.length > 24 && buf.subarray(1, 4).toString("ascii") === "PNG") return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+  let i = 2;
+  while (i + 9 < buf.length) {
+    if (buf[i] !== 0xff) return null;
+    const marker = buf[i + 1];
+    // The start-of-frame markers hold the size (not C4, C8 or CC).
+    if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) return { height: buf.readUInt16BE(i + 5), width: buf.readUInt16BE(i + 7) };
+    i += 2 + buf.readUInt16BE(i + 2);
+  }
+  return null;
+}
+
+// The picture of the WhatsApp business profile: a JPEG or PNG, up to 5 MB, square and at least 640 pixels.
+// Returns { url } or { error }.
+export async function saveProfilePicture(creatorId, file, put = putPublic) {
+  if (!file || typeof file === "string" || file.size === 0) return { error: "Choose a picture." };
+  if (file.size > 5 * 1024 * 1024) return { error: "The picture must be 5 MB or smaller." };
+  const buffer = Buffer.from(await file.arrayBuffer());
+  const kind = sniff(buffer);
+  if (kind?.type !== "IMAGE") return { error: "Use a JPG or PNG picture." };
+  const size = imageSize(buffer);
+  if (!size) return { error: "This picture could not be read. Try another one." };
+  if (size.width < 640 || size.height < 640) return { error: "The picture must be at least 640 x 640 pixels." };
+  if (Math.abs(size.width / size.height - 1) > 0.02) return { error: "The picture must be square." };
+  return { url: await put(`whatsapp/${creatorId}/profile-${randomUUID()}.${kind.ext}`, buffer, kind.mime) };
+}

@@ -6,7 +6,7 @@ import { courseNames } from "@/lib/automation-render";
 import { formatInr } from "@/lib/money";
 import { siteUrl } from "@/lib/site-url";
 import { attachmentFolder } from "@/lib/whatsapp-attachment";
-import { ATTACHMENTS, blanksIn, cleanVariableMap, cleanWhatsappTemplate, IMPORTED_KIND, SAMPLE_VALUES, variablesIn, WHATSAPP_EVENTS, WHATSAPP_KINDS } from "@/lib/whatsapp-meta";
+import { ATTACHMENTS, blanksIn, cleanProfile, cleanVariableMap, cleanWhatsappTemplate, IMPORTED_KIND, SAMPLE_VALUES, variablesIn, WHATSAPP_EVENTS, WHATSAPP_KINDS } from "@/lib/whatsapp-meta";
 
 // WhatsApp for a school, through Engazo (docs/LMS-INTEGRATION.md). One school is one "workspace" at Engazo, named
 // by its Creator.id. The number, the templates and what was sent are also kept here, so pages need no call to
@@ -74,6 +74,39 @@ export async function startConnect(creator, returnUrl) {
   if (account && account.status !== "disconnected") return { connected: true };
   const { url } = await engazo("POST", "/connect-links", { school: creator.id, body: { return_url: returnUrl } });
   return { url };
+}
+
+// ---------------------------------------------------------------- the business profile
+
+const noNumber = { error: "Connect your WhatsApp number first." };
+
+// What customers see on the school's number: { about, description, address, email, websites, vertical, picture_url }.
+// Straight from WhatsApp, so it is never kept here. null when no number is connected.
+export async function getWhatsappProfile(creatorId) {
+  const account = await db.whatsappAccount.findUnique({ where: { creatorId } });
+  if (!account || account.status === "disconnected") return null;
+  return engazo("GET", `/numbers/${account.numberId}/profile`, { school: creatorId });
+}
+
+// "Save" on the profile form. picture: a file this school uploaded here (its address), or empty to keep the picture.
+// Returns { ok, profile } or { error, fieldErrors }.
+export async function saveWhatsappProfile(creatorId, input, picture) {
+  const clean = cleanProfile(input);
+  if (clean.error) return clean;
+  const account = await db.whatsappAccount.findUnique({ where: { creatorId } });
+  if (!account || account.status === "disconnected") return noNumber;
+  // Only a file this school uploaded here.
+  if (picture && !String(picture).startsWith(attachmentFolder(creatorId))) return { error: "Upload the picture again." };
+  try {
+    const profile = await engazo("PATCH", `/numbers/${account.numberId}/profile`, { school: creatorId, body: { ...clean.ok, ...(picture ? { picture_url: picture } : {}) } });
+    return { ok: true, profile };
+  } catch (e) {
+    // WhatsApp said no to a detail: its own words are the most useful thing to show.
+    if (e instanceof EngazoError && e.status >= 400 && e.status < 500 && e.status !== 401 && e.status !== 403 && e.status !== 429) {
+      return { error: `WhatsApp did not accept this profile: ${e.message}` };
+    }
+    throw e;
+  }
 }
 
 // ---------------------------------------------------------------- templates
