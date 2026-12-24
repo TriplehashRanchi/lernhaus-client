@@ -32,6 +32,40 @@ export const WHATSAPP_KINDS = Object.keys(WHATSAPP_EVENTS);
 
 // The "template for" of a template made outside this app (in WhatsApp Manager): it belongs to no event.
 export const IMPORTED_KIND = "imported";
+// What each detail is called when the school matches a blank of an imported template to it.
+export const DETAIL_LABELS = {
+  name: "Student's first name",
+  email: "Student's email",
+  phone: "Student's phone",
+  course: "Course name",
+  offer: "Offer name",
+  creator: "Your name or academy name",
+  amount: "Amount",
+  link: "Link",
+  workshop: "Workshop name",
+  date: "Date",
+  time: "Time",
+  duration: "Duration",
+  old_date: "Earlier date",
+  old_time: "Earlier time",
+};
+
+// The blanks of a template written elsewhere, in the order they appear: {{1}}, {{2}} or {{first_name}}.
+export const blanksIn = (body) => [...new Set([...String(body ?? "").matchAll(/\{\{\s*([A-Za-z0-9_]+)\s*\}\}/g)].map((m) => m[1]))];
+
+// Checks which detail fills each blank. Every blank needs one detail that its event has.
+// Returns { ok: { blank: detail } } or { error }.
+export function cleanVariableMap(kind, body, input) {
+  const allowed = WHATSAPP_EVENTS[kind]?.variables ?? [];
+  const map = {};
+  for (const blank of blanksIn(body)) {
+    const detail = String(input?.[blank] ?? "");
+    if (!allowed.includes(detail)) return { error: `Choose what fills {{${blank}}}.` };
+    map[blank] = detail;
+  }
+  return { ok: map };
+}
+
 export const kindTitle = (kind) => (kind === IMPORTED_KIND ? "Made in WhatsApp Manager" : (WHATSAPP_EVENTS[kind]?.title ?? kind));
 
 export const CATEGORIES = [

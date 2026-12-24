@@ -1545,6 +1545,8 @@ model WhatsappAutomation {
   templateId String?
   enabled    Boolean   @default(false)
   enabledAt  DateTime?
+  // Only for a template written outside this app: which detail fills each blank, { "1": "name", "2": "course" }
+  variableMap Json?
   updatedAt  DateTime  @updatedAt
 
   creator  Creator           @relation(fields: [creatorId], references: [id], onDelete: Cascade)

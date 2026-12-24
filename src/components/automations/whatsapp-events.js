@@ -7,7 +7,7 @@ import { chooseTemplate, toggleWhatsapp } from "@/app/dashboard/automations/what
 import { useRunner } from "@/components/courses/use-runner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { WHATSAPP_EVENTS } from "@/lib/whatsapp-meta";
+import { blanksIn, DETAIL_LABELS, IMPORTED_KIND, WHATSAPP_EVENTS } from "@/lib/whatsapp-meta";
 import { cn } from "@/lib/utils";
 
 function Switch({ on, disabled, label, onClick }) {
@@ -35,6 +35,11 @@ function ChooseDialog({ event, templates, onClose }) {
   const { run, pending } = useRunner();
   const title = WHATSAPP_EVENTS[event.kind].title;
   const [chosen, setChosen] = useState(event.templateId ?? templates[0]?.id ?? null);
+  const [map, setMap] = useState(event.variableMap ?? {});
+  const picked = templates.find((t) => t.id === chosen);
+  // A template made in WhatsApp Manager: each of its blanks needs a detail.
+  const blanks = picked?.kind === IMPORTED_KIND ? blanksIn(picked.body) : [];
+  const missing = blanks.some((b) => !map[b]);
   return (
     <Dialog open onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="max-w-xl gap-0 p-0 ring-0 sm:max-w-xl">
@@ -61,15 +66,37 @@ function ChooseDialog({ event, templates, onClose }) {
                 return (
                   <li key={t.id}>
                     <label className={cn("flex cursor-pointer items-center gap-4 rounded-lg border px-6 py-4 has-focus-visible:ring-3 has-focus-visible:ring-ring/50", on ? "border-primary" : "border-border hover:bg-muted")}>
-                      <span className="min-w-0 flex-1 break-words text-base font-medium">{t.name}</span>
+                      <span className="min-w-0 flex-1 break-words text-base font-medium">
+                        {t.name}
+                        {t.kind === IMPORTED_KIND && <span className="ml-2 text-xs font-normal text-muted-foreground">Made in WhatsApp Manager</span>}
+                      </span>
                       <input type="radio" name="template" checked={on} onChange={() => setChosen(t.id)} className="h-5 w-5 shrink-0 accent-[var(--color-primary)]" />
                     </label>
                   </li>
                 );
               })}
             </ul>
+            {blanks.length > 0 && (
+              <div className="mx-6 space-y-3 border-t border-border py-5">
+                <p className="text-base font-semibold">What fills each blank?</p>
+                <p className="whitespace-pre-line rounded-lg bg-surface px-3 py-2 text-sm text-slate-700">{picked.body}</p>
+                {blanks.map((b) => (
+                  <label key={b} className="flex items-center gap-3 text-sm">
+                    <span className="w-28 shrink-0 break-all font-mono font-semibold">{"{{" + b + "}}"}</span>
+                    <select value={map[b] ?? ""} onChange={(e) => setMap({ ...map, [b]: e.target.value })} className="h-10 min-w-0 flex-1 rounded-lg border border-border bg-background px-3">
+                      <option value="">Choose…</option>
+                      {WHATSAPP_EVENTS[event.kind].variables.map((v) => (
+                        <option key={v} value={v}>
+                          {DETAIL_LABELS[v] ?? v}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ))}
+              </div>
+            )}
             <div className="mx-6 border-t border-border py-5">
-              <Button type="button" disabled={pending || !chosen} onClick={() => run(() => chooseTemplate(event.kind, chosen), { success: "Template saved", onDone: onClose })} className="h-11 min-w-24 px-7 text-base">
+              <Button type="button" disabled={pending || !chosen || missing} onClick={() => run(() => chooseTemplate(event.kind, chosen, blanks.length ? map : undefined), { success: "Template saved", onDone: onClose })} className="h-11 min-w-24 px-7 text-base">
                 {pending ? "Saving…" : "Save"}
               </Button>
             </div>
@@ -81,8 +108,8 @@ function ChooseDialog({ event, templates, onClose }) {
 }
 
 // Every event with its switch, and the template it sends.
-//   events: [{ kind, templateId, enabled, sent }]
-//   templates: the school's templates, [{ id, kind, name, status }]
+//   events: [{ kind, templateId, variableMap, enabled, sent }]
+//   templates: the school's templates, [{ id, kind, name, status, body }]
 export function WhatsappEvents({ events, templates }) {
   const { run, pending } = useRunner();
   const [editing, setEditing] = useState(null);
@@ -149,7 +176,7 @@ export function WhatsappEvents({ events, templates }) {
           </tbody>
         </table>
       </div>
-      {editing && <ChooseDialog event={editing} templates={templates.filter((t) => t.kind === editing.kind && t.status === "APPROVED")} onClose={() => setEditing(null)} />}
+      {editing && <ChooseDialog event={editing} templates={templates.filter((t) => (t.kind === editing.kind || t.kind === IMPORTED_KIND) && t.status === "APPROVED")} onClose={() => setEditing(null)} />}
     </section>
   );
 }

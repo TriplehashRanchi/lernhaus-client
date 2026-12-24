@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { canRetry, engazo, EngazoError } from "@/lib/engazo";
 import { hasFeature } from "@/lib/site";
@@ -5,7 +6,7 @@ import { courseNames } from "@/lib/automation-render";
 import { formatInr } from "@/lib/money";
 import { siteUrl } from "@/lib/site-url";
 import { attachmentFolder } from "@/lib/whatsapp-attachment";
-import { ATTACHMENTS, cleanWhatsappTemplate, IMPORTED_KIND, SAMPLE_VALUES, variablesIn, WHATSAPP_EVENTS, WHATSAPP_KINDS } from "@/lib/whatsapp-meta";
+import { ATTACHMENTS, blanksIn, cleanVariableMap, cleanWhatsappTemplate, IMPORTED_KIND, SAMPLE_VALUES, variablesIn, WHATSAPP_EVENTS, WHATSAPP_KINDS } from "@/lib/whatsapp-meta";
 
 // WhatsApp for a school, through Engazo (docs/LMS-INTEGRATION.md). One school is one "workspace" at Engazo, named
 // by its Creator.id. The number, the templates and what was sent are also kept here, so pages need no call to
@@ -191,20 +192,28 @@ export async function getWhatsapp(creatorId) {
     templates: templates.map(({ creatorId: _c, updatedAt: _u, ...t }) => t),
     events: WHATSAPP_KINDS.map((kind) => {
       const row = automations.find((a) => a.kind === kind);
-      return { kind, templateId: row?.templateId ?? null, enabled: Boolean(row?.enabled), sent: sent.find((s) => s.kind === kind)?._count._all ?? 0 };
+      return { kind, templateId: row?.templateId ?? null, variableMap: row?.variableMap ?? null, enabled: Boolean(row?.enabled), sent: sent.find((s) => s.kind === kind)?._count._all ?? 0 };
     }),
   };
 }
 
 // ---------------------------------------------------------------- events
 
-// "Choose your template": the approved template an event sends. It must be one written for that event.
-export async function chooseWhatsappTemplate(creatorId, kind, templateId) {
+// "Choose your template": the approved template an event sends. It is one written for that event, or one made in
+// WhatsApp Manager. The second kind has blanks of its own ({{1}}), so variableMap says which detail fills each.
+export async function chooseWhatsappTemplate(creatorId, kind, templateId, variableMap) {
   if (!WHATSAPP_EVENTS[kind]) return { error: "Unknown event." };
-  const template = await db.whatsappTemplate.findFirst({ where: { id: String(templateId ?? ""), creatorId, kind } });
+  const template = await db.whatsappTemplate.findFirst({ where: { id: String(templateId ?? ""), creatorId, kind: { in: [kind, IMPORTED_KIND] } } });
   if (!template) return { error: "Choose a template." };
   if (template.status !== "APPROVED") return { error: "WhatsApp has not approved this template yet." };
-  await db.whatsappAutomation.upsert({ where: { creatorId_kind: { creatorId, kind } }, create: { creatorId, kind, templateId: template.id }, update: { templateId: template.id } });
+  let map = null;
+  if (template.kind === IMPORTED_KIND) {
+    const clean = cleanVariableMap(kind, template.body, variableMap);
+    if (clean.error) return { error: clean.error };
+    map = clean.ok;
+  }
+  const data = { templateId: template.id, variableMap: map ?? Prisma.DbNull };
+  await db.whatsappAutomation.upsert({ where: { creatorId_kind: { creatorId, kind } }, create: { creatorId, kind, ...data }, update: data });
   return { ok: true };
 }
 
@@ -235,6 +244,20 @@ const PERSON = ["opted_out", "not_opted_in", "undeliverable", "marketing_cooldow
 const tidy = (v) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, 500) || "-";
 // The blanks are written old_date; the details arrive as oldDate.
 const camel = (v) => v.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
+
+// The values for the blanks of a template. One written here has named blanks filled from the details of the same
+// name. One made in WhatsApp Manager is filled as the school matched it: numbered blanks go as a list in order.
+function bodyValues(template, variableMap, vars) {
+  if (template.kind !== IMPORTED_KIND) {
+    const used = variablesIn(template.body);
+    return used.length ? Object.fromEntries(used.map((v) => [v, tidy(vars[camel(v)])])) : null;
+  }
+  const blanks = blanksIn(template.body);
+  if (!blanks.length) return null;
+  const value = (blank) => tidy(vars[camel(variableMap?.[blank] ?? "")]);
+  if (blanks.every((b) => /^\d+$/.test(b))) return blanks.sort((a, b) => a - b).map(value);
+  return Object.fromEntries(blanks.map((b) => [b, value(b)]));
+}
 
 // The template's file, as Engazo wants it with a message. WhatsApp fetches it from the link.
 function headerFile(t) {
@@ -281,7 +304,7 @@ export async function sendWhatsapp({ creatorId, kind, dedupeKey, to, vars = {} }
     const consentAt = template.category === "MARKETING" ? await agreedAt(creatorId, vars.email) : null;
     if (template.category === "MARKETING" && !consentAt) return await skip("not_opted_in");
 
-    const used = variablesIn(template.body);
+    const body_values = bodyValues(template, automation.variableMap, vars);
     try {
       const message = await engazo("POST", "/messages", {
         school: creatorId,
@@ -291,7 +314,7 @@ export async function sendWhatsapp({ creatorId, kind, dedupeKey, to, vars = {} }
           to,
           template: {
             name: template.name,
-            ...(used.length ? { body_values: Object.fromEntries(used.map((v) => [v, tidy(vars[camel(v)])])) } : {}),
+            ...(body_values ? { body_values } : {}),
             ...(template.headerType ? { header: headerFile(template) } : {}),
           },
           ...(consentAt ? { consent: { source: "lms_checkout", at: consentAt.toISOString() } } : {}),

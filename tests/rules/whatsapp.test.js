@@ -265,6 +265,27 @@ describe("an event", () => {
     expect(await chooseWhatsappTemplate(creator.id, "PURCHASE_CONFIRMATION", rows[0].id)).toHaveProperty("error");
   });
 
+  it("fills the numbered blanks of a template made in WhatsApp Manager as the school matched them", async () => {
+    const t = await ready();
+    remote.templates.push({ name: "meta_hello", category: "UTILITY", status: "APPROVED", body: { text: "Hi {{1}}, welcome to {{2}}." } });
+    await syncWhatsapp(t.creator.id);
+    const imported = await db.whatsappTemplate.findFirst({ where: { name: "meta_hello" } });
+    const kind = "PURCHASE_CONFIRMATION";
+    // Every blank needs a detail, and one the event has.
+    expect(await chooseWhatsappTemplate(t.creator.id, kind, imported.id)).toHaveProperty("error");
+    expect(await chooseWhatsappTemplate(t.creator.id, kind, imported.id, { 1: "name", 2: "workshop" })).toHaveProperty("error");
+    expect(await chooseWhatsappTemplate(t.creator.id, kind, imported.id, { 1: "name", 2: "course" })).toEqual({ ok: true });
+    expect(await event(t.creator.id, kind)).toMatchObject({ templateId: imported.id, variableMap: { 1: "name", 2: "course" } });
+    expect(await setWhatsappEnabled(t.creator.id, kind, true, ago(DAY))).toEqual({ ok: true });
+    const order = await t.order();
+    expect(await sendPurchaseWhatsapp({ order, offerTitle: "Photography Basics" })).toEqual({ status: "SENT" });
+    expect(remote.sent[0].template).toMatchObject({ name: "meta_hello", body_values: ["Asha", expect.any(String)] });
+    // Going back to a template written here forgets the matching.
+    const own = await db.whatsappTemplate.findFirst({ where: { name: "order_confirmed" } });
+    expect(await chooseWhatsappTemplate(t.creator.id, kind, own.id)).toEqual({ ok: true });
+    expect((await event(t.creator.id, kind)).variableMap ?? null).toBeNull();
+  });
+
   it("goes off when WhatsApp rejects its template", async () => {
     const t = await ready();
     remote.templates[0] = { name: "order_confirmed", status: "REJECTED", rejected_reason: "Too promotional" };

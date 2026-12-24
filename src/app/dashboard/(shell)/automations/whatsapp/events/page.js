@@ -15,7 +15,7 @@ export default async function WhatsappEventsPage() {
     <div className="mx-auto max-w-6xl space-y-5">
       <h1 className="sr-only">WhatsApp events</h1>
       <ConnectNotice account={account} />
-      <WhatsappEvents events={events} templates={templates.map(({ id, kind, name, status }) => ({ id, kind, name, status }))} />
+      <WhatsappEvents events={events} templates={templates.map(({ id, kind, name, status, body }) => ({ id, kind, name, status, body }))} />
     </div>
   );
 }

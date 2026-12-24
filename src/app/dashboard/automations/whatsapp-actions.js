@@ -77,10 +77,11 @@ export async function sendTemplateForApproval(input) {
 }
 
 // "Choose your template": the template an event sends.
-export async function chooseTemplate(kind, templateId) {
+// variableMap: for a template made in WhatsApp Manager, which detail fills each blank.
+export async function chooseTemplate(kind, templateId, variableMap) {
   const { creator, error } = await owner(EVENTS);
   if (error) return { error };
-  const res = await chooseWhatsappTemplate(creator.id, String(kind ?? ""), templateId);
+  const res = await chooseWhatsappTemplate(creator.id, String(kind ?? ""), templateId, variableMap);
   if (res.ok) refresh();
   return res;
 }
