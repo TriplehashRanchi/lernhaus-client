@@ -2,8 +2,6 @@
 // of the live page (and shows a dashed note while developing, so the empty spot is easy to find).
 //
 //   COACHES: { name, last, role, photo }      photo is a path under /public/start/
-//   STATS:   { value, label }            e.g. { value: "500+", label: "Coaches" }
-//   RESULTS: { name, role, photo, result, quote }
 //   MESSAGE: { src, alt }                a screenshot of a real message from a coach
 //
 // For now COACHES holds kinds of coach, not real people: free stock photos from Pexels with a niche label.
@@ -18,25 +16,11 @@ export const COACHES = [
   { name: "Career", last: "coaches", role: "Workshops and 1:1 sessions", photo: "/start/face-coach-career.webp" },
   { name: "Cooking", last: "teachers", role: "Recipes and live classes", photo: "/start/face-cooking.webp" },
 ];
-// SAMPLE NUMBERS, not real. While STATS_ARE_SAMPLE is true they show only on localhost and are left out of the
-// live page. Put in the real numbers, then set STATS_ARE_SAMPLE to false.
-export const STATS_ARE_SAMPLE = true;
-export const STATS = [
-  { value: "500+", label: "coaches and creators on AcademyPilot" },
-  { value: "50,000+", label: "students learning" },
-  { value: "₹5 Cr+", label: "earned by our coaches" },
-  { value: "Since 2024", label: "built in India" },
-];
-// SAMPLE RESULTS AND MESSAGE, not real: made-up figures on stock photos, to show the design. While
-// RESULTS_ARE_SAMPLE is true they show only on localhost and the whole section is left out of the live page.
-// Put in real coaches (with their permission), then set RESULTS_ARE_SAMPLE to false.
+// SAMPLE MESSAGE, not real: made-up text on a stock photo, to show the design. While RESULTS_ARE_SAMPLE is true
+// it shows only on localhost and the whole section is left out of the live page.
+// Put in a real coach's message (with their permission), then set RESULTS_ARE_SAMPLE to false.
 //   MESSAGE can be a screenshot { src, alt } or typed text { text: [paragraphs], name, photo, time, likes }, plus an optional caption.
 export const RESULTS_ARE_SAMPLE = true;
-export const RESULTS = [
-  { name: "Coach name", role: "Yoga teacher", photo: "/start/face-yoga.webp", result: "₹3 L in the first month", quote: "Started with one course and a small WhatsApp group." },
-  { name: "Coach name", role: "Business coach", photo: "/start/face-business.webp", result: "1,200 students in one place", quote: "Moved from five tools to one academy." },
-  { name: "Coach name", role: "Fitness coach", photo: "/start/face-fitness.webp", result: "10 hours saved every week", quote: "No more sending links and checking payment screenshots." },
-];
 export const MESSAGE = {
   name: "Coach name here",
   photo: "/start/face-fitness.webp",

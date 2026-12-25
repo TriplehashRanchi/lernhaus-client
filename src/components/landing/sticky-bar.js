@@ -11,7 +11,7 @@ export function StickyBar({ ends }) {
           <p className="truncate text-sm font-semibold sm:text-base">Free demo call for coaches</p>
           {ends ? <Countdown ends={ends} compact className="mt-0.5 text-amber-200" /> : <p className="hidden text-sm text-white/60 sm:block">See the platform live and plan your first course.</p>}
         </div>
-        <CtaButton small>Book my call</CtaButton>
+        <CtaButton small className="shrink-0">Book my call</CtaButton>
       </div>
     </ShowOnScroll>
   );

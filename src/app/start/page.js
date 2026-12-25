@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { isAcademy } from "@/lib/site";
 import { StickyBar } from "@/components/landing/sticky-bar";
-import { Closing, Faq, Fit, Hero, Problem, Proof, Results, Stages, Systems } from "@/components/landing/sections";
+import { Closing, Faq, Fit, Glimpse, Hero, Problem, Proof, Results, Stages, Systems } from "@/components/landing/sections";
 
 export const metadata = {
   title: { absolute: "Launch your online academy | Free demo call" },
@@ -23,6 +23,7 @@ export default function StartPage() {
       <Proof />
       <Problem />
       <Systems />
+      <Glimpse />
       <Results />
       <Stages />
       <Fit />

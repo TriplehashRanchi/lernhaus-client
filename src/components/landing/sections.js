@@ -6,8 +6,9 @@ import { Reveal } from "@/components/marketing/reveal";
 import { SplitHeading } from "@/components/marketing/home/motion";
 import { cn } from "@/lib/utils";
 import { CtaButton } from "./cta";
+import { CoachLoop } from "./coach-loop";
 import { Countdown } from "./countdown";
-import { COACHES, MESSAGE, RESULTS, RESULTS_ARE_SAMPLE, STATS, STATS_ARE_SAMPLE } from "./proof";
+import { COACHES, MESSAGE, RESULTS_ARE_SAMPLE } from "./proof";
 import { AutomateArt, CheckoutArt, CommunityArt, CourseArt, GrowArt, WorkshopArt } from "./system-art";
 
 const HEAD = "text-[clamp(30px,calc(24px+2.4vw),54px)] font-bold leading-[1.06] tracking-[-0.025em]";
@@ -92,14 +93,14 @@ export function Hero({ video, ends }) {
           as="h1"
           auto
           delay={0.35}
-          parts={["If your coaching", "still runs on", "WhatsApp groups and", "payment screenshots,", { text: "it won’t scale in 2027.", className: "text-gradient-amber" }]}
+          parts={["You filled this batch.", { text: "Next month, you start from zero again.", className: "text-gradient-amber" }]}
           className="mx-auto mt-4 max-w-[23em] justify-center text-[clamp(26px,calc(18px+2.2vw),46px)] font-extrabold leading-[1.2] tracking-[-0.03em]"
         />
         <p className="home-rise mx-auto mt-5 max-w-2xl text-base text-white/70 sm:text-lg" style={{ "--delay": "0.85s" }}>
-          Here’s what replaces the manual work, and how your whole academy can run from one platform in days.
+          What if the students you already have stayed, learned more and bought again? See how to set that up on a free demo call.
         </p>
 
-        <div className="home-rise relative mx-auto mt-12 max-w-3xl" style={{ "--delay": "1s" }}>
+        <div className="home-rise relative mx-auto mt-12 max-w-3xl xl:max-w-4xl" style={{ "--delay": "1s" }}>
           <div aria-hidden className="absolute -inset-4 rounded-[2.5rem] bg-gradient-to-br from-amber-400/40 via-brand-500/30 to-transparent blur-2xl" />
           <div className="lp-border relative rounded-[2rem] p-0.5">
           <div className="relative overflow-hidden rounded-[1.9rem] bg-[#14100d] p-2 sm:p-2.5">
@@ -130,51 +131,51 @@ export function Hero({ video, ends }) {
   );
 }
 
-// 2. Cream proof: coaches and numbers. Only real ones, from proof.js.
+function CoachCard({ c, i, copy }) {
+  return (
+    <figure
+      aria-hidden={copy || undefined}
+      className={cn(
+        "group/face relative m-0 aspect-[4/5] w-[78vw] max-w-[22rem] shrink-0 overflow-hidden rounded-[22px] bg-[#1f1915] shadow-[0_16px_34px_rgb(122_82_30/0.14)] transition-[flex] duration-[550ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none sm:aspect-auto sm:w-44 sm:max-w-none lg:w-auto lg:min-w-0 lg:shrink lg:basis-0 lg:group-hover/faces:grow-[0.85] lg:hover:!grow-[2.4]",
+        i === 2 ? "lg:grow-[1.7]" : "lg:grow",
+        copy && "lg:hidden motion-reduce:hidden",
+      )}
+    >
+      <Image src={c.photo} alt="" width={640} height={1000} sizes="(min-width: 640px) 30vw, 78vw" className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover/face:scale-[1.03] motion-reduce:transition-none" />
+      <div className="absolute inset-x-0 bottom-0 h-[58%] bg-gradient-to-t from-[#14100d]/95 via-[#14100d]/60 to-transparent" />
+      <figcaption className="absolute inset-x-2.5 bottom-6 text-center text-white [text-shadow:0_1px_8px_rgb(0_0_0/0.45)] sm:bottom-4">
+        <span className="block text-[22px] font-bold leading-[1.15] tracking-[-0.02em] sm:text-[17px]">{c.name}</span>
+        <span className="block text-[19px] font-normal leading-[1.2] tracking-[-0.01em] text-white/85 sm:text-[15px]">{c.last}</span>
+        <span className="mx-auto mt-3 block h-px w-8 bg-amber-400/80 sm:mt-2.5 sm:w-6" />
+        <span className="mt-3 block text-balance text-[14px] font-medium leading-[1.35] tracking-[0.01em] text-white/75 sm:mt-2.5 sm:min-h-[2.7em] sm:text-[11px] sm:text-white/70">{c.role}</span>
+      </figcaption>
+    </figure>
+  );
+}
+
+// 2. Cream proof: the kinds of coach it is built for, from proof.js.
 export function Proof() {
-  if (!COACHES.length && (!STATS.length || STATS_ARE_SAMPLE) && !DEV) return null;
+  if (!COACHES.length && !DEV) return null;
   return (
     <section className={cn(CREAM, "relative overflow-hidden px-4 py-20 sm:px-6 md:py-28")}>
       <div className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(60%_100%_at_50%_0%,rgb(255_170_70/0.28),transparent_70%)]" />
       <div className="relative mx-auto max-w-6xl">
         <SplitHeading parts={["Built for coaches", "and creators", { text: "like you", className: "text-gradient-brand" }]} className={cn(HEAD, "mx-auto max-w-3xl justify-center text-center text-slate-900")} />
         {COACHES.length > 0 ? (
-          <div className="group/faces -mx-4 mt-12 flex h-80 snap-x gap-2 overflow-x-auto px-4 pb-2 sm:mx-0 sm:h-96 sm:overflow-visible sm:px-0 sm:pb-0">
-            {COACHES.map((c, i) => (
-              <figure
-                key={c.name + c.last}
-                className={cn(
-                  "group/face relative m-0 w-36 shrink-0 snap-start overflow-hidden rounded-[22px] bg-[#1f1915] shadow-[0_16px_34px_rgb(122_82_30/0.14)] transition-[flex] duration-[550ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none sm:w-auto sm:min-w-0 sm:shrink sm:basis-0 sm:group-hover/faces:grow-[0.85] sm:hover:!grow-[2.4]",
-                  i === 2 ? "sm:grow-[1.7]" : "sm:grow",
-                )}
-              >
-                <Image src={c.photo} alt="" width={640} height={1000} sizes="(min-width: 640px) 30vw, 144px" className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover/face:scale-[1.03] motion-reduce:transition-none" />
-                <div className="absolute inset-x-0 bottom-0 h-[58%] bg-gradient-to-t from-[#14100d]/95 via-[#14100d]/60 to-transparent" />
-                <figcaption className="absolute inset-x-2.5 bottom-4 text-center text-white [text-shadow:0_1px_8px_rgb(0_0_0/0.45)]">
-                  <span className="block text-[17px] font-bold leading-[1.15] tracking-[-0.02em]">{c.name}</span>
-                  <span className="block text-[15px] font-normal leading-[1.2] tracking-[-0.01em] text-white/85">{c.last}</span>
-                  <span className="mx-auto mt-2.5 block h-px w-6 bg-amber-400/80" />
-                  <span className="mt-2.5 block min-h-[2.7em] text-balance text-[11px] font-medium leading-[1.35] tracking-[0.01em] text-white/70">{c.role}</span>
-                </figcaption>
-              </figure>
-            ))}
-          </div>
+          // Phones and tablets: the cards drift past in an endless loop and can be swiped (CoachLoop; two copies).
+          // Desktop: one row that fills the width, with the hover widen.
+          <CoachLoop className="group/faces -mx-4 mt-12 sm:-mx-6 sm:h-96 lg:mx-0">
+            <div className="flex w-max gap-3 pr-3 sm:h-full sm:gap-2 sm:pr-2 lg:w-full lg:pr-0">
+              {COACHES.map((c, i) => (
+                <CoachCard key={c.name + c.last} c={c} i={i} />
+              ))}
+              {COACHES.map((c, i) => (
+                <CoachCard key={"copy-" + c.name + c.last} c={c} i={i} copy />
+              ))}
+            </div>
+          </CoachLoop>
         ) : (
           <Slot>Coach cards go here: add real names, roles and photos in src/components/landing/proof.js.</Slot>
-        )}
-        {STATS.length > 0 && (DEV || !STATS_ARE_SAMPLE) ? (
-          <div className="mt-14 grid grid-cols-2 gap-y-10 lg:grid-cols-4 lg:divide-x lg:divide-slate-300/80">
-            {STATS.map((s) => (
-              <Reveal key={s.label}>
-                <div className="px-4 text-center">
-                  <p className="whitespace-nowrap text-[clamp(25px,calc(17px+2vw),46px)] font-extrabold leading-none tracking-tight text-slate-900">{s.value}</p>
-                  <p className="mt-3 text-sm text-slate-600 sm:text-base">{s.label}</p>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-        ) : (
-          <Slot>Big numbers go here (for example coaches, students, courses). Add only real ones.</Slot>
         )}
       </div>
     </section>
@@ -234,7 +235,7 @@ export function Systems() {
       <div className="relative mx-auto max-w-6xl">
         <Eyebrow dark>Everything in one place</Eyebrow>
         <SplitHeading parts={["Six systems. One platform.", { text: "Zero juggling.", className: "text-gradient-amber" }]} className={cn(HEAD, "mx-auto mt-4 max-w-3xl justify-center text-center")} />
-        <div className="mt-14 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-14 grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2 lg:grid-cols-3">
           {SYSTEMS.map((s, i) => (
             <Reveal key={s.title} delay={(i % 3) * 100}>
               <div className="lp-border h-full rounded-[1.75rem] p-px">
@@ -266,10 +267,41 @@ export function Systems() {
   );
 }
 
-// 5. Cream results: a real message and real results. Only from proof.js.
+// 4b. The product itself: the dashboard on a laptop, what students see on two phones. Pictures of the demo school.
+function Phone({ src, alt, className }) {
+  return (
+    <div className={cn("absolute rounded-[1.4rem] bg-[#14100d] p-1 shadow-[0_24px_50px_rgb(60_35_10/0.35)] sm:rounded-[2rem] sm:p-1.5", className)}>
+      <Image src={src} alt={alt} width={560} height={1215} sizes="(min-width: 1024px) 200px, 28vw" className="h-auto w-full rounded-[1.15rem] sm:rounded-[1.6rem]" />
+    </div>
+  );
+}
+
+export function Glimpse() {
+  return (
+    <section className={cn(CREAM, "relative overflow-hidden px-4 pb-10 pt-20 sm:px-6 md:pb-12 md:pt-28")}>
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-[radial-gradient(60%_100%_at_50%_0%,rgb(255_170_70/0.28),transparent_70%)]" />
+      <div className="relative mx-auto max-w-6xl">
+        <SplitHeading parts={["Your academy,", { text: "on every screen.", className: "text-gradient-brand" }]} className={cn(HEAD, "mx-auto justify-center text-center text-slate-900")} />
+        <p className="mx-auto mt-5 max-w-xl text-center text-base text-slate-500 sm:text-lg">Run courses, students and payments from one dashboard, while your students learn in an app with your own name and logo.</p>
+        <Reveal>
+          <div className="relative mx-auto mt-14 max-w-5xl pb-8 sm:pb-12 xl:max-w-6xl">
+            <div className="w-[88%] rounded-t-[1rem] bg-[#1b1613] p-1.5 pb-0 shadow-[0_30px_70px_rgb(60_35_10/0.28)] sm:rounded-t-[1.4rem] sm:p-3 sm:pb-0">
+              <Image src="/start/shot-academy-courses.webp" alt="The AcademyPilot dashboard: your courses, students and lessons" width={1600} height={895} sizes="(min-width: 1280px) 1050px, (min-width: 1024px) 900px, 88vw" className="h-auto w-full rounded-t-md sm:rounded-t-lg" />
+            </div>
+            <div className="-mt-px h-2 w-[94%] -translate-x-[3.2%] rounded-b-2xl bg-gradient-to-b from-[#d8d1c9] to-[#b5ada3] sm:h-3.5" />
+            <Phone src="/start/shot-phone-course.webp" alt="A course in the student app" className="bottom-0 right-[1%] w-[26%] sm:right-0 sm:w-[18%]" />
+            <Phone src="/start/shot-phone-login.webp" alt="The student app login, under your own name and logo" className="bottom-6 right-[15%] hidden w-[16%] sm:block" />
+          </div>
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
+// 5. Cream results: a real message from a coach. Only from proof.js.
 export function Results() {
   const show = DEV || !RESULTS_ARE_SAMPLE;
-  if (!show || (!RESULTS.length && !MESSAGE)) return null;
+  if (!show || !MESSAGE) return null;
   return (
     <section className={cn(CREAM, "px-4 py-20 sm:px-6 md:py-28")}>
       <div className="mx-auto max-w-5xl">
@@ -277,20 +309,20 @@ export function Results() {
         <SplitHeading parts={["Coaches who made", { text: "the switch", className: "text-gradient-brand" }]} className={cn(HEAD, "mx-auto mt-4 justify-center text-center text-slate-900")} />
         {MESSAGE && (
           <Reveal>
-            <div className="mt-12 rounded-[1.75rem] bg-white p-5 shadow-[0_20px_50px_rgb(122_82_30/0.08)] sm:p-8">
+            <div className="mt-8 rounded-[1.5rem] bg-white p-3 shadow-[0_20px_50px_rgb(122_82_30/0.08)] sm:mt-12 sm:rounded-[1.75rem] sm:p-8">
               <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-brand-600">A message from one of our coaches</p>
               {MESSAGE.src ? (
                 <Image src={MESSAGE.src} alt={MESSAGE.alt} width={1200} height={640} className="mt-5 h-auto w-full rounded-2xl" />
               ) : (
-                <div className="mt-5 flex items-start gap-2.5 rounded-2xl bg-[#efe9dc] bg-[radial-gradient(rgb(120_100_70/0.09)_1.5px,transparent_1.5px)] p-2.5 [background-size:18px_18px] sm:gap-3 sm:p-3.5">
-                  <Image src={MESSAGE.photo} alt="" width={72} height={72} className="size-8 shrink-0 rounded-full object-cover object-top sm:size-9" />
+                <div className="mt-3 flex items-start gap-2 rounded-2xl bg-[#efe9dc] bg-[radial-gradient(rgb(120_100_70/0.09)_1.5px,transparent_1.5px)] p-2 sm:mt-5 sm:gap-2.5 [background-size:18px_18px] sm:gap-3 sm:p-3.5">
+                  <Image src={MESSAGE.photo} alt="" width={72} height={72} className="size-7 shrink-0 rounded-full object-cover object-top sm:size-9" />
                   <div className="relative min-w-0 flex-1 pb-4">
-                    <div className="rounded-lg rounded-tl-none bg-white px-3 pb-2 pt-2.5 shadow-[0_1px_1px_rgb(0_0_0/0.12)] sm:px-3.5">
+                    <div className="rounded-lg rounded-tl-none bg-white px-2.5 pb-1.5 pt-2 shadow-[0_1px_1px_rgb(0_0_0/0.12)] sm:px-3.5 sm:pb-2 sm:pt-2.5">
                       <div className="flex select-none items-center justify-between" aria-hidden>
                         <span className="text-[13px] font-semibold text-sky-600 blur-[4px]">{MESSAGE.name}</span>
                         <span className="text-xs text-slate-400 blur-[3px]">12/10/2026</span>
                       </div>
-                      <div className="mt-1.5 space-y-4 text-[14px] leading-[1.5] text-slate-900 sm:text-[15px]">
+                      <div className="mt-1 space-y-2 text-[12.5px] leading-[1.4] text-slate-900 sm:mt-1.5 sm:space-y-4 sm:text-[15px] sm:leading-[1.5]">
                         {MESSAGE.text.map((t) => (
                           <p key={t}>{t}</p>
                         ))}
@@ -310,24 +342,6 @@ export function Results() {
               )}
             </div>
           </Reveal>
-        )}
-        {RESULTS.length > 0 && (
-          <div className="mt-8 grid gap-5 md:grid-cols-3">
-            {RESULTS.map((r, i) => (
-              <Reveal key={r.result} delay={i * 110}>
-                <div className="h-full rounded-[1.75rem] bg-white p-1.5 shadow-[0_20px_50px_rgb(122_82_30/0.08)]">
-                  <Image src={r.photo} alt="" width={640} height={1000} sizes="(min-width: 768px) 320px, 100vw" className="aspect-[3/4] w-full rounded-[1.4rem] object-cover object-top" />
-                  <div className="px-4 pb-4 pt-5">
-                    <p className="text-xl font-extrabold tracking-[-0.02em] text-emerald-700">{r.result}</p>
-                    {r.quote && <p className="mt-2 text-[15px] leading-relaxed text-slate-600">{r.quote}</p>}
-                    <p className="mt-4 border-t border-slate-200 pt-4 text-sm text-slate-500">
-                      <span className="font-bold text-slate-900">{r.name}</span> · {r.role}
-                    </p>
-                  </div>
-                </div>
-              </Reveal>
-            ))}
-          </div>
         )}
       </div>
     </section>

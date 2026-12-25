@@ -27,7 +27,7 @@ const FIELDS = [
 ];
 
 export const CTA_CLASS =
-  "group relative inline-flex h-14 items-center justify-center gap-2 overflow-hidden rounded-full bg-gradient-to-r from-amber-400 via-brand-500 to-brand-600 px-8 text-base font-semibold text-white shadow-lg shadow-brand-600/40 transition hover:brightness-110";
+  "group relative inline-flex h-14 items-center justify-center gap-2 overflow-hidden whitespace-nowrap rounded-full bg-gradient-to-r from-amber-400 via-brand-500 to-brand-600 px-6 text-base font-semibold text-white sm:px-8 shadow-lg shadow-brand-600/40 transition hover:brightness-110";
 
 // The booking button. It opens a few quick questions, then asks where to reach the visitor and moves on
 // to the booking page. For now nothing is saved: when leads are saved, send `answers` and the contact
@@ -76,7 +76,7 @@ export function CtaButton({ children = "Book my free demo", className, small }) 
 
   return (
     <>
-      <button type="button" data-lp-cta onClick={() => setOpen(true)} className={cn(CTA_CLASS, small && "h-11 px-6 text-sm", className)}>
+      <button type="button" data-lp-cta onClick={() => setOpen(true)} className={cn(CTA_CLASS, small && "h-11 px-5 text-sm sm:px-6", className)}>
         <span aria-hidden className="lp-shine pointer-events-none absolute inset-0" />
         <span className="relative">{children}</span>
         <ArrowRight className="relative size-5 transition group-hover:translate-x-1" />
