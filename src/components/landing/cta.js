@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, ShieldCheck } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+
+// The demo booking calendar (public address). It sends people on to /start/thank-you after booking.
+const BOOKING_URL = process.env.NEXT_PUBLIC_DEMO_BOOKING_URL?.trim() || "https://cal.hashboard.in/connect8394/academypilot-demo-call";
 
 // An Indian mobile number, typed any way: 98765 43210, +91 98765 43210, 098765-43210.
 function mobile(value) {
@@ -31,9 +33,8 @@ export const CTA_CLASS =
 
 // The booking button. It opens a few quick questions, then asks where to reach the visitor and moves on
 // to the booking page. For now nothing is saved: when leads are saved, send `answers` and the contact
-// details here before the router.push.
+// details here before the redirect.
 export function CtaButton({ children = "Book my free demo", className, small }) {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState({});
@@ -72,7 +73,8 @@ export function CtaButton({ children = "Book my free demo", className, small }) 
     if (Object.keys(next).length) return;
     setBusy(true);
     window.fbq?.("track", "Lead");
-    router.push("/start/schedule");
+    // Open the calendar as a full page. The short wait lets the Lead event leave first.
+    setTimeout(() => window.location.assign(BOOKING_URL), 300);
   }
 
   return (
