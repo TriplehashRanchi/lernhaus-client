@@ -5,7 +5,7 @@ import { TextLogo } from "@/components/logo";
 import { isAcademy } from "@/lib/site";
 
 export const metadata = {
-  title: { absolute: "You're in! Pick a time for your demo" },
+  title: { absolute: "Pick your demo time" },
   robots: { index: false },
 };
 
@@ -24,7 +24,7 @@ export default function ThanksPage() {
         <div className="animate-blob absolute left-1/2 top-0 h-[420px] w-[620px] -translate-x-1/2 rounded-full bg-brand-600/35 blur-[120px]" />
       </div>
       <div className="relative mx-auto max-w-3xl">
-        <Link href="/" aria-label="Home" className="block w-fit">
+        <Link href="/" aria-label="Home" className="mx-auto block w-fit">
           <TextLogo tone="light" className="h-9" />
         </Link>
 
@@ -33,7 +33,7 @@ export default function ThanksPage() {
             <Check className="size-10 text-white" strokeWidth={3} />
           </span>
           <h1 className="home-rise mt-8 text-[clamp(32px,calc(24px+2.4vw),52px)] font-bold leading-tight tracking-tight" style={{ "--delay": "0.2s" }}>
-            You’re in. <span className="text-gradient-amber">Pick a time for your demo.</span>
+            One last step: <span className="text-gradient-amber">pick your demo time.</span>
           </h1>
           <p className="home-rise mx-auto mt-4 max-w-lg text-lg text-white/70" style={{ "--delay": "0.35s" }}>
             Choose a slot that suits you below. We’ll show you the platform live and help you plan your first course.
