@@ -18,7 +18,7 @@ export function HomeHeader() {
     <header className="absolute inset-x-0 top-0 z-30">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 md:h-20 lg:px-10">
         <Link href="/" aria-label="Home" className="home-rise" style={{ "--delay": "0.1s" }}>
-          <TextLogo tone="light" className="h-9" />
+          <TextLogo tone="light" className="h-8 sm:h-9" />
         </Link>
         <nav aria-label="Main" className="hidden items-center gap-8 text-sm md:flex">
           {NAV.map((l, i) => (
@@ -33,12 +33,12 @@ export function HomeHeader() {
           ))}
         </nav>
         <div className="home-rise flex items-center gap-1.5 sm:gap-3" style={{ "--delay": "0.35s" }}>
-          <Link href="/login" className="rounded-full px-3 py-2 text-sm font-medium text-white/85 transition hover:text-white">
+          <Link href="/login" className="whitespace-nowrap rounded-full px-2.5 py-2 text-sm font-medium text-white/85 transition hover:text-white sm:px-3">
             Log in
           </Link>
           <Link
             href="/signup"
-            className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-slate-900 transition hover:bg-brand-50 sm:px-5"
+            className="whitespace-nowrap rounded-full bg-white px-4 py-2 text-sm font-semibold text-slate-900 transition hover:bg-brand-50 sm:px-5"
           >
             Sign up
           </Link>
@@ -90,7 +90,8 @@ function HeroColumns() {
             width={640}
             height={800}
             priority={c < 4}
-            sizes="(min-width: 1024px) 17vw, (min-width: 744px) 25vw, 38vw"
+            quality={90}
+            sizes="640px"
             className="absolute inset-x-0 h-[104%] w-full object-cover object-top [mask-image:linear-gradient(180deg,transparent,#000_8%)]"
             style={{ top: `${HEAD_SHIFT[c]}%` }}
           />
@@ -111,7 +112,7 @@ const HERO_FACTS = [
 
 export function Hero() {
   return (
-    <section aria-labelledby="hero-heading" className="relative z-10 flex h-[100svh] min-h-[640px] max-h-[1000px] flex-col">
+    <section aria-labelledby="hero-heading" className="relative z-10 flex min-h-[max(640px,min(100svh,1000px))] flex-col">
       <div aria-hidden className="hero-shape pointer-events-none absolute inset-0 overflow-hidden rounded-b-[32px] bg-[var(--ink)] md:rounded-b-[40px]">
         <HeroColumns />
         <div className="hero-edge-glow" />
@@ -119,14 +120,14 @@ export function Hero() {
         <div className="hero-edge-noise" />
       </div>
 
-      <div className="relative mx-auto mt-auto flex max-w-5xl flex-col items-center px-4 pb-24 text-center text-white sm:px-6 md:pb-28">
+      <div className="relative mx-auto mt-auto flex max-w-5xl flex-col items-center px-4 pb-20 pt-28 text-center text-white sm:px-6 md:pb-28">
         <SplitHeading
           as="h1"
           id="hero-heading"
           auto
           delay={0.3}
           parts={["Turn what you know into", { text: "an online school", className: "text-gradient-amber" }]}
-          className="max-w-[22ch] justify-center text-[clamp(36px,calc(28.571px+1.9048vw),60px)] font-bold leading-[1.05] tracking-[-0.02em]"
+          className="max-w-[22ch] justify-center text-[clamp(36px,calc(28.571px+1.9048vw),60px)] font-bold leading-[1.05] tracking-[-0.02em] max-sm:[text-shadow:0_2px_16px_rgb(0_0_0/0.55)]"
         />
         <p
           className="home-rise mt-6 max-w-2xl text-base text-white/70 sm:text-lg"
@@ -149,10 +150,10 @@ export function Hero() {
             Try the demo school
           </Link>
         </div>
-        <dl className="home-rise mt-10 flex flex-wrap items-start justify-center gap-x-10 gap-y-5 sm:gap-x-20" style={{ "--delay": "1.05s" }}>
+        <dl className="home-rise mt-10 flex w-full items-start justify-center gap-x-4 sm:w-auto sm:gap-x-20" style={{ "--delay": "1.05s" }}>
           {HERO_FACTS.map((fact) => (
-            <div key={fact.label} className="flex flex-col items-center">
-              <dt className="order-2 mt-1.5 text-xs font-semibold uppercase tracking-wide text-white/55">{fact.label}</dt>
+            <div key={fact.label} className="flex min-w-0 flex-1 flex-col items-center text-center sm:flex-none">
+              <dt className="order-2 mt-1.5 text-balance text-[10px] font-semibold uppercase leading-tight tracking-wide text-white/55 sm:text-xs">{fact.label}</dt>
               <dd className="text-2xl font-bold leading-none sm:text-[32px]">{fact.value}</dd>
             </div>
           ))}
