@@ -41,7 +41,7 @@ export function IntroVideo({ src, poster }) {
           aria-label="Play the video"
           className="group absolute inset-0 grid place-items-center"
         >
-          <span className="grid size-9 place-items-center rounded-full border border-white/50 bg-white/25 text-white backdrop-blur-sm transition group-hover:scale-110 group-hover:bg-white/40 sm:size-14">
+          <span className="grid size-9 place-items-center rounded-full border border-white/60 bg-black/45 text-white shadow-[0_4px_20px_rgb(0_0_0/0.35)] backdrop-blur-sm transition group-hover:scale-110 group-hover:bg-black/60 sm:size-14">
             <Play className="size-4 translate-x-px fill-current sm:size-6" />
           </span>
         </button>
