@@ -10,7 +10,7 @@ export const metadata = {
 };
 
 // Where the booking calendar and the WhatsApp number are set (public values: they are shown to visitors).
-const BOOKING_URL = process.env.NEXT_PUBLIC_DEMO_BOOKING_URL?.trim();
+const BOOKING_URL = process.env.NEXT_PUBLIC_DEMO_BOOKING_URL?.trim() || "https://cal.hashboard.in/connect8394/academypilot-demo-call";
 const WHATSAPP = (process.env.NEXT_PUBLIC_DEMO_WHATSAPP ?? "").replace(/\D/g, "");
 
 // After the form: pick a time for the demo call.
