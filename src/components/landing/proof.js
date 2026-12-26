@@ -7,8 +7,9 @@
 // For now COACHES holds kinds of coach, not real people: free stock photos from Pexels with a niche label.
 // Swap in real coaches (real name, role and photo) when they are ready, and change the heading in sections.js back.
 export const COACHES = [
-  { name: "Prammit", last: "Sinha", role: "Astrology courses and consultations", photo: "/start/coach-prammit.webp" },
   { name: "Hans", last: "Mohan", role: "Online fitness coaching", photo: "/start/coach-hans2.webp" },
+  { name: "Yogendra", last: "Malik", role: "Sales systems for financial advisors", photo: "/start/coach-yogendra2.webp" },
+  { name: "Prammit", last: "Sinha", role: "Astrology courses and consultations", photo: "/start/coach-prammit.webp" },
   { name: "Harmeet", last: "Kelley", role: "Story selling and sales funnels", photo: "/start/coach-harmeet11.webp" },
   { name: "Deepak", last: "Goyal", role: "Online courses and academy", photo: "/start/coach-deepak.webp" },
   { name: "Dhvani", last: "Shah", role: "Metabolic health coaching", photo: "/start/coach-dhvani.webp" },
@@ -17,10 +18,10 @@ export const COACHES = [
 // it shows only on localhost and the whole section is left out of the live page.
 // Put in a real coach's message (with their permission), then set RESULTS_ARE_SAMPLE to false.
 //   MESSAGE can be a screenshot { src, alt } or typed text { text: [paragraphs], name, photo, time, likes }, plus an optional caption.
-export const RESULTS_ARE_SAMPLE = true;
+export const RESULTS_ARE_SAMPLE = false;
 export const MESSAGE = {
-  name: "Harmeet Kelley",
-  photo: "/start/coach-harmeet-avatar.webp",
+  name: "Prammit Sinha",
+  photo: "/start/coach-prammit.webp",
   time: "12:31 PM",
   likes: 12,
   text: [

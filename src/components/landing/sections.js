@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { IntroVideo } from "./intro-video";
 import { Check, Minus, Plus, X } from "lucide-react";
 import { TextLogo } from "@/components/logo";
 import { Reveal } from "@/components/marketing/reveal";
@@ -59,7 +60,7 @@ function youtubeId(url) {
 }
 
 // 1. The dark top: the promise, the video frame and the one button.
-export function Hero({ video, ends }) {
+export function Hero({ video, poster, ends }) {
   const youtube = youtubeId(video);
   // "24 Dec" from the real end date, when there is one.
   const date = ends ? new Date(ends) : null;
@@ -97,7 +98,7 @@ export function Hero({ video, ends }) {
           className="mx-auto mt-4 max-w-[23em] justify-center text-[clamp(26px,calc(18px+2.2vw),46px)] font-extrabold leading-[1.2] tracking-[-0.03em]"
         />
         <p className="home-rise mx-auto mt-5 max-w-2xl text-base text-white/70 sm:text-lg" style={{ "--delay": "0.85s" }}>
-          What if the students you already have stayed, learned more and bought again? See how to set that up on a free demo call.
+          What if the students you already have <span className="font-semibold text-white">stayed, learned more and bought again</span>? See how to set that up on a <span className="font-semibold text-amber-300">free demo call</span>.
         </p>
 
         <div className="home-rise relative mx-auto mt-12 max-w-3xl xl:max-w-4xl" style={{ "--delay": "1s" }}>
@@ -114,7 +115,7 @@ export function Hero({ video, ends }) {
                   className="size-full"
                 />
               ) : video ? (
-                <video src={video} controls playsInline preload="metadata" className="size-full object-cover" />
+                <IntroVideo src={video} poster={poster} />
               ) : (
                 <Image src="/start/dash-home.webp" alt="The AcademyPilot dashboard" width={1600} height={900} priority sizes="(min-width: 768px) 768px, 100vw" className="size-full object-cover object-top" />
               )}

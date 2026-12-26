@@ -2,7 +2,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { TextLogo } from "@/components/logo";
 import { LogoMark } from "@/components/logo-mark";
-import { cn } from "@/lib/utils";
 import { SplitHeading, CountRoll } from "./motion";
 
 const NAV = [
@@ -50,56 +49,21 @@ export function HomeHeader() {
 
 // The coaches, one per column. These are ordinary photos with their own backgrounds (public/start), so each one
 // fills its column and fades out at the top and bottom, instead of standing as a cut-out.
-// The last three are stock photos of coaches. Phones show the first four, tablets six, wider screens all eight.
+// The last two are stock photos of coaches. Phones show the first four, tablets six, wider screens all eight.
 export const PORTRAITS = [
-  ...["prammit", "hans2", "harmeet11", "deepak", "dhvani"].map((name) => `/start/coach-${name}.webp`),
-  "/start/face-yoga.webp",
+  ...["prammit", "yogendra2", "hans2", "harmeet11", "deepak", "dhvani"].map((name) => `/start/coach-${name}.webp`),
   "/start/face-business.webp",
   "/start/face-creator.webp",
 ];
 
-// How far each photo is moved up (negative) or down, as a percentage of the row's height, so that every head
-// starts on the same line. One value per photo, in the order above.
-const HEAD_SHIFT = [7, -2.7, -1.1, 4, 0.3, -9.2, -7.1, 2.1];
-
-// A row of tall portraits that rise into place one after another, then stay still. Each photo is sized
-// by the column's height, so the faces sit in the middle of the photo band at any screen size. Each fades
-// into its backdrop at the bottom, and the whole row fades out towards the headline. Phones show four
-// columns, tablets six, wider screens all eight.
+// One picture of all the coaches, already lined up and faded to dark at the bottom. Tablets and wider show it
+// whole. Phones show the same picture bigger, cropped to the middle four or five faces, below the header.
 function HeroColumns() {
   return (
-    <div
-      aria-hidden
-      className="fade-y-hero absolute inset-x-0 top-0 flex h-[66%] overflow-hidden sm:h-[78%]"
-    >
-      {PORTRAITS.map((src, c) => (
-        <div
-          key={src}
-          className={cn(
-            "home-column-up relative h-full flex-1 overflow-hidden",
-            c >= 4 && "max-md:hidden",
-            c >= 6 && "max-lg:hidden"
-          )}
-          style={{
-            "--delay": `${c * 0.06}s`,
-          }}
-        >
-          <Image
-            src={src}
-            alt=""
-            width={640}
-            height={800}
-            priority={c < 4}
-            quality={90}
-            sizes="640px"
-            className="absolute inset-x-0 h-[104%] w-full object-cover object-top [mask-image:linear-gradient(180deg,transparent,#000_8%)]"
-            style={{ top: `${HEAD_SHIFT[c]}%` }}
-          />
-        </div>
-      ))}
-      {/* Darkens the top for the header, and the whole row a little so the headline stays the focus. */}
+    <div aria-hidden className="absolute inset-x-0 top-0 h-[74vw] md:h-[41.7vw]">
+      <Image src="/home/hero-coaches2.webp" alt="" width={1942} height={809} priority unoptimized className="size-full object-cover object-[29%_50%] md:object-top" />
+      <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-b from-transparent to-[var(--ink)]" />
       <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/60 to-black/0" />
-      <div className="absolute inset-0 bg-black/10" />
     </div>
   );
 }
@@ -120,7 +84,7 @@ export function Hero() {
         <div className="hero-edge-noise" />
       </div>
 
-      <div className="relative mx-auto mt-auto flex max-w-5xl flex-col items-center px-4 pb-20 pt-28 text-center text-white sm:px-6 md:pb-28">
+      <div className="relative mx-auto mt-auto flex max-w-5xl flex-col items-center px-4 pb-20 pt-[calc(74vw-3rem)] text-center text-white sm:px-6 md:pb-28 md:pt-[calc(41.7vw-20rem)]">
         <SplitHeading
           as="h1"
           id="hero-heading"
