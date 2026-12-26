@@ -71,6 +71,7 @@ export function CtaButton({ children = "Book my free demo", className, small }) 
     setErrors(next);
     if (Object.keys(next).length) return;
     setBusy(true);
+    window.fbq?.("track", "Lead");
     router.push("/start/thanks");
   }
 
