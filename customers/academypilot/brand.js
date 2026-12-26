@@ -1,4 +1,6 @@
 // AcademyPilot itself: the marketplace where many creators sell. See customers/README.md.
+import { privacy, refund, terms } from "./policies.js";
+
 const brand = {
   id: "academypilot",
   mode: "marketplace",
@@ -19,8 +21,14 @@ const brand = {
     emailLogo: { file: "customers/academypilot/text-logo-for-light-background.png", width: 167, height: 32 },
   },
   school: null,
-  legal: null,
-  policies: { terms: "", privacy: "", refund: "" },
+  // From triplehash.in/contact.
+  legal: {
+    businessName: "TripleHash",
+    address: "Second floor, Road No. 13E, Om Prakash Nagar, Hatia, Ranchi, Jharkhand, India",
+    phone: "+91 7568357351",
+    email: "connect@triplehash.in",
+  },
+  policies: { terms, privacy, refund },
   // WhatsApp (through Engazo, see src/lib/whatsapp.js) is off here: the pages show "coming soon". To switch it on,
   // add "whatsapp" and give this deployment its own partner key.
   features: [],
