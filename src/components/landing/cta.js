@@ -14,6 +14,15 @@ const QUESTIONS = [
   { key: "goal", title: "What do you want most?", options: ["Sell my first course", "Bring my students to one place", "Grow what I already sell", "Launch my own app"] },
 ];
 
+// The booking page address, with the ad tracking values (utm_*, fbclid) of this visit added to it.
+function bookingUrl() {
+  const url = new URL(BOOKING_URL);
+  new URLSearchParams(window.location.search).forEach((value, key) => {
+    if (key.startsWith("utm_") || key === "fbclid") url.searchParams.set(key, value);
+  });
+  return url.toString();
+}
+
 export const CTA_CLASS =
   "group relative inline-flex h-14 items-center justify-center gap-2 overflow-hidden whitespace-nowrap rounded-full bg-gradient-to-r from-amber-400 via-brand-500 to-brand-600 px-6 text-base font-semibold text-white sm:px-8 shadow-lg shadow-brand-600/40 transition hover:brightness-110";
 
@@ -54,7 +63,7 @@ export function CtaButton({ children = "Book my free demo", className, small }) 
     setBusy(true);
     window.fbq?.("track", "Lead");
     // Open the calendar as a full page. The short wait lets the Lead event leave first.
-    setTimeout(() => window.location.assign(BOOKING_URL), 300);
+    setTimeout(() => window.location.assign(bookingUrl()), 300);
   }
 
   return (
