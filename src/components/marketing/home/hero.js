@@ -51,12 +51,16 @@ export function HomeHeader() {
 // The coaches, one per column. These are ordinary photos with their own backgrounds (public/start), so each one
 // fills its column and fades out at the top and bottom, instead of standing as a cut-out.
 // The last three are stock photos of coaches. Phones show the first four, tablets six, wider screens all eight.
-const PORTRAITS = [
+export const PORTRAITS = [
   ...["prammit", "hans2", "harmeet11", "deepak", "dhvani"].map((name) => `/start/coach-${name}.webp`),
   "/start/face-yoga.webp",
   "/start/face-business.webp",
   "/start/face-creator.webp",
 ];
+
+// How far each photo is moved up (negative) or down, as a percentage of the row's height, so that every head
+// starts on the same line. One value per photo, in the order above.
+const HEAD_SHIFT = [7, -2.7, -1.1, 4, 0.3, -9.2, -7.1, 2.1];
 
 // A row of tall portraits that rise into place one after another, then stay still. Each photo is sized
 // by the column's height, so the faces sit in the middle of the photo band at any screen size. Each fades
@@ -66,7 +70,7 @@ function HeroColumns() {
   return (
     <div
       aria-hidden
-      className="fade-y-hero absolute inset-x-0 top-0 flex h-[66%] gap-1 overflow-hidden sm:h-[78%] md:gap-1.5"
+      className="fade-y-hero absolute inset-x-0 top-0 flex h-[66%] overflow-hidden sm:h-[78%]"
     >
       {PORTRAITS.map((src, c) => (
         <div
@@ -87,7 +91,8 @@ function HeroColumns() {
             height={800}
             priority={c < 4}
             sizes="(min-width: 1024px) 17vw, (min-width: 744px) 25vw, 38vw"
-            className="absolute inset-0 size-full object-cover object-top"
+            className="absolute inset-x-0 h-[104%] w-full object-cover object-top [mask-image:linear-gradient(180deg,transparent,#000_8%)]"
+            style={{ top: `${HEAD_SHIFT[c]}%` }}
           />
         </div>
       ))}

@@ -20,6 +20,7 @@ import { LogoMark } from "@/components/logo-mark";
 import { Reveal } from "@/components/marketing/reveal";
 import { cn } from "@/lib/utils";
 import { SplitHeading, TapeWord, Glow } from "./motion";
+import { PORTRAITS } from "./hero";
 import {
   CouponVisual,
   DashboardVisual,
@@ -250,11 +251,8 @@ export function Bento() {
 
 // ---- Final call to action and footer --------------------------------------------------------
 
-const WALL_PHOTOS = ["aman", "vishal", "kunal-s", "dheeraj", "sagar", "kunal", "gautam"];
-const WALL_BACKDROPS = [
-  "radial-gradient(80% 55% at 50% 35%, #f08a35, transparent), linear-gradient(180deg, #3a2214, #6b3212)",
-  "radial-gradient(80% 55% at 50% 35%, #b8662c, transparent), linear-gradient(180deg, #221916, #3d261d)",
-];
+// The same coaches as the hero at the top of the page.
+const WALL_PHOTOS = PORTRAITS;
 
 // One drifting row of portraits. The list is doubled so the loop has no gap on wide screens.
 function WallRow({ offset, direction, dur }) {
@@ -263,14 +261,14 @@ function WallRow({ offset, direction, dur }) {
     <div className={cn("flex w-max", direction === "left" ? "home-marquee-left" : "home-marquee-right")} style={{ "--dur": `${dur}s` }}>
       {[...photos, ...photos].map((p, i) => (
         <div key={i} className="shrink-0 pr-4">
-          <div className="relative h-[210px] w-[184px] overflow-hidden rounded-2xl" style={{ background: WALL_BACKDROPS[i % 2] }}>
+          <div className="relative h-[210px] w-[184px] overflow-hidden rounded-2xl bg-[var(--ink)]">
             <Image
-              src={`/home/team/${WALL_PHOTOS[p]}.webp`}
+              src={WALL_PHOTOS[p]}
               alt=""
               width={640}
               height={800}
               sizes="220px"
-              className="absolute left-1/2 top-3 h-[125%] w-auto max-w-none -translate-x-1/2"
+              className="absolute inset-0 size-full object-cover object-top"
             />
           </div>
         </div>
