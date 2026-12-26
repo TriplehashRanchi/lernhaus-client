@@ -13,6 +13,7 @@ export const COACHES = [
   { name: "Harmeet", last: "Kelley", role: "Story selling and sales funnels", photo: "/start/coach-harmeet11.webp" },
   { name: "Deepak", last: "Goyal", role: "Online courses and academy", photo: "/start/coach-deepak.webp" },
   { name: "Dhvani", last: "Shah", role: "Metabolic health coaching", photo: "/start/coach-dhvani.webp" },
+  { name: "Amit", last: "Sharma", role: "Motivational coaching and speaking", photo: "/start/coach-amit.webp" },
 ];
 // SAMPLE MESSAGE, not real: made-up text on a stock photo, to show the design. While RESULTS_ARE_SAMPLE is true
 // it shows only on localhost and the whole section is left out of the live page.

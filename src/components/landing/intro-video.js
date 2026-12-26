@@ -3,15 +3,17 @@
 import { useRef, useState } from "react";
 import { Play } from "lucide-react";
 
-// A video file with its own big play button on top. The button goes away once the video starts, and the
-// normal controls (without download or picture-in-picture) take over.
+// A video file with no player controls at all (no progress bar, time, volume, fullscreen or menu).
+// The big play button shows while the video is stopped; clicking the video pauses it, clicking again plays it.
 export function IntroVideo({ src, poster }) {
   const ref = useRef(null);
-  const [started, setStarted] = useState(false);
+  const [playing, setPlaying] = useState(false);
 
-  function play() {
-    setStarted(true);
-    ref.current?.play();
+  function toggle() {
+    const v = ref.current;
+    if (!v) return;
+    if (v.paused) v.play();
+    else v.pause();
   }
 
   return (
@@ -20,23 +22,27 @@ export function IntroVideo({ src, poster }) {
         ref={ref}
         src={src}
         poster={poster}
-        controls={started}
-        controlsList="nodownload"
+        controlsList="nodownload nofullscreen noremoteplayback"
         disablePictureInPicture
+        disableRemotePlayback
         playsInline
         preload="metadata"
-        onPlay={() => setStarted(true)}
-        className="size-full object-cover"
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onEnded={() => setPlaying(false)}
+        onClick={toggle}
+        onContextMenu={(e) => e.preventDefault()}
+        className="size-full cursor-pointer object-cover"
       />
-      {!started && (
+      {!playing && (
         <button
           type="button"
-          onClick={play}
+          onClick={toggle}
           aria-label="Play the video"
-          className="group absolute inset-0 grid place-items-center bg-black/20 transition hover:bg-black/30"
+          className="group absolute inset-0 grid place-items-center"
         >
-          <span className="grid size-11 place-items-center rounded-full bg-white/95 text-brand-600 shadow-[0_10px_40px_rgb(0_0_0/0.4)] ring-4 ring-white/25 transition group-hover:scale-110 sm:size-20 sm:ring-8">
-            <Play className="size-5 translate-x-0.5 fill-current sm:size-8" />
+          <span className="grid size-9 place-items-center rounded-full border border-white/50 bg-white/25 text-white backdrop-blur-sm transition group-hover:scale-110 group-hover:bg-white/40 sm:size-14">
+            <Play className="size-4 translate-x-px fill-current sm:size-6" />
           </span>
         </button>
       )}
