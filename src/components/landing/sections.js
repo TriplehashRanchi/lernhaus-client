@@ -136,12 +136,12 @@ function CoachCard({ c, i, copy }) {
     <figure
       aria-hidden={copy || undefined}
       className={cn(
-        "group/face relative m-0 aspect-[4/5] w-[78vw] max-w-[22rem] shrink-0 overflow-hidden rounded-[22px] bg-[#1f1915] shadow-[0_16px_34px_rgb(122_82_30/0.14)] transition-[flex] duration-[550ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none sm:aspect-auto sm:w-44 sm:max-w-none lg:w-auto lg:min-w-0 lg:shrink lg:basis-0 lg:group-hover/faces:grow-[0.85] lg:hover:!grow-[2.4]",
+        "group/face relative m-0 aspect-[4/5] w-[78vw] max-w-[22rem] shrink-0 overflow-hidden rounded-[22px] bg-[#1f1915] shadow-[0_16px_34px_rgb(122_82_30/0.14)] transition-[flex] duration-[550ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none sm:aspect-auto sm:w-44 sm:max-w-none lg:w-auto lg:min-w-0 lg:shrink lg:basis-0 lg:group-hover/faces:grow-[0.85] lg:hover:!grow-[1.8]",
         i === 2 ? "lg:grow-[1.7]" : "lg:grow",
         copy && "lg:hidden motion-reduce:hidden",
       )}
     >
-      <Image src={c.photo} alt="" width={640} height={1000} sizes="(min-width: 640px) 30vw, 78vw" className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover/face:scale-[1.03] motion-reduce:transition-none" />
+      <Image src={c.photo} alt="" width={640} height={1000} sizes="(min-width: 640px) 30vw, 78vw" className="absolute inset-0 size-full object-cover object-top" />
       <div className="absolute inset-x-0 bottom-0 h-[58%] bg-gradient-to-t from-[#14100d]/95 via-[#14100d]/60 to-transparent" />
       <figcaption className="absolute inset-x-2.5 bottom-6 text-center text-white [text-shadow:0_1px_8px_rgb(0_0_0/0.45)] sm:bottom-4">
         <span className="block text-[22px] font-bold leading-[1.15] tracking-[-0.02em] sm:text-[17px]">{c.name}</span>

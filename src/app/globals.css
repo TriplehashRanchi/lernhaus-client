@@ -883,4 +883,3 @@ select:not([aria-invalid="true"]):focus {
   .lp-a-seq, .lp-a-grow, .lp-a-float, .lp-a-beat, .lp-a-press, .lp-a-late-out, .lp-a-toast, .lp-a-bob { animation: none; }
   .lp-a-late-in, .lp-a-cursor { animation: none; opacity: 0; }
 }
-

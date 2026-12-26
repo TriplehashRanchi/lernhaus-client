@@ -7,14 +7,11 @@
 // For now COACHES holds kinds of coach, not real people: free stock photos from Pexels with a niche label.
 // Swap in real coaches (real name, role and photo) when they are ready, and change the heading in sections.js back.
 export const COACHES = [
-  { name: "Yoga", last: "teachers", role: "Classes and courses", photo: "/start/face-yoga.webp" },
-  { name: "Business", last: "coaches", role: "Cohorts and masterclasses", photo: "/start/face-business.webp" },
-  { name: "Fitness", last: "coaches", role: "Programs and challenges", photo: "/start/face-fitness.webp" },
-  { name: "Astrology", last: "teachers", role: "Courses and consultations", photo: "/start/face-astrology.webp" },
-  { name: "Exam", last: "mentors", role: "Batches and test series", photo: "/start/face-exam.webp" },
-  { name: "Content", last: "creators", role: "Courses and memberships", photo: "/start/face-creator.webp" },
-  { name: "Career", last: "coaches", role: "Workshops and 1:1 sessions", photo: "/start/face-coach-career.webp" },
-  { name: "Cooking", last: "teachers", role: "Recipes and live classes", photo: "/start/face-cooking.webp" },
+  { name: "Prammit", last: "Sinha", role: "Astrology courses and consultations", photo: "/start/coach-prammit.webp" },
+  { name: "Hans", last: "Mohan", role: "Online fitness coaching", photo: "/start/coach-hans2.webp" },
+  { name: "Harmeet", last: "Kelley", role: "Story selling and sales funnels", photo: "/start/coach-harmeet11.webp" },
+  { name: "Deepak", last: "Goyal", role: "Online courses and academy", photo: "/start/coach-deepak.webp" },
+  { name: "Dhvani", last: "Shah", role: "Metabolic health coaching", photo: "/start/coach-dhvani.webp" },
 ];
 // SAMPLE MESSAGE, not real: made-up text on a stock photo, to show the design. While RESULTS_ARE_SAMPLE is true
 // it shows only on localhost and the whole section is left out of the live page.
@@ -22,8 +19,8 @@ export const COACHES = [
 //   MESSAGE can be a screenshot { src, alt } or typed text { text: [paragraphs], name, photo, time, likes }, plus an optional caption.
 export const RESULTS_ARE_SAMPLE = true;
 export const MESSAGE = {
-  name: "Coach name here",
-  photo: "/start/face-fitness.webp",
+  name: "Harmeet Kelley",
+  photo: "/start/coach-harmeet-avatar.webp",
   time: "12:31 PM",
   likes: 12,
   text: [

@@ -48,27 +48,25 @@ export function HomeHeader() {
   );
 }
 
-// The team, one per column. The photos are cut-outs with transparent backgrounds (public/home/team).
-const PORTRAITS = ["aman", "vishal", "kunal-s", "dheeraj", "sagar", "kunal", "gautam"].map(
-  (name) => `/home/team/${name}.webp`
-);
-
-// One dark studio backdrop for everyone, with a warm light behind the head. Neighbouring columns
-// alternate slightly so they stay distinct.
-const BACKDROPS = [
-  "radial-gradient(75% 34% at 50% 27%, #f08a35 0%, rgb(190 80 20 / 0.45) 50%, transparent 100%), linear-gradient(180deg, #2b1b12 0%, #5a2a10 75%)",
-  "radial-gradient(75% 34% at 50% 27%, #b8662c 0%, rgb(130 60 22 / 0.4) 50%, transparent 100%), linear-gradient(180deg, #1c1512 0%, #34201a 75%)",
+// The coaches, one per column. These are ordinary photos with their own backgrounds (public/start), so each one
+// fills its column and fades out at the top and bottom, instead of standing as a cut-out.
+// The last three are stock photos of coaches. Phones show the first four, tablets six, wider screens all eight.
+const PORTRAITS = [
+  ...["prammit", "hans2", "harmeet11", "deepak", "dhvani"].map((name) => `/start/coach-${name}.webp`),
+  "/start/face-yoga.webp",
+  "/start/face-business.webp",
+  "/start/face-creator.webp",
 ];
 
 // A row of tall portraits that rise into place one after another, then stay still. Each photo is sized
 // by the column's height, so the faces sit in the middle of the photo band at any screen size. Each fades
 // into its backdrop at the bottom, and the whole row fades out towards the headline. Phones show four
-// columns, tablets six, wider screens all seven.
+// columns, tablets six, wider screens all eight.
 function HeroColumns() {
   return (
     <div
       aria-hidden
-      className="fade-y-hero absolute inset-x-0 top-0 flex h-[56%] gap-1 overflow-hidden sm:h-[66%] md:gap-1.5"
+      className="fade-y-hero absolute inset-x-0 top-0 flex h-[66%] gap-1 overflow-hidden sm:h-[78%] md:gap-1.5"
     >
       {PORTRAITS.map((src, c) => (
         <div
@@ -80,7 +78,6 @@ function HeroColumns() {
           )}
           style={{
             "--delay": `${c * 0.06}s`,
-            background: BACKDROPS[c % BACKDROPS.length],
           }}
         >
           <Image
@@ -90,7 +87,7 @@ function HeroColumns() {
             height={800}
             priority={c < 4}
             sizes="(min-width: 1024px) 17vw, (min-width: 744px) 25vw, 38vw"
-            className="absolute left-1/2 top-[19%] h-[58%] w-auto sm:top-[15%] sm:h-[72%] max-w-none -translate-x-1/2 [mask-image:linear-gradient(180deg,#000_55%,transparent_92%)]"
+            className="absolute inset-0 size-full object-cover object-top"
           />
         </div>
       ))}
