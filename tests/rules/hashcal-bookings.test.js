@@ -68,6 +68,11 @@ describe("booking actions", () => {
     expect(await getSlots({ pageId: "p1", date: "2027-01-05", timezone: "Asia/Kolkata" })).toEqual({ error: "Turn this booking page on before rescheduling." });
   });
 
+  it("says to connect the calendar when HashCal has none", async () => {
+    fetch.mockResolvedValue(answer(503, { error: "Host calendar not connected" }));
+    expect(await getSlots({ pageId: "p1", date: "2027-01-05", timezone: "Asia/Kolkata" })).toEqual({ error: "Connect Google Calendar in HashCal before rescheduling." });
+  });
+
   it("says when the key was revoked", async () => {
     fetch.mockResolvedValue(answer(401, { error: "Unauthorized" }));
     expect(await cancelBooking({ id: "b1" })).toEqual({ error: "Your HashCal key no longer works. Paste a new one." });

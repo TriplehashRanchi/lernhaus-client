@@ -53,6 +53,7 @@ export async function getSlots({ pageId, date, timezone } = {}) {
       return { ok: true, slots: slots ?? [] };
     } catch (error) {
       if (error instanceof HashcalError && error.status === 404) return { error: "Turn this booking page on before rescheduling." };
+      if (error instanceof HashcalError && error.message === "Host calendar not connected") return { error: "Connect Google Calendar in HashCal before rescheduling." };
       throw error;
     }
   });

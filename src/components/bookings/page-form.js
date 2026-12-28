@@ -101,7 +101,7 @@ export function PageForm({ page, zones, hashcalUrl, linkPrefix }) {
       )}
       <div>
         <p className="mb-1.5 text-sm font-medium text-slate-700">Description</p>
-        <RichTextEditor value={v.description} onChange={(description) => change({ description })} label="Description" placeholder="What is this meeting about?" />
+        <RichTextEditor value={v.description} onChange={(description) => change({ description })} label="Description" trailingNode={false} placeholder="What is this meeting about?" />
       </div>
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Length" error={errors.duration}>
@@ -144,7 +144,7 @@ export function PageForm({ page, zones, hashcalUrl, linkPrefix }) {
         <Field label="Gap between meetings (minutes)" error={errors.bufferTime}>
           <input type="number" min="0" className={input} value={v.bufferTime} onChange={set("bufferTime")} />
         </Field>
-        <Field label="Minimum notice (minutes)" error={errors.minNotice}>
+        <Field label="Minimum notice (hours)" error={errors.minNotice}>
           <input type="number" min="0" className={input} value={v.minNotice} onChange={set("minNotice")} />
         </Field>
         <Field label="Book up to (days ahead)" error={errors.maxDays}>

@@ -77,6 +77,9 @@ export function RichTextEditor({
   minHeight = "min-h-40",
   onReady, // (editor) => void, for a caller that inserts text itself
   onFocus,
+  // false: don't add an empty paragraph after a closing list or heading. Doing so counts as a change on the first
+  // click, for a caller that saves the text only when it was edited.
+  trailingNode = true,
 }) {
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkValue, setLinkValue] = useState("");
@@ -93,6 +96,7 @@ export function RichTextEditor({
     extensions: [
       StarterKit.configure({
         heading: { levels: [2, 3] },
+        ...(trailingNode ? {} : { trailingNode: false }),
         link: { openOnClick: false, autolink: true, defaultProtocol: "https" },
         blockquote: false,
         code: false,
