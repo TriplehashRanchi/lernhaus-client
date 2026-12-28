@@ -153,6 +153,7 @@ model Creator {
   whatsappAutomations  WhatsappAutomation[]
   whatsappSends        WhatsappSend[]
   zoomAccount          ZoomAccount?
+  hashcalAccount       HashcalAccount?
 }
 
 // The sellable product. Price, sales page and checkout live here; courses are the
@@ -1485,6 +1486,20 @@ model ZoomAccount {
   zoomName        String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
+
+  creator Creator @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+}
+
+// A school's HashCal connection (see src/lib/hashcal-account.js). userId, username and name are HashCal's.
+model HashcalAccount {
+  creatorId String   @id
+  apiKeyEnc String
+  userId    String
+  username  String
+  name      String
+  last4     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   creator Creator @relation(fields: [creatorId], references: [id], onDelete: Cascade)
 }

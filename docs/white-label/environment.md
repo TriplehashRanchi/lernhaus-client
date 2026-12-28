@@ -191,6 +191,7 @@ Academies do **not** get `demo-reset`. A task's runs and output are on the same 
 | `SENTRY_ENVIRONMENT`, `NEXT_PUBLIC_SENTRY_ENVIRONMENT` | Optional | `NEXT_PUBLIC_` one ✓ | Label in Sentry; use the customer id, e.g. `astrohealer`. |
 | `ENGAZO_API_KEY` | Optional | | WhatsApp through Engazo (`docs/LMS-INTEGRATION.md`). Each customer needs their own partner key (`ep_live_...`). Secret, server only. WhatsApp shows only when this is set and the customer has `"whatsapp"` in `features`. |
 | `ENGAZO_WEBHOOK_SECRET` | With the key | | `whsec_...`, given once when `https://<site>/api/webhooks/engazo` is registered at Engazo. Without it, delivery and approval news does not arrive (the Refresh button still works). |
+| `HASHCAL_API_URL` | Optional | | HashCal's API address. Only needed if it is not the default. Booking pages show when the customer has `"hashcal"` in `features`; each school pastes its own HashCal key in Settings. | Us. | `https://calapi.hashboard.in` |
 | `NEXT_DIST_DIR` | Never on servers | | Only for building beside a running dev server on a laptop. |
 
 ## Settings on the Supabase service (not the app)

@@ -23,7 +23,8 @@ const brand = {
   policies: { terms: "", privacy: "", refund: "" },
   // WhatsApp (through Engazo, see src/lib/whatsapp.js) is off here: the pages show "coming soon". To switch it on,
   // add "whatsapp" and give this deployment its own partner key.
-  features: [],
+  // "hashcal": schools connect their HashCal account to manage booking pages and bookings here.
+  features: ["hashcal"],
 };
 
 export default brand;
