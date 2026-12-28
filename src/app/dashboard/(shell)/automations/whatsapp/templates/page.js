@@ -10,7 +10,7 @@ const day = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", y
 // The WhatsApp messages the school wrote, each with WhatsApp's decision on it.
 export default async function WhatsappTemplatesPage() {
   const { creator } = await requireModule("automations", "/dashboard/automations/whatsapp/templates");
-  if (!whatsappOn() || creator.isDemo) return <WhatsappOff title="WhatsApp templates" />;
+  if (!whatsappOn() && !creator.isDemo) return <WhatsappOff title="WhatsApp templates" />;
 
   const { account, templates } = await getWhatsapp(creator.id);
   return (

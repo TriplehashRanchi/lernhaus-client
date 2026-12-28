@@ -27,10 +27,11 @@ function problem(error) {
   return "Something went wrong with WhatsApp. Please try again.";
 }
 
-async function owner(path) {
+// demoOk: the demo school may do this (it only changes its own sample rows, and the demo never sends anything).
+async function owner(path, { demoOk = false } = {}) {
   const { creator } = await requireModule("automations", path);
+  if (creator.isDemo) return demoOk ? { creator } : { error: "This is the demo school, so WhatsApp can't be changed here. Sign up to connect your own number." };
   if (!whatsappOn()) return { error: "WhatsApp is not available yet." };
-  if (creator.isDemo) return { error: "The demo school can't connect WhatsApp." };
   return { creator };
 }
 
@@ -79,7 +80,7 @@ export async function sendTemplateForApproval(input) {
 // "Choose your template": the template an event sends.
 // variableMap: for a template made in WhatsApp Manager, which detail fills each blank.
 export async function chooseTemplate(kind, templateId, variableMap) {
-  const { creator, error } = await owner(EVENTS);
+  const { creator, error } = await owner(EVENTS, { demoOk: true });
   if (error) return { error };
   const res = await chooseWhatsappTemplate(creator.id, String(kind ?? ""), templateId, variableMap);
   if (res.ok) refresh();
@@ -87,7 +88,7 @@ export async function chooseTemplate(kind, templateId, variableMap) {
 }
 
 export async function toggleWhatsapp(kind, enabled) {
-  const { creator, error } = await owner(EVENTS);
+  const { creator, error } = await owner(EVENTS, { demoOk: true });
   if (error) return { error };
   const res = await setWhatsappEnabled(creator.id, String(kind ?? ""), Boolean(enabled));
   if (res.ok) refresh();

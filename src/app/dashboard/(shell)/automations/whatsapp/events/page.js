@@ -8,7 +8,7 @@ export const metadata = { title: "WhatsApp events" };
 // Which template each event sends, and whether it is switched on.
 export default async function WhatsappEventsPage() {
   const { creator } = await requireModule("automations", "/dashboard/automations/whatsapp/events");
-  if (!whatsappOn() || creator.isDemo) return <WhatsappOff title="WhatsApp events" />;
+  if (!whatsappOn() && !creator.isDemo) return <WhatsappOff title="WhatsApp events" />;
 
   const { account, templates, events } = await getWhatsapp(creator.id);
   return (

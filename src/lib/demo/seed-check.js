@@ -7,6 +7,8 @@ import { couponCodeSchema } from "@/lib/coupons";
 import { isDripType } from "@/lib/drip";
 import { CALL_OUTCOMES, LEAD_STATUSES, MAX_TAGS, cleanTag } from "@/lib/lead-meta";
 import { slugFormat } from "@/lib/slug";
+import { IMPORTED_KIND, WHATSAPP_EVENTS, cleanWhatsappTemplate } from "@/lib/whatsapp-meta";
+import { cleanMeetingUrl } from "@/lib/workshop-meta";
 import { cleanSocialLinks } from "@/lib/storefront";
 import { cleanSections } from "@/lib/storefront-sections";
 import { LESSON_TYPES } from "./seed-catalog.js";
@@ -155,4 +157,38 @@ export function checkContent(content) {
   }
   unique("lead email", leads.map((l) => l.email));
   unique("lead phone", leads.map((l) => l.phone));
+
+  // Workshops.
+  for (const w of content.workshops ?? []) {
+    if (!w.title) fail("a workshop has no title");
+    if (!w.offers?.length) fail(`workshop "${w.title}" needs at least one offer`);
+    for (const offer of w.offers) mustHave(offers, offer, "offer");
+    if (w.upsell) mustHave(offers, w.upsell, "offer");
+    if (!/^\d{2}:\d{2}$/.test(w.time ?? "")) fail(`workshop "${w.title}": time must be like "19:00"`);
+    if (!(w.durationMin > 0)) fail(`workshop "${w.title}" needs a durationMin`);
+    if (typeof w.startsInDays !== "number") fail(`workshop "${w.title}" needs startsInDays`);
+    if (w.recurrence && !["DAILY", "WEEKLY"].includes(w.recurrence.frequency)) fail(`workshop "${w.title}": recurrence must be DAILY or WEEKLY`);
+    if (cleanMeetingUrl(w.meetingUrl).error) fail(`workshop "${w.title}": the meeting link is not valid`);
+  }
+
+  // WhatsApp.
+  const whatsapp = content.whatsapp;
+  if (whatsapp) {
+    const names = [];
+    for (const t of whatsapp.templates ?? []) {
+      names.push(t.name);
+      if (!["APPROVED", "PENDING", "REJECTED"].includes(t.status)) fail(`WhatsApp template "${t.name}": unknown status "${t.status}"`);
+      if (t.kind !== IMPORTED_KIND) {
+        const clean = cleanWhatsappTemplate({ kind: t.kind, name: t.name, category: t.category, body: t.body, buttonText: t.buttonText, buttonUrl: t.buttonUrl });
+        if (clean.error) fail(`WhatsApp template "${t.name}": ${Object.values(clean.fieldErrors ?? {})[0] ?? clean.error}`);
+      }
+    }
+    unique("WhatsApp template name", names);
+    for (const kind of [...(whatsapp.enabled ?? []), ...Object.keys(whatsapp.sent ?? {})]) {
+      if (!WHATSAPP_EVENTS[kind]) fail(`unknown WhatsApp event "${kind}"`);
+    }
+    for (const kind of whatsapp.enabled ?? []) {
+      if (!(whatsapp.templates ?? []).some((t) => t.kind === kind && t.status === "APPROVED")) fail(`WhatsApp event "${kind}" is on but has no APPROVED template`);
+    }
+  }
 }

@@ -857,7 +857,78 @@ export const demoContent = {
   storefront: {
     sections: [
       { kind: "OFFERS_GROUP", title: "Start here", offers: ["smartphone-photography-free", "photography-foundations"], layout: "CARDS" },
-      { kind: "ALL_OFFERS", title: "All courses", layout: "LIST" },
+      { kind: "ALL_OFFERS", title: "All courses", layout: "LIST" },
     ],
+  },
+  // ---------------------------------------------------------------------------------------------------
+  // Workshops: live sessions for the buyers of chosen offers. The demo uses a custom meeting link (no Zoom account),
+  // and the link is only an example, so nobody can really join.
+  // startsInDays: when the first session is (negative: it already happened), at "time" India time.
+  // recurrence: null for one session, or { frequency: "DAILY" | "WEEKLY", interval, count } (weekly repeats on the
+  // first session's weekday). offers: offer slugs whose buyers may join. upsell: an offer slug shown afterwards, or null.
+  workshops: [
+    {
+      title: "Live class: portraits in natural light",
+      description: "Bring your camera and a window. We will shoot portraits together, and I will answer your questions about light as we go.",
+      offers: ["complete-photography-bundle", "light-and-composition"],
+      upsell: null,
+      startsInDays: 4,
+      time: "19:00",
+      durationMin: 90,
+      meetingUrl: "https://meet.google.com/abc-defg-hij",
+      recurrence: null,
+    },
+    {
+      title: "Weekend photo walk (4 weeks)",
+      description: "A guided walk once a week. Each week has a theme (street, nature, architecture, people) and a short review of your best frames.",
+      offers: ["complete-photography-bundle", "photography-foundations", "light-and-composition"],
+      upsell: null,
+      startsInDays: 6,
+      time: "07:30",
+      durationMin: 120,
+      meetingUrl: "https://meet.google.com/abc-defg-hij",
+      recurrence: { frequency: "WEEKLY", interval: 1, count: 4 },
+    },
+    {
+      title: "Editing sprint: four evenings of Lightroom",
+      description: "Four short evenings on editing: culling, colour, black and white and a finished set. Sessions you miss are not recorded, so join live.",
+      offers: ["complete-photography-bundle", "photography-foundations"],
+      upsell: "light-and-composition",
+      startsInDays: -1,
+      time: "20:00",
+      durationMin: 60,
+      meetingUrl: "https://meet.google.com/abc-defg-hij",
+      recurrence: { frequency: "DAILY", interval: 1, count: 4 },
+    },
+  ],
+
+  // ---------------------------------------------------------------------------------------------------
+  // WhatsApp automation, shown as if the school had connected a number. Nothing is ever sent (the demo school never
+  // sends, and the number is made up); the pages only show these rows.
+  // templates: kind is an event (see src/lib/whatsapp-meta.js) or "imported" for one made in WhatsApp Manager.
+  // status: APPROVED, PENDING or REJECTED. Use {{name}}-style blanks that the event has.
+  // enabled: events switched on (each needs an APPROVED template of its own kind). sent: messages sent per event.
+  whatsapp: {
+    number: { phone: "+91 90000 00100", verifiedName: "Northlight Photography" },
+    profile: {
+      about: "Photography courses and live classes",
+      description: "Learn photography step by step with Northlight Photography: short video lessons, live classes and a friendly community.",
+      address: "Pune, India",
+      email: "hello@northlight.example",
+      websites: ["https://northlight.example"],
+      vertical: "EDU",
+    },
+    templates: [
+      { kind: "PURCHASE_CONFIRMATION", name: "purchase_confirmed", category: "UTILITY", status: "APPROVED", buttonText: "Start learning", buttonUrl: "https://northlight.example/learn", body: "Hi {{name}}, thank you for joining {{offer}} at {{creator}}! Your payment of {{amount}} is confirmed. You can start right away from your student page." },
+      { kind: "COURSE_COMPLETED", name: "course_completed", category: "UTILITY", status: "APPROVED", body: "Congratulations {{name}}! You have finished {{course}}. Well done from all of us at {{creator}}." },
+      { kind: "CERTIFICATE_READY", name: "certificate_ready", category: "UTILITY", status: "APPROVED", body: "Hi {{name}}, your certificate for {{course}} is ready. Open it here and share it with pride: {{link}} Congratulations!" },
+      { kind: "WORKSHOP_REMIND_24H", name: "workshop_tomorrow", category: "UTILITY", status: "APPROVED", body: "Hi {{name}}, {{workshop}} is tomorrow, {{date}} at {{time}} ({{duration}}). Join here when it starts: {{link}} See you there!" },
+      { kind: "WORKSHOP_REMIND_30M", name: "workshop_in_30_minutes", category: "UTILITY", status: "APPROVED", body: "Hi {{name}}, {{workshop}} starts in 30 minutes. Join here: {{link}} See you soon!" },
+      { kind: "PROGRESS_50", name: "halfway_there", category: "MARKETING", status: "PENDING", body: "Hi {{name}}, you are halfway through {{course}}! Keep going, the best lessons are still ahead. {{link}} You can do it!" },
+      { kind: "REFUND_PROCESSED", name: "refund_processed", category: "UTILITY", status: "REJECTED", rejectedReason: "The message does not say what was refunded. Name the offer and the amount.", body: "Hi {{name}}, your refund has been processed." },
+      { kind: "imported", name: "new_year_offer", category: "MARKETING", status: "APPROVED", body: "Hello {{1}}, our New Year offer is live: {{2}} off the complete bundle until Sunday." },
+    ],
+    enabled: ["PURCHASE_CONFIRMATION", "COURSE_COMPLETED", "CERTIFICATE_READY", "WORKSHOP_REMIND_24H", "WORKSHOP_REMIND_30M"],
+    sent: { PURCHASE_CONFIRMATION: 46, COURSE_COMPLETED: 9, CERTIFICATE_READY: 9, WORKSHOP_REMIND_24H: 18, WORKSHOP_REMIND_30M: 15 },
   },
 };
