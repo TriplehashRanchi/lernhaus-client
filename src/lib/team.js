@@ -49,6 +49,7 @@ export function dashboardUser({ user, creator, member }) {
     role: user.role,
     allowed: member && !isAdminMember(member) ? member.modules : null,
     isOwner: !member,
+    demo: creator.isDemo,
   };
 }
 

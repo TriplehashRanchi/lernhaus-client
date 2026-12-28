@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight, KeyRound, LogOut, MessageCircle, UserCircle, UsersRound, Video, Wallet } from "lucide-react";
+import { CalendarClock, ChevronRight, KeyRound, LogOut, MessageCircle, UserCircle, UsersRound, Video, Wallet } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireCreator } from "@/lib/auth";
 import { accountStatusLabel } from "@/lib/payout-details";
@@ -8,6 +8,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { isAcademy } from "@/lib/site";
 import { whatsappOn } from "@/lib/whatsapp";
+import { getHashcalAccount, hashcalOn } from "@/lib/hashcal-account";
 
 export const metadata = { title: "Settings" };
 
@@ -49,6 +50,8 @@ export default async function SettingsPage() {
   // WhatsApp: only where it is switched on for this deployment, and never for the demo school.
   const showWhatsapp = whatsappOn() && !creator.isDemo && hasModule(member, "automations");
   const whatsapp = showWhatsapp ? await db.whatsappAccount.findUnique({ where: { creatorId: creator.id }, select: { status: true } }) : null;
+  const showHashcal = hashcalOn() && !creator.isDemo && hasModule(member, "bookings");
+  const hashcal = showHashcal ? await getHashcalAccount(creator.id) : null;
   const shownName = member ? user.name || user.email : creator.displayName || user.name;
   const shownAvatar = member ? user.avatarUrl : creator.avatarUrl;
   const firstName = (shownName || "there").trim().split(/\s+/)[0];
@@ -104,6 +107,15 @@ export default async function SettingsPage() {
             title="Zoom"
             description="Connect your Zoom account to host workshops on in-built Zoom meetings and webinars"
             badge={zoom ? { text: "Connected", cls: "bg-green-100 text-green-800" } : { text: "Not connected", cls: "bg-slate-100 text-slate-600" }}
+          />
+        )}
+        {showHashcal && (
+          <SettingsLink
+            href="/dashboard/settings/hashcal"
+            icon={CalendarClock}
+            title="HashCal"
+            description="Connect HashCal to manage your booking pages and bookings here"
+            badge={hashcal ? { text: "Connected", cls: "bg-green-100 text-green-800" } : { text: "Not connected", cls: "bg-slate-100 text-slate-600" }}
           />
         )}
         {showWhatsapp && (

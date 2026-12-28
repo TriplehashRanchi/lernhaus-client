@@ -5,10 +5,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronDown } from "lucide-react";
 // Filled icons (the lucide set only has outlines).
-import { AddressBook, BookOpen, Gear, ChartLineUp, Handshake, Lightning, Medal, Receipt, RocketLaunch, Tag, Ticket, Trophy, Users, UsersThree, VideoCamera, Wallet } from "@phosphor-icons/react";
+import { AddressBook, BookOpen, CalendarCheck, Gear, ChartLineUp, Handshake, Lightning, Medal, Receipt, RocketLaunch, Tag, Ticket, Trophy, Users, UsersThree, VideoCamera, Wallet } from "@phosphor-icons/react";
 import { StoreIcon } from "@/components/dashboard/store-icon";
 import { cn } from "@/lib/utils";
-import { isAcademy } from "@/lib/site";
+import { hasFeature, isAcademy } from "@/lib/site";
 
 // payouts: only on the marketplace; an academy is paid straight into its own gateway.
 const all = [
@@ -18,6 +18,17 @@ const all = [
   { href: "/dashboard/storefront", label: "Storefront", icon: StoreIcon, module: "storefront" },
   { href: "/dashboard/coupons", label: "Coupons", icon: Ticket, module: "coupons" },
   { href: "/dashboard/workshops", label: "Workshops", icon: VideoCamera, module: "workshops" },
+  // HashCal (see src/lib/hashcal.js): only where it is switched on, and never for the demo school.
+  {
+    label: "Bookings",
+    icon: CalendarCheck,
+    module: "bookings",
+    feature: "hashcal",
+    children: [
+      { href: "/dashboard/bookings", label: "Bookings", not: "/dashboard/bookings/pages" },
+      { href: "/dashboard/bookings/pages", label: "Booking pages" },
+    ],
+  },
   { href: "/dashboard/certificates", label: "Certificates", icon: Medal, module: "certificates" },
   { href: "/dashboard/community", label: "Community", icon: Users, module: "community" },
   {
@@ -63,7 +74,7 @@ const all = [
   { href: "/dashboard/settings", label: "Settings", icon: Gear },
 ];
 
-const items = isAcademy() ? all.filter((item) => !item.payouts) : all;
+const items = all.filter((item) => !(item.payouts && isAcademy()) && !(item.feature && !hasFeature(item.feature)));
 
 const row = "flex shrink-0 items-center gap-4 rounded-xl px-2.5 py-2.5 text-base font-medium transition";
 const idle = "text-[#656565] hover:bg-muted hover:text-slate-900";
@@ -132,9 +143,9 @@ function Group({ item, pathname }) {
 
 // allowed: the modules a team member may use, or null for everything (the owner, or an Admin member).
 // isOwner: false for any team member, Admin included, so owner-only pages (billing) are not listed for them.
-export function DashboardNav({ allowed = null, isOwner = true }) {
+export function DashboardNav({ allowed = null, isOwner = true, demo = false }) {
   const pathname = usePathname();
-  const byOwner = isOwner ? items : items.filter((item) => !item.ownerOnly);
+  const byOwner = items.filter((item) => (isOwner || !item.ownerOnly) && !(demo && item.feature));
   const shown = allowed ? byOwner.filter((item) => !item.module || allowed.includes(item.module)) : byOwner;
   return (
     <nav aria-label="Dashboard" className="flex flex-col gap-1">

@@ -6,7 +6,7 @@ import { Search } from "lucide-react";
 import { searchDashboard } from "@/app/dashboard/search-actions";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
-import { isAcademy } from "@/lib/site";
+import { hasFeature, isAcademy } from "@/lib/site";
 
 // Pages that can be jumped to by name. module = the team permission needed; owner = owner only.
 const ALL_PAGES = [
@@ -16,6 +16,8 @@ const ALL_PAGES = [
   { title: "Storefront", href: "/dashboard/storefront", module: "storefront" },
   { title: "Coupons", href: "/dashboard/coupons", module: "coupons" },
   { title: "Workshops", href: "/dashboard/workshops", module: "workshops" },
+  { title: "Bookings", href: "/dashboard/bookings", module: "bookings", feature: "hashcal" },
+  { title: "Booking pages", href: "/dashboard/bookings/pages", module: "bookings", feature: "hashcal" },
   { title: "Certificates", href: "/dashboard/certificates", module: "certificates" },
   { title: "Community", href: "/dashboard/community", module: "community" },
   { title: "Automations", href: "/dashboard/automations", module: "automations" },
@@ -34,10 +36,10 @@ const ALL_PAGES = [
   { title: "Update number or email", href: "/dashboard/settings/account" },
 ];
 // Earnings and payout details exist only on the marketplace.
-const PAGES = isAcademy() ? ALL_PAGES.filter((p) => !p.payouts) : ALL_PAGES;
+const PAGES = ALL_PAGES.filter((p) => !(p.payouts && isAcademy()) && !(p.feature && !hasFeature(p.feature)));
 
 // allowed: the modules a team member may use, or null for everything.
-export function DashboardSearch({ allowed = null, isOwner = true, className = "hidden md:block" }) {
+export function DashboardSearch({ allowed = null, isOwner = true, demo = false, className = "hidden md:block" }) {
   const router = useRouter();
   const input = useRef(null);
   const latest = useRef(0);
@@ -50,7 +52,7 @@ export function DashboardSearch({ allowed = null, isOwner = true, className = "h
   const needle = q.toLowerCase();
   const pages = needle
     ? PAGES.filter(
-        (p) => p.title.toLowerCase().includes(needle) && (!p.module || !allowed || allowed.includes(p.module)) && (!p.owner || isOwner)
+        (p) => p.title.toLowerCase().includes(needle) && (!p.module || !allowed || allowed.includes(p.module)) && (!p.owner || isOwner) && !(demo && p.feature)
       ).slice(0, 5)
     : [];
   const searching = q.length >= 2 && found.q !== q;
