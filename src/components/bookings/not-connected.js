@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CalendarClock } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
+import { HASHCAL_KEY_URL } from "@/lib/hashcal-meta";
 
 export function NotConnected({ isOwner }) {
   return (
@@ -15,9 +16,14 @@ export function NotConnected({ isOwner }) {
       }
       action={
         isOwner && (
-          <Button render={<Link href="/dashboard/settings/hashcal" />} nativeButton={false}>
-            Connect HashCal
-          </Button>
+          <div className="flex flex-col items-center gap-3">
+            <Button render={<Link href="/dashboard/settings/hashcal" />} nativeButton={false}>
+              Connect HashCal
+            </Button>
+            <a href={HASHCAL_KEY_URL} target="_blank" rel="noreferrer" className="text-sm font-semibold text-brand-700 underline">
+              Create your key in HashCal
+            </a>
+          </div>
         )
       }
     />

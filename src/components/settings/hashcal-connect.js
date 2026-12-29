@@ -7,6 +7,7 @@ import { toast } from "@/components/toast";
 import { askConfirm } from "@/components/confirm";
 import { Button } from "@/components/ui/button";
 import { connectHashcal, disconnectHashcal } from "@/app/dashboard/bookings/actions";
+import { HASHCAL_KEY_URL } from "@/lib/hashcal-meta";
 
 const input =
   "h-12 w-full rounded-xl border border-border bg-background px-4 text-base outline-none placeholder:text-slate-500 focus:border-ring focus:ring-3 focus:ring-ring/50 aria-invalid:border-destructive";
@@ -87,7 +88,13 @@ export function HashcalConnect({ account, isOwner }) {
             <p className="font-semibold text-slate-900">Where to get your key</p>
             <ol className="mt-2 list-decimal space-y-1 pl-5">
               <li>Sign in to HashCal and connect your Google Calendar there.</li>
-              <li>Open HashCal › Settings › API key, and choose Create API key.</li>
+              <li>
+                Open{" "}
+                <a href={HASHCAL_KEY_URL} target="_blank" rel="noreferrer" className="font-medium text-brand-700 underline">
+                  HashCal › Settings › API key
+                </a>
+                , and choose Create API key.
+              </li>
               <li>Copy the key and paste it here.</li>
             </ol>
           </div>

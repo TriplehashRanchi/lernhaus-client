@@ -15,6 +15,9 @@ export function formatAnswer(value) {
   }
 }
 
+// Where a school creates its API key, in HashCal.
+export const HASHCAL_KEY_URL = "https://cal.hashboard.in/settings#api-key";
+
 export const BOOKINGS_PATH = "/dashboard/bookings";
 export const PAGES_PATH = "/dashboard/bookings/pages";
 
