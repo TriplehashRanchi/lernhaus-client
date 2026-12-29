@@ -9,7 +9,7 @@ their courses in the app's **Courses** tab.
 
 | Marker to search for | What it was | Parked page | Commented lines in |
 |---|---|---|---|
-| ~~`STOREFRONT OFF`~~ | **Back on since 23 December 2026 (version 1.0.1, TestFlight).** Storefront: prices, "Buy now", opens the website | moved back to `(tabs)/storefront.js` | uncommented in `(tabs)/_layout.js`, `(tabs)/menu.js`, `(tabs)/courses.js` |
+| ~~`STOREFRONT OFF`~~ | **Back on since 23 December 2026 on Android only. Off on iPhone since 29 December 2026 (`src/components/StorefrontPage.ios.js`, `forPhone` in `src/lib/auth.js`).** Storefront: prices, "Buy now", opens the website | `src/components/StorefrontPage.js`, opened by `(tabs)/storefront.js` | uncommented in `(tabs)/_layout.js`, `(tabs)/menu.js`, `(tabs)/courses.js` |
 | `AFFILIATE OFF` | Affiliate: referral links, sales, commission, bank and UPI details | `affiliate.js`, `affiliate-payment.js` | `(tabs)/_layout.js`, `(tabs)/menu.js`, `account.js` |
 | `PURCHASES OFF` | Purchase history: amounts paid, coupons, payment IDs | `purchases.js` | `account.js` |
 | `SHARE OFF` | "Share the app" (it shared the website's address, where courses are sold) | none | `account.js` |

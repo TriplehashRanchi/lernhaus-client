@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import {
   FlatList,
+  Platform,
   Pressable,
   View,
 } from "react-native";
@@ -142,9 +143,12 @@ export default function MyCourses() {
                   <Text style={styles.emptyText}>
                     Courses you are enrolled in show up here.
                   </Text>
-                  <View style={{ width: 220, marginTop: 16 }}>
-                    <Button title="Visit the website" onPress={openSite} />
-                  </View>
+                  {/* Not on iPhone: courses are sold on the website, and Apple does not allow a link there. */}
+                  {Platform.OS === "ios" ? null : (
+                    <View style={{ width: 220, marginTop: 16 }}>
+                      <Button title="Visit the website" onPress={openSite} />
+                    </View>
+                  )}
                 </View>
               )
             }
