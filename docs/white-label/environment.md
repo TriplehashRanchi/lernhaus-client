@@ -133,8 +133,9 @@ mid-payment.
 
 ### Plunk instead of SMTP
 
-An academy can send through our Plunk (`plunk.hashboard.in`) instead. When the first three variables below are set,
-the app uses Plunk and ignores `SMTP_*`. Astrohealer uses this.
+Every deployment, the marketplace included, can send through our Plunk (`plunk.hashboard.in`) instead. When the first three variables below are set,
+the app uses Plunk and ignores `SMTP_*`. Emails sent this way are counted and billed on each school's Usage & billing page;
+SMTP emails are not.
 
 | Variable | Needed | What it does | Example |
 |---|---|---|---|

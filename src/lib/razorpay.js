@@ -91,3 +91,21 @@ export async function fetchOrderPayments(razorpayOrderId, mode = "live") {
   const res = await client(mode).orders.fetchPayments(razorpayOrderId);
   return res?.items ?? [];
 }
+
+// ---------------------------------------------------------------- payment links
+
+// A one-off Razorpay payment link (the prepaid video credit on the Usage page). Razorpay hosts the page;
+// when it is paid we hear about it as payment_link.paid on the webhook.
+export function createPaymentLink({ amountInr, referenceId, description, callbackUrl, notes, mode = "live" }) {
+  return client(mode).paymentLink.create({
+    amount: amountInr,
+    currency: "INR",
+    accept_partial: false,
+    reference_id: referenceId,
+    description,
+    ...(callbackUrl ? { callback_url: callbackUrl, callback_method: "get" } : {}),
+    notes,
+  });
+}
+
+export const fetchPaymentLink = (id, mode = "live") => client(mode).paymentLink.fetch(id);

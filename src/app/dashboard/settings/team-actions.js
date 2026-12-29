@@ -21,7 +21,7 @@ export async function inviteTeamMember({ email, name, modules, ownLeadsOnly } = 
   const res = await addMember({ creatorId: creator.id, ownerEmail: user.email, email, name, modules, ownLeadsOnly });
   if (!res.ok) return res;
   const mail = teamInviteEmail({ schoolName: creator.displayName, loginUrl: `${siteUrl()}/login?next=/dashboard` });
-  const sent = await sendEmail({ to: res.member.email, ...mail });
+  const sent = await sendEmail({ to: res.member.email, ...mail, creatorId: creator.id });
   revalidatePath(PATH);
   return { ok: true, emailed: sent.ok };
 }

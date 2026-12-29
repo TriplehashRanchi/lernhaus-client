@@ -87,7 +87,7 @@ async function sendInvite({ creator, name, email, send }) {
       link: `${siteUrl()}/login?${new URLSearchParams({ next: "/learn/affiliate", email })}`,
     },
   });
-  return (await send({ to: email, ...message })).ok;
+  return (await send({ to: email, ...message, creatorId: creator.id })).ok;
 }
 
 // Invites someone by name and email, creating their account if they have none.

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 // Filled icons, the same set as the creator dashboard's menu.
-import { Receipt, SealCheck, SquaresFour, Wallet } from "@phosphor-icons/react";
+import { ChartLineUp, Receipt, SealCheck, SquaresFour, Wallet } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 
 // The left menu, styled like the creator dashboard's. A number shows how much is waiting.
@@ -14,6 +14,7 @@ export function AdminNav({ waiting = {} }) {
     { href: "/admin/payouts", label: "Payouts", icon: Wallet, count: waiting.payouts },
     { href: "/admin/creators", label: "Payout details", icon: SealCheck, count: waiting.details },
     { href: "/admin/orders", label: "Orders", icon: Receipt },
+    { href: "/admin/usage", label: "Usage", icon: ChartLineUp },
   ];
   return (
     <nav aria-label="Admin" className="flex gap-1 overflow-x-auto md:flex-col">

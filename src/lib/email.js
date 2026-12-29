@@ -1,18 +1,17 @@
 import path from "node:path";
 import nodemailer from "nodemailer";
-import { site, hasFeature } from "@/lib/site";
+import { site } from "@/lib/site";
 import { isDemoEmail } from "@/lib/demo/constants";
 import { LOGO_CID } from "@/lib/email-logo";
+import { countEmail } from "@/lib/email-usage";
 
 // Sends email through Plunk's HTTP API or any SMTP server, chosen by environment variables:
 //   Plunk: PLUNK_API_URL, PLUNK_API_KEY (the secret sk_ key), PLUNK_FROM_EMAIL, PLUNK_FROM_NAME (optional)
 //   SMTP:  SMTP_HOST, SMTP_PORT (465 = SSL, 587 = STARTTLS), SMTP_USER, SMTP_PASS, SMTP_FROM
-// Plunk is used only by a customer whose brand.js lists the "plunk-email" feature (Astrohealer), and only when
-// its variables are set; every other customer, AcademyPilot included, sends over SMTP even if PLUNK_* leaks in.
+// Plunk is used on every deployment that has its first three variables set; without them email goes over SMTP.
 // Nothing here throws: email is never allowed to break a purchase or a sign-in.
 
 function plunkSettings() {
-  if (!hasFeature("plunk-email")) return null;
   const { PLUNK_API_URL, PLUNK_API_KEY, PLUNK_FROM_EMAIL, PLUNK_FROM_NAME } = process.env;
   if (!PLUNK_API_URL || !PLUNK_API_KEY || !PLUNK_FROM_EMAIL) return null;
   return {
@@ -27,7 +26,7 @@ function plunkSettings() {
 const withHostedLogo = (html) =>
   html?.replaceAll(`cid:${LOGO_CID}`, `${(process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/+$/, "")}/${site.assets.emailLogo.file}`);
 
-async function sendWithPlunk(p, { to, subject, text, html, fromName, replyTo, headers }) {
+async function sendWithPlunk(p, { to, subject, text, html, fromName, replyTo, headers, creatorId }) {
   const res = await fetch(p.url, {
     method: "POST",
     headers: { Authorization: `Bearer ${p.key}`, "Content-Type": "application/json" },
@@ -42,7 +41,10 @@ async function sendWithPlunk(p, { to, subject, text, html, fromName, replyTo, he
     }),
     signal: AbortSignal.timeout(20_000),
   });
-  if (res.ok) return { ok: true };
+  if (res.ok) {
+    await countEmail(creatorId); // for the school's bill; Plunk does not charge for a refused email
+    return { ok: true };
+  }
   const problem = await res.json().catch(() => null);
   console.error("sendEmail failed: Plunk", res.status, String(problem?.message ?? problem?.error?.message ?? "").split("\n")[0]);
   return { ok: false, error: `plunk ${res.status}` };
@@ -99,7 +101,8 @@ const addressIn = (from) => /<([^>]+)>/.exec(from)?.[1] ?? from;
 // so the fake students of the demo school are not retried or counted against real creators.
 //   fromName: shown as the sender's name (the address stays the platform's)
 //   replyTo:  where replies go        headers: extra headers such as List-Unsubscribe
-export async function sendEmail({ to, subject, text, html, fromName, replyTo, headers }) {
+//   creatorId: the school the email is sent for, which is billed for it (see email-usage.js)
+export async function sendEmail({ to, subject, text, html, fromName, replyTo, headers, creatorId }) {
   if (isDemoEmail(to)) return { ok: true, skipped: "demo address" };
   const plunk = plunkSettings();
   const s = plunk ? null : settings();
@@ -108,7 +111,7 @@ export async function sendEmail({ to, subject, text, html, fromName, replyTo, he
     return { ok: false, error: "not configured" };
   }
   try {
-    if (plunk) return await sendWithPlunk(plunk, { to, subject, text, html, fromName, replyTo, headers });
+    if (plunk) return await sendWithPlunk(plunk, { to, subject, text, html, fromName, replyTo, headers, creatorId });
     const from = fromName ? { name: fromName, address: addressIn(s.from) } : s.from;
     await transportFor(s).sendMail({ from, to, subject, text, html, ...(replyTo ? { replyTo } : {}), ...(headers ? { headers } : {}), ...logoFor(html) });
     return { ok: true };

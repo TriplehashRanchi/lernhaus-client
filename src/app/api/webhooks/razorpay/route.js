@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { completePaidOrder, refundOrder } from "@/lib/fulfil";
 import { orderMode, webhookMode } from "@/lib/razorpay";
+import { markCreditPaid } from "@/lib/usage-credit";
 
 // Razorpay tells us about payments here. There is one URL for the whole platform, because every
 // payment goes through the platform's Razorpay account (the demo school's test payments arrive here
@@ -45,6 +46,17 @@ export async function POST(request) {
       }
       const result = await completePaidOrder({ orderId: order.id, paymentId: payment.id });
       return json({ ok: true, granted: result.claimed });
+    }
+
+    // Prepaid video credit: a payment link from the Usage page was paid. (Enable payment_link.paid on the webhook.)
+    if (type === "payment_link.paid") {
+      const link = event?.payload?.payment_link?.entity;
+      if (!link?.id) return json({ ok: true, ignored: "no link" });
+      const known = await db.usageCredit.findUnique({ where: { paymentLinkId: link.id }, select: { testMode: true } });
+      if (!known) return json({ ok: true, ignored: "unknown link" });
+      if (orderMode(known) !== mode) return json({ ok: true, ignored: "mode mismatch" });
+      const result = await markCreditPaid({ paymentLinkId: link.id, paymentId: payment?.id, amountInr: Number(link.amount_paid ?? payment?.amount) });
+      return json({ ok: true, credited: result.claimed });
     }
 
     if (type === "refund.processed" && payment?.id) {

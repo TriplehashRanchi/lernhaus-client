@@ -22,6 +22,8 @@ export function checkBrand(brand) {
     for (const f of ["file", "width", "height"]) need(brand, `assets.loginImage.${f}`, brand.assets.loginImage[f]);
   }
   if (!Array.isArray(brand.features)) throw new Error(`Customer ${brand.id} is missing features`);
+  // This file reaches browsers, so our rates must not be in it (they live in src/lib/usage-rates.js).
+  if (brand.usage) throw new Error(`Customer ${brand.id} has usage rates in brand.js: move them to src/lib/usage-rates.js`);
   if (brand.mode === "academy") {
     need(brand, "school.slug", brand.school?.slug);
     if (!slugSchema.safeParse(brand.school.slug).success) throw new Error(`Customer ${brand.id} has an invalid school.slug: ${brand.school.slug}`);

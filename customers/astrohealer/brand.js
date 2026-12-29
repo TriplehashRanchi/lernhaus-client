@@ -36,9 +36,8 @@ const brand = {
     email: "astrohealerprammit@gmail.com",
   },
   policies: { terms, privacy, refund },
-  // plunk-email: sends email through our Plunk (see src/lib/email.js).
   // whatsapp: WhatsApp through Engazo, with this customer's own partner key (see src/lib/whatsapp.js).
-  features: ["plunk-email", "whatsapp"],
+  features: ["whatsapp"],
 };
 
 export default brand;

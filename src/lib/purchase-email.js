@@ -79,7 +79,10 @@ async function sendReceipt({ order, offerTitle, creatorName, hasCourses }) {
     });
     const standard = () => accessEmail({ name: order.buyerName, offerTitle, creatorName, amountLabel, paid, when: when.format(order.paidAt ?? order.createdAt), reference, loginUrl: hasCourses ? loginUrl : null });
 
-    const result = await sendEmail({ to: order.buyerEmail, ...(custom ? custom.message : standard()) });
+    // The school that is billed for this email. Not knowing it must not stop the receipt either.
+    const offer = await db.offer.findUnique({ where: { id: order.offerId }, select: { creatorId: true } }).catch(() => null);
+
+    const result = await sendEmail({ to: order.buyerEmail, ...(custom ? custom.message : standard()), creatorId: offer?.creatorId });
     // Counted on the Automations page when it was the creator's own version.
     if (custom && (await claimSend(custom.creatorId, "PURCHASE_CONFIRMATION", order.id))) {
       await finishSend("PURCHASE_CONFIRMATION", order.id, result.ok);
