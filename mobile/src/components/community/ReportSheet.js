@@ -92,7 +92,8 @@ function OptionsSheet({ menu, onClose }) {
 // ---------------------------------------------------------------- blocking
 
 // "Block Ann?" with what it does, and the red Block button.
-//   person: { id, name, avatarUrl, onDone } or null
+//   person: { id, name, avatarUrl, onDone, run?, hides? } or null. `run` blocks another way than on the server (it is
+//   used instead of api.block); `hides` says what is hidden ("posts").
 function BlockSheet({ person, onClose }) {
   const colors = useColors();
   const styles = useStyles();
@@ -106,7 +107,7 @@ function BlockSheet({ person, onClose }) {
   async function block() {
     setBusy(true);
     setError("");
-    const res = await api.block(last.id);
+    const res = last.run ? await last.run() : await api.block(last.id);
     setBusy(false);
     if (!res.ok) return setError(res.data?.error ?? "Could not block. Please try again.");
     onClose();
@@ -114,7 +115,7 @@ function BlockSheet({ person, onClose }) {
   }
 
   const points = [
-    { icon: "eye-off-outline", text: `You won't see ${first === "They" ? "their" : `${first}'s`} comments or messages` },
+    { icon: "eye-off-outline", text: `You won't see ${first === "They" ? "their" : `${first}'s`} ${last?.hides ?? "comments or messages"}` },
     { icon: "notifications-off-outline", text: `${first} won't be told you blocked them` },
   ];
 

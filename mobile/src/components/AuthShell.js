@@ -70,12 +70,12 @@ export function AuthShell({ title, subtitle, onBack, children, footer }) {
         {/* Two sizes of the name that cross-fade, so the text is never squeezed or clipped. */}
         <Animated.View style={{ alignSelf: "stretch", marginTop: mix(t, 18, 8), height: mix(t, 46, 30) }}>
           <Animated.View style={[styles.brandWrap, { opacity: t.interpolate({ inputRange: [0, 0.5], outputRange: [1, 0], extrapolate: "clamp" }) }]}>
-            <Text family="jakarta" style={styles.brand}>academypilot</Text>
+            <Text family="jakarta" style={styles.brand} numberOfLines={1} adjustsFontSizeToFit>{brand.wordmark ?? brand.name}</Text>
           </Animated.View>
           <Animated.View
             style={[styles.brandWrap, { opacity: t.interpolate({ inputRange: [0.5, 1], outputRange: [0, 1], extrapolate: "clamp" }), transform: [{ translateY: -25 }] }]}
           >
-            <Text family="jakarta" style={styles.brandSmall}>academypilot</Text>
+            <Text family="jakarta" style={styles.brandSmall} numberOfLines={1} adjustsFontSizeToFit>{brand.wordmark ?? brand.name}</Text>
           </Animated.View>
         </Animated.View>
       </Animated.View>

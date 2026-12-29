@@ -73,7 +73,7 @@ export default function Menu() {
               onPress={() => WebBrowser.openBrowserAsync(`${SITE_URL}/c/${encodeURIComponent(features.storefrontSlug)}`)}
             />
           ) : null}
-          {features?.isAffiliate ? <Row icon="people-circle-outline" label="Affiliate" onPress={() => router.push("/affiliate")} /> : null}
+          {/* AFFILIATE OFF: {features?.isAffiliate ? <Row icon="people-circle-outline" label="Affiliate" onPress={() => router.push("/affiliate")} /> : null} */}
         </View>
 
         <View style={styles.group}>

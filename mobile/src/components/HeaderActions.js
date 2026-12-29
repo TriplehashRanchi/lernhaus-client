@@ -70,17 +70,21 @@ export function HeaderActions() {
       <Pressable onPress={toggleTheme} style={styles.round} hitSlop={4} accessibilityLabel={dark ? "Switch to light mode" : "Switch to dark mode"}>
         <Ionicons name={dark ? "sunny-outline" : "moon-outline"} size={20} color={colors.textSoft} />
       </Pressable>
+      {/* BELL OFF (it has no real notifications yet):
       <Pressable onPress={() => setOpen("bell")} style={styles.round} hitSlop={4} accessibilityLabel="Notifications">
         <Ionicons name="notifications-outline" size={21} color={colors.textSoft} />
       </Pressable>
+      */}
       <Pressable onPress={() => setOpen("account")} hitSlop={4} accessibilityLabel="Account menu">
         <Face user={user} size={38} />
       </Pressable>
 
+      {/* BELL OFF:
       <Dropdown open={open === "bell"} onClose={close}>
         <Text style={styles.label}>Notifications</Text>
         <Text style={styles.muted}>You&apos;re all caught up. New lessons and updates will show up here.</Text>
       </Dropdown>
+      */}
 
       <Dropdown open={open === "account"} onClose={close}>
         <View style={styles.me}>

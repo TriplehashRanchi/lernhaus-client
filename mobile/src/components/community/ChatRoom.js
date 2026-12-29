@@ -27,7 +27,9 @@ import { SendPreview } from "@/components/community/SendPreview";
 import { AudioMessage } from "@/components/community/AudioMessage";
 import { VideoTile } from "@/components/community/VideoTile";
 import { api } from "@/lib/api";
+import { schoolBlock, useHiddenAuthors } from "@/lib/hidden-authors";
 import { useLiveSignal } from "@/lib/live";
+import { BlockedNote } from "@/components/community/BlockedNote";
 import { createStyles, useColors } from "@/theme";
 
 const MAX = 2000; // the website's limit for a message
@@ -202,13 +204,19 @@ function Message({ m, showName, showDay, onLongPress, onImage, onVideo, onRetry,
             )}
           </View>
         </Pressable>
+        {!m.mine && !m.deleted ? (
+          <Pressable onPress={onLongPress} style={styles.more} hitSlop={8} accessibilityRole="button" accessibilityLabel="Message options: report or block">
+            <Ionicons name="ellipsis-horizontal" size={18} color={colors.subtle} />
+          </Pressable>
+        ) : null}
       </View>
     </View>
   );
 }
 
 // A chat: the conversation with the school (scope "dm") or a channel's group chat (scope "channel"). New messages show
-// up live; older ones load when scrolling up. Long-press your own message to edit or delete it.
+// up live; older ones load when scrolling up. Long-press your own message to edit or delete it; the ⋯ beside
+// someone else's (or a long press) reports it or blocks them.
 // `header` shows the top bar with the back arrow and the chat's name (the chat's own screen); without it the chat fits
 // inside another page (a channel's Messages tab).
 // `bottomSpace`: room to leave under the box to type in, when the chat sits above the floating tab bar.
@@ -422,7 +430,7 @@ export function ChatRoom({ scope, id, header = true, bottomSpace = 0 }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Someone else's message: report it, or block a fellow student (not the creator or the team).
+  // Someone else's message: report it, or block who wrote it.
   function othersActions(m) {
     const first = m.sender.name?.split(" ")[0] || "person";
     const options = [];
@@ -435,6 +443,8 @@ export function ChatRoom({ scope, id, header = true, bottomSpace = 0 }) {
         danger: true,
         onPress: () => mod.block({ id: m.sender.id, name: m.sender.name, avatarUrl: m.sender.avatarUrl }, () => setMessages((list) => (list ?? []).filter((x) => x.sender.id !== m.sender.id))),
       });
+    } else {
+      options.push({ label: `Block ${first}`, icon: "ban-outline", danger: true, onPress: () => mod.block(...schoolBlock(m.sender)) });
     }
     const preview = m.body || (m.attachment ? m.attachment.name : "");
     mod.menu({ title: m.sender.name || "Message", subtitle: preview.length > 60 ? `${preview.slice(0, 57)}…` : preview, avatar: { name: m.sender.name, url: m.sender.avatarUrl }, options });
@@ -477,17 +487,23 @@ export function ChatRoom({ scope, id, header = true, bottomSpace = 0 }) {
 
 
   // The list is drawn upside down (newest at the bottom, next to the box), so it is given newest first.
-  const rows = messages ? [...messages].reverse() : [];
+  // Messages of blocked school people are left out, with a line to unblock them.
+  const hidden = useHiddenAuthors();
+  const isHidden = (sender) => sender.isCreator && hidden.includes(sender.name);
+  const blockedHere = hidden.filter((name) => messages?.some((m) => m.sender.isCreator && m.sender.name === name));
+  const newestFirst = () => (messages ?? []).filter((m) => m.mine || !isHidden(m.sender)).reverse();
+  const rows = newestFirst();
   // After older messages were loaded for a jump, scroll once they are on screen.
   useEffect(() => {
-    if (jumpTarget.current) requestAnimationFrame(() => scrollToTarget(messages ? [...messages].reverse() : []));
+    if (jumpTarget.current) requestAnimationFrame(() => scrollToTarget(newestFirst()));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [messages]);
-  const pin = pins.length ? pins[pinAt % pins.length] : null;
+  const shownPins = pins.filter((p) => !(p.isCreator && hidden.includes(p.name)));
+  const pin = shownPins.length ? shownPins[pinAt % shownPins.length] : null;
   function tapPin() {
     if (!pin) return;
     jumpTo(pin.id);
-    setPinAt((n) => (n + 1) % pins.length);
+    setPinAt((n) => (n + 1) % shownPins.length);
   }
   const photos = (messages ?? [])
     .filter((m) => !m.deleted && m.attachment?.isImage && m.attachment.url)
@@ -531,7 +547,7 @@ export function ChatRoom({ scope, id, header = true, bottomSpace = 0 }) {
           <View style={styles.pinMark} />
           <View style={{ flex: 1 }}>
             <Text style={styles.pinLabel}>
-              {pins.length > 1 ? `Pinned message ${(pinAt % pins.length) + 1} of ${pins.length}` : "Pinned message"}
+              {shownPins.length > 1 ? `Pinned message ${(pinAt % shownPins.length) + 1} of ${shownPins.length}` : "Pinned message"}
             </Text>
             <Text style={styles.pinText} numberOfLines={1}>
               <Text style={{ fontWeight: "600" }}>{pin.name}: </Text>
@@ -556,7 +572,14 @@ export function ChatRoom({ scope, id, header = true, bottomSpace = 0 }) {
           style={{ flex: 1 }}
           behavior="padding"
         >
-          {rows.length === 0 ? (
+          {blockedHere.length ? (
+            <View style={{ padding: 12, gap: 8 }}>
+              <BlockedNote names={blockedHere} />
+            </View>
+          ) : null}
+          {rows.length === 0 && blockedHere.length ? (
+            <View style={{ flex: 1 }} />
+          ) : rows.length === 0 ? (
             <View style={styles.center}>
               <Ionicons name="chatbubbles-outline" size={40} color={colors.faint} />
               <Text style={styles.muted}>
@@ -745,8 +768,10 @@ const useStyles = createStyles((colors) => ({
   },
   line: { flexDirection: "row", alignItems: "flex-end", gap: 8, marginTop: 4 },
   lineMine: { justifyContent: "flex-end" },
+  more: { width: 28, height: 28, alignItems: "center", justifyContent: "center", alignSelf: "center" },
   bubble: {
     maxWidth: "78%",
+    flexShrink: 1,
     borderRadius: 16,
     paddingHorizontal: 12,
     paddingVertical: 8,

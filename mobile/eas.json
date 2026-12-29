@@ -25,6 +25,17 @@
         "EXPO_PUBLIC_SITE_URL": "https://learn.astrohealerprammit.com"
       }
     },
+    "astrohealer-store": {
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_CUSTOMER": "astrohealer",
+        "EXPO_PUBLIC_API_URL": "https://learn.astrohealerprammit.com",
+        "EXPO_PUBLIC_SITE_URL": "https://learn.astrohealerprammit.com"
+      },
+      "android": {
+        "buildType": "app-bundle"
+      }
+    },
     "production": {
       "autoIncrement": true,
       "env": {
@@ -34,6 +45,16 @@
     }
   },
   "submit": {
-    "production": {}
+    "production": {},
+    "astrohealer-store": {
+      "ios": {
+        "ascAppId": "6849454733"
+      },
+      "android": {
+        "applicationId": "in.triplehash.astrohealer",
+        "track": "internal",
+        "releaseStatus": "draft"
+      }
+    }
   }
 }

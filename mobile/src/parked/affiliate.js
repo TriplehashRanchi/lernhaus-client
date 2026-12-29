@@ -1,3 +1,6 @@
+// AFFILIATE OFF: parked here, outside src/app, so it is not a page and is not in the Android or iOS build.
+// To bring it back: see mobile/PARKED-FEATURES.md.
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, Share, View } from "react-native";
 import { Refresh } from "@/components/Refresh";

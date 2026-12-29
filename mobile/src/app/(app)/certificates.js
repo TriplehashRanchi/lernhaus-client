@@ -67,7 +67,7 @@ function SimplePreview({ c }) {
         <View style={[styles.frameInner, { borderColor: d.soft }]}>
           <Ionicons name="ribbon" size={26} color={d.accent} />
           <Text style={[styles.sheetTitle, { color: d.accent }]} numberOfLines={1}>
-            {(c.title || "Certificate").toUpperCase()}
+            {(c.title || "Certificate").replace(/\s*<br\s*\/?>\s*/gi, " ").toUpperCase()}
           </Text>
           <Text style={styles.sheetSmall}>This is to certify that</Text>
           <Text style={styles.sheetName} numberOfLines={1}>

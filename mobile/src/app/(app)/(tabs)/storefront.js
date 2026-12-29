@@ -152,7 +152,7 @@ export default function Storefront() {
   const colors = useColors();
   const styles = useStyles();
   const { width } = useWindowDimensions();
-  const { features } = useAuth();
+  const { user, features } = useAuth();
   const slug = features?.storefrontSlug;
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
@@ -181,6 +181,10 @@ export default function Storefront() {
 
   const pageUrl = slug ? `${SITE_URL}/c/${encodeURIComponent(slug)}` : "";
   const open = (url) => WebBrowser.openBrowserAsync(url);
+  // The browser does not share the app's sign-in, so the student's details go along for the website's checkout to fill in
+  // (they can still change them there; the website then takes them out of the address).
+  const filled = Object.entries({ name: user?.name?.trim(), email: user?.email, phone: user?.phone }).filter(([, v]) => v);
+  const buyer = filled.length ? `?${new URLSearchParams(Object.fromEntries(filled))}` : "";
   const cardWidth = Math.min(width * 0.84, 384);
   const creator = data?.creator;
 
@@ -246,7 +250,7 @@ export default function Storefront() {
             </View>
           ) : (
             data.sections.map((section, index) => {
-              const openOffer = (offer) => open(`${pageUrl}/${encodeURIComponent(offer.slug)}`);
+              const openOffer = (offer) => open(`${pageUrl}/${encodeURIComponent(offer.slug)}${buyer}`);
               return (
                 <View key={section.id} style={[styles.section, index === 0 && styles.sectionFirst]}>
                   <Text style={styles.sectionTitle}>{section.title}</Text>

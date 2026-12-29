@@ -6,6 +6,7 @@ import { Avatar } from "@/components/community/Avatar";
 import { LinkText } from "@/components/community/LinkText";
 import { PostImages } from "@/components/community/PostImages";
 import { SITE_URL } from "@/lib/config";
+import { schoolBlock } from "@/lib/hidden-authors";
 import { timeAgo } from "@/lib/time";
 import { useModeration } from "@/components/community/ReportSheet";
 import { createStyles, useColors } from "@/theme";
@@ -66,8 +67,8 @@ function share(post) {
 }
 
 // One post in the community: who wrote it and when, its text and pictures, and the like and comment buttons.
-// `full` shows the whole text (the post's own page); `onOpen` opens that page.
-export function PostCard({ post, full = false, onOpen, onLike }) {
+// `full` shows the whole text (the post's own page); `onOpen` opens that page; `onBlocked` runs after the author is blocked.
+export function PostCard({ post, full = false, onOpen, onLike, onBlocked }) {
   const colors = useColors();
   const styles = useStyles();
   const mod = useModeration();
@@ -76,7 +77,15 @@ export function PostCard({ post, full = false, onOpen, onLike }) {
       title: post.author.name,
       subtitle: "Post",
       avatar: { name: post.author.name, url: post.author.avatarUrl },
-      options: [{ label: "Report post", icon: "flag-outline", danger: true, onPress: () => mod.report({ kind: "POST", targetId: post.id }) }],
+      options: [
+        { label: "Report post", icon: "flag-outline", danger: true, onPress: () => mod.report({ kind: "POST", targetId: post.id }) },
+        {
+          label: `Block ${post.author.name?.split(" ")[0] || "author"}`,
+          icon: "ban-outline",
+          danger: true,
+          onPress: () => mod.block(...schoolBlock(post.author, onBlocked)),
+        },
+      ],
     });
   return (
     <View style={styles.card}>

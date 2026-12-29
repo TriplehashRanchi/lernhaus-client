@@ -3,6 +3,8 @@
 const BRANDS = {
   academypilot: {
     name: "AcademyPilot",
+    supportEmail: "connect@triplehash.in",
+    wordmark: "academypilot", // how the sign-in screen writes the name; without one it is `name`
     icon: require("../assets/icon.png"),
     mark: require("../assets/mark.png"),
     splashMark: require("../assets/splash-mark.png"),
@@ -11,6 +13,7 @@ const BRANDS = {
   },
   astrohealer: {
     name: "Astrohealer Prammit",
+    supportEmail: "astrohealerprammit@gmail.com", // Help & support in My account; without one the row is hidden
     icon: require("../brands/astrohealer/icon.png"),
     mark: require("../brands/astrohealer/mark.png"),
     splashMark: require("../brands/astrohealer/splash-mark.png"),

@@ -9,7 +9,7 @@ import { createStyles, useColors } from "@/theme";
 
 const WORD = "DELETE"; // what the server expects as the confirmation; the button itself is the confirmation here
 const LOST = [
-  { icon: "school-outline", text: "Access to every course you bought. Getting it back means buying again." },
+  { icon: "school-outline", text: "Access to every course you have. It cannot be restored." },
   { icon: "stats-chart-outline", text: "Your progress, quiz results and certificates" },
   { icon: "trophy-outline", text: "Your points and badges" },
   { icon: "chatbubbles-outline", text: "Your comments, questions and messages, including chats with coaches" },
@@ -58,7 +58,7 @@ export function DeleteAccountSheet({ open, onClose }) {
           </View>
         ))}
       </View>
-      <Text style={styles.note}>Your payment records stay with the schools you bought from, as they need them for their accounts.</Text>
+      <Text style={styles.note}>Your order records stay with your school, as it needs them for its accounts.</Text>
       {error ? <Text style={styles.error}>{error}</Text> : null}
       <Pressable onPress={remove} disabled={busy} style={[styles.button, { backgroundColor: colors.danger, marginTop: 18 }, busy && { opacity: 0.6 }]} accessibilityRole="button" accessibilityLabel="Delete my account">
         <Text style={styles.buttonText}>{busy ? "Deleting…" : "Delete my account"}</Text>
