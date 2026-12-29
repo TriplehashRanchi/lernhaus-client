@@ -23,7 +23,6 @@ function view(booking, account) {
   const url = booking.metadata?.meetingUrl;
   return {
     id: booking.id,
-    pageId: booking.bookingPageId,
     pageTitle: booking.bookingPage?.title ?? "Booking page",
     timezone: booking.bookingPage?.timezone || "Asia/Kolkata",
     when: when(booking),

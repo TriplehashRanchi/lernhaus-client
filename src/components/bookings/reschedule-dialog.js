@@ -29,7 +29,7 @@ export function RescheduleDialog({ booking, onClose }) {
     setError("");
     if (!day) return;
     setLoading(true);
-    const res = await getSlots({ pageId: booking.pageId, date: day, timezone: booking.timezone }).catch(() => null);
+    const res = await getSlots({ bookingId: booking.id, date: day, timezone: booking.timezone }).catch(() => null);
     if (latest.current !== day) return; // a later day was chosen while this one loaded
     setLoading(false);
     if (!res?.ok) return setError(res?.error ?? "Network problem. Please try again.");

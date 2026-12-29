@@ -44,15 +44,15 @@ export async function rescheduleBooking({ id, start } = {}) {
   return changeBooking(id, { status: "rescheduled", newStartTime: String(start ?? "") });
 }
 
-// The free times of one day, from the same public address HashCal's own booking page uses.
-export async function getSlots({ pageId, date, timezone } = {}) {
-  return withHashcal(PATH, async () => {
-    const query = new URLSearchParams({ bookingPageId: String(pageId ?? ""), date: String(date ?? ""), timezone: String(timezone ?? "") });
+// The times the booking's own host is free on one day.
+export async function getSlots({ bookingId, date, timezone } = {}) {
+  return withHashcal(PATH, async (key) => {
+    if (!isId(bookingId)) return GONE;
+    const query = new URLSearchParams({ date: String(date ?? ""), timezone: String(timezone ?? "") });
     try {
-      const { slots } = await hashcal("GET", `/api/v1/calendar/availability?${query}`);
+      const { slots } = await hashcal("GET", `/api/v1/bookings/${bookingId}/slots?${query}`, { key });
       return { ok: true, slots: slots ?? [] };
     } catch (error) {
-      if (error instanceof HashcalError && error.status === 404) return { error: "Turn this booking page on before rescheduling." };
       if (error instanceof HashcalError && error.message === "Host calendar not connected") return { error: "Connect Google Calendar in HashCal before rescheduling." };
       throw error;
     }

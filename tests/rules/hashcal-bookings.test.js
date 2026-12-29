@@ -56,21 +56,16 @@ describe("booking actions", () => {
     expect(sent().body).toEqual({ status: "rescheduled", newStartTime: "2027-01-05T04:30:00.000Z" });
   });
 
-  it("asks for free slots without the key", async () => {
+  it("asks for the times the booking's own host is free", async () => {
     fetch.mockResolvedValue(answer(200, { slots: [{ start: "s" }] }));
-    expect(await getSlots({ pageId: "p1", date: "2027-01-05", timezone: "Asia/Kolkata" })).toEqual({ ok: true, slots: [{ start: "s" }] });
-    expect(sent().url).toBe("https://calapi.hashboard.in/api/v1/calendar/availability?bookingPageId=p1&date=2027-01-05&timezone=Asia%2FKolkata");
-    expect(sent().headers).not.toHaveProperty("Authorization");
-  });
-
-  it("says to switch the page on when it is off", async () => {
-    fetch.mockResolvedValue(answer(404, { error: "Booking page not found" }));
-    expect(await getSlots({ pageId: "p1", date: "2027-01-05", timezone: "Asia/Kolkata" })).toEqual({ error: "Turn this booking page on before rescheduling." });
+    expect(await getSlots({ bookingId: "b1", date: "2027-01-05", timezone: "Asia/Kolkata" })).toEqual({ ok: true, slots: [{ start: "s" }] });
+    expect(sent().url).toBe("https://calapi.hashboard.in/api/v1/bookings/b1/slots?date=2027-01-05&timezone=Asia%2FKolkata");
+    expect(sent().headers.Authorization).toBe(`Bearer ${KEY}`);
   });
 
   it("says to connect the calendar when HashCal has none", async () => {
     fetch.mockResolvedValue(answer(503, { error: "Host calendar not connected" }));
-    expect(await getSlots({ pageId: "p1", date: "2027-01-05", timezone: "Asia/Kolkata" })).toEqual({ error: "Connect Google Calendar in HashCal before rescheduling." });
+    expect(await getSlots({ bookingId: "b1", date: "2027-01-05", timezone: "Asia/Kolkata" })).toEqual({ error: "Connect Google Calendar in HashCal before rescheduling." });
   });
 
   it("says when the key was revoked", async () => {
