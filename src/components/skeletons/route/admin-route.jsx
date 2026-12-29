@@ -8,12 +8,14 @@ import Overview from "@/app/admin/loading";
 import Creators from "@/app/admin/creators/loading";
 import Orders from "@/app/admin/orders/loading";
 import Payouts from "@/app/admin/payouts/loading";
+import Usage from "@/app/admin/usage/loading";
 
 const ROUTES = [
   [/^\/admin$/, Overview],
   [/^\/admin\/creators$/, Creators],
   [/^\/admin\/orders$/, Orders],
   [/^\/admin\/payouts$/, Payouts],
+  [/^\/admin\/usage$/, Usage],
 ];
 
 function Generic() {

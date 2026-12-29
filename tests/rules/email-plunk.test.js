@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-vi.mock("@/lib/site", async (orig) => ({ ...(await orig()), hasFeature: (k) => k === "plunk-email" }));
 import { emailConfigured, sendEmail } from "@/lib/email";
 import { LOGO_CID } from "@/lib/email-logo";
 
@@ -41,12 +40,8 @@ describe("sending through Plunk", () => {
   });
 });
 
-describe("a customer without the plunk-email feature", () => {
-  it("ignores PLUNK_* variables and does not use Plunk", async () => {
-    const { hasFeature } = await import("@/lib/site");
-    expect(hasFeature("plunk-email")).toBe(true); // mocked above; the brand-level guard is checked below
-    const { CUSTOMERS } = await import("../../customers/index.js");
-    expect(CUSTOMERS.academypilot.features).not.toContain("plunk-email");
-    expect(CUSTOMERS.astrohealer.features).toContain("plunk-email");
+describe("without the Plunk variables", () => {
+  it("does not use Plunk", () => {
+    expect(emailConfigured()).toBe(false); // no SMTP in tests either
   });
 });

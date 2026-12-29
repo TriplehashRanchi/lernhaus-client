@@ -31,6 +31,8 @@ import Settings from "@/app/dashboard/(shell)/settings/loading";
 import SettingsAccount from "@/app/dashboard/(shell)/settings/account/loading";
 import SettingsPayout from "@/app/dashboard/(shell)/settings/payout/loading";
 import SettingsProfile from "@/app/dashboard/(shell)/settings/profile/loading";
+import Usage from "@/app/dashboard/(shell)/usage/loading";
+import UsagePayments from "@/app/dashboard/(shell)/usage/payments/loading";
 import SettingsTeam from "@/app/dashboard/(shell)/settings/team/loading";
 
 // The affiliate pages sit under a shared title and tabs (affiliates/layout.js).
@@ -68,6 +70,8 @@ const ROUTES = [
   [/^\/dashboard\/gamification\/leaderboard$/, Leaderboard],
   [/^\/dashboard\/gamification\/settings$/, GamificationSettings],
   [/^\/dashboard\/storefront$/, Storefront],
+  [/^\/dashboard\/usage$/, Usage],
+  [/^\/dashboard\/usage\/payments$/, UsagePayments],
   [/^\/dashboard\/settings$/, Settings],
   [/^\/dashboard\/settings\/account$/, SettingsAccount],
   [/^\/dashboard\/settings\/team$/, SettingsTeam],

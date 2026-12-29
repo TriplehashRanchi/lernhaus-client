@@ -154,6 +154,9 @@ model Creator {
   whatsappSends        WhatsappSend[]
   zoomAccount          ZoomAccount?
   hashcalAccount       HashcalAccount?
+  usageCredits         UsageCredit[]
+  usageMonths          UsageMonth[]
+  emailUsage           EmailUsage[]
 }
 
 // The sellable product. Price, sales page and checkout live here; courses are the
@@ -1594,4 +1597,48 @@ model WhatsappSend {
 model WhatsappEvent {
   id        String   @id
   createdAt DateTime @default(now())
+}
+
+// Prepaid video credit. A creator pays a Razorpay payment link (PENDING until it is paid, then PAID) and
+// the Usage page spends the credit down as their videos are stored and watched. amountInr is in paise.
+model UsageCredit {
+  id                String    @id @default(cuid())
+  creatorId         String
+  amountInr         Int
+  status            String    @default("PENDING") // PENDING | PAID
+  paymentLinkId     String    @unique
+  shortUrl          String
+  razorpayPaymentId String?
+  testMode          Boolean   @default(false)
+  createdAt         DateTime  @default(now())
+  paidAt            DateTime?
+
+  creator Creator @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  @@index([creatorId, status, createdAt])
+}
+
+// What a creator's video use came to in one month (the first of the month, UTC), in paise. The Usage page
+// refreshes the current month's row each time it is opened; earlier months keep their last value.
+model UsageMonth {
+  creatorId String
+  month     DateTime
+  totalInr  Int
+  updatedAt DateTime @updatedAt
+
+  creator Creator @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  @@id([creatorId, month])
+}
+
+// How many emails a school sent through Plunk in one month (the first of the month, UTC). See lib/email-usage.js.
+model EmailUsage {
+  creatorId String
+  month     DateTime
+  count     Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  creator Creator @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  @@id([creatorId, month])
 }

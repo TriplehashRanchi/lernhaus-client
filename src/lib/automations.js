@@ -135,7 +135,7 @@ export async function sendTestEmail({ creator, kind, input, to, send = sendEmail
     receipt: kind === "PURCHASE_CONFIRMATION" ? SAMPLE_RECEIPT : undefined,
     unsubscribeUrl: kind === "PURCHASE_CONFIRMATION" ? undefined : `${siteUrl()}/unsubscribe`,
   });
-  const result = await send({ to: address, ...message, subject: `[Test] ${message.subject}`, fromName: from, replyTo: settings?.replyTo ?? undefined });
+  const result = await send({ to: address, ...message, subject: `[Test] ${message.subject}`, fromName: from, replyTo: settings?.replyTo ?? undefined, creatorId: creator.id });
   return result.ok ? { ok: true } : { error: "The email could not be sent. Check the email settings of the platform." };
 }
 
@@ -407,6 +407,7 @@ export async function runAutomations({ now = new Date(), limit = 300, send = sen
           const message = renderAutomation({ template, vars: due.vars, from, unsubscribeUrl: stop });
           const result = await send({
             to: due.to,
+            creatorId,
             ...message,
             fromName: from,
             replyTo: creator.emailSettings?.replyTo ?? undefined,
