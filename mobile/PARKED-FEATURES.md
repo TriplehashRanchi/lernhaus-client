@@ -14,6 +14,7 @@ their courses in the app's **Courses** tab.
 | `PURCHASES OFF` | Purchase history: amounts paid, coupons, payment IDs | `purchases.js` | `account.js` |
 | `SHARE OFF` | "Share the app" (it shared the website's address, where courses are sold) | none | `account.js` |
 | `BELL OFF` | Notifications bell (it was always empty) | none | `src/components/HeaderActions.js` |
+| COMMENTS AND Q&A (iPhone only, since 29 December 2026) | Comments under a lesson, and the lesson's Q&A tab: they have no Report or Block yet, which Apple asks for | none: `LessonComments.ios.js`, `LessonQnA.ios.js` and `QuestionPage.ios.js` in `src/components/lesson/` replace them | the Q&A tab in `lesson/[id].js` (`Platform.OS`) |
 
 The commented lines are in `src/app/(app)/` unless the path says otherwise.
 

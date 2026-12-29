@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, Animated, Dimensions, Keyboard, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
+import { Alert, Animated, Dimensions, Keyboard, Platform, Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { Ionicons } from "@expo/vector-icons";
 import { Text } from "@/components/Text";
@@ -200,7 +200,8 @@ function Tabs({ tab, onChange, resources }) {
   const tabs = [
     { id: "description", label: "Description" },
     { id: "resources", label: resources ? `Resources (${resources})` : "Resources" },
-    { id: "qna", label: "Q&A" },
+    // Not on iPhone yet: see LessonQnA.ios.js.
+    ...(Platform.OS === "ios" ? [] : [{ id: "qna", label: "Q&A" }]),
   ];
   const [width, setWidth] = useState(0);
   const [x] = useState(() => new Animated.Value(0));
