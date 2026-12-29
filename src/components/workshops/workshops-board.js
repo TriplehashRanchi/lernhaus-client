@@ -126,7 +126,7 @@ function Session({ row, onDetails, onEdit }) {
       <div className="md:w-56 md:shrink-0">
         <p className="flex items-center gap-1.5 text-[17px] font-semibold">
           {row.time}
-          <span title={`${row.zone}. The session runs until ${row.endTime}.`} className="text-slate-500">
+          <span title={`${row.zone}. The session runs until ${row.endTime}.`} className="relative text-slate-500">
             <Info className="h-4 w-4" aria-hidden />
             <span className="sr-only">Times are in {row.zone}</span>
           </span>

@@ -12,7 +12,7 @@ export const metadata = { title: "Create WhatsApp template" };
 // with that event chosen.
 export default async function NewWhatsappTemplatePage({ searchParams }) {
   const { creator } = await requireModule("automations", "/dashboard/automations/whatsapp/templates/new");
-  if (!whatsappOn() || creator.isDemo) return <WhatsappOff title="Create WhatsApp template" />;
+  if (!whatsappOn() && !creator.isDemo) return <WhatsappOff title="Create WhatsApp template" />;
   const sp = await searchParams;
   const { account } = await getWhatsapp(creator.id);
   if (account?.status !== "connected") redirect("/dashboard/automations/whatsapp/account");

@@ -34,3 +34,11 @@ describe("the Astrohealer customer", () => {
     for (const policy of ["terms", "privacy", "refund"]) expect(brand.policies[policy].length).toBeGreaterThan(200);
   });
 });
+
+describe("AcademyPilot", () => {
+  it("has its policies and contact details, which the app stores ask for", () => {
+    const brand = brandFor("academypilot");
+    for (const policy of ["terms", "privacy", "refund"]) expect(brand.policies[policy].length).toBeGreaterThan(200);
+    for (const field of ["businessName", "address", "phone", "email"]) expect(brand.legal[field]).toBeTruthy();
+  });
+});

@@ -1,4 +1,5 @@
 import { requireModule } from "@/lib/auth";
+import { demoContent } from "@/lib/demo/content";
 import { getWhatsapp, getWhatsappProfile, whatsappOn } from "@/lib/whatsapp";
 import { WhatsappOff } from "@/components/automations/whatsapp-shell";
 import { WhatsappProfile } from "@/components/automations/whatsapp-profile";
@@ -9,10 +10,11 @@ export const metadata = { title: "WhatsApp account" };
 // The school's own WhatsApp number, which its WhatsApp messages are sent from.
 export default async function WhatsappAccountPage() {
   const { creator } = await requireModule("automations", "/dashboard/automations/whatsapp/account");
-  if (!whatsappOn() || creator.isDemo) return <WhatsappOff title="WhatsApp account" />;
+  if (!whatsappOn() && !creator.isDemo) return <WhatsappOff title="WhatsApp account" />;
   const { account } = await getWhatsapp(creator.id);
   // The profile lives at WhatsApp. If it can't be read now, the rest of the page still works.
-  const profile = account?.status === "connected" ? await getWhatsappProfile(creator.id).catch(() => null) : null;
+  // The demo school shows a sample profile; it never asks WhatsApp.
+  const profile = account?.status !== "connected" ? null : creator.isDemo ? (demoContent.whatsapp?.profile ?? null) : await getWhatsappProfile(creator.id).catch(() => null);
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">

@@ -1,10 +1,11 @@
 import { useCallback, useState } from "react";
-import { FlatList, Pressable, Share, View } from "react-native";
+import { FlatList, Pressable, Share, StyleSheet, View } from "react-native";
 import { Refresh } from "@/components/Refresh";
 import { Ionicons } from "@expo/vector-icons";
 import * as WebBrowser from "expo-web-browser";
 import { useFocusEffect } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { WebView } from "react-native-webview";
 import { Button } from "@/components/Button";
 import { Skeleton } from "@/components/Skeleton";
 import { Text } from "@/components/Text";
@@ -25,8 +26,39 @@ const DESIGNS = {
 const day = (d) => new Date(d).toLocaleDateString([], { day: "numeric", month: "long", year: "numeric" });
 const open = (url) => WebBrowser.openBrowserAsync(url).catch(() => {});
 
-// A small picture of the certificate in its design's colours: the title, the student's name and the course.
+// The picture of the certificate: the website's own certificate, drawn by the website (its page with ?embed=1 is just
+// the sheet), so every design looks here exactly as it does there. It is a picture only: touches go through it to the
+// card, and it does not scroll. Until it has loaded, or if it cannot load (no internet), the simple picture below shows.
 function Preview({ c }) {
+  const [shown, setShown] = useState(false);
+  const [failed, setFailed] = useState(false);
+  return (
+    <View>
+      <SimplePreview c={c} />
+      {!failed && (
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: shown ? 1 : 0 }]}>
+          <WebView
+            source={{ uri: `${SITE_URL}${c.path}?embed=1` }}
+            style={{ flex: 1, backgroundColor: "transparent" }}
+            scrollEnabled={false}
+            bounces={false}
+            overScrollMode="never"
+            showsVerticalScrollIndicator={false}
+            showsHorizontalScrollIndicator={false}
+            onLoadEnd={() => setShown(true)}
+            onError={() => setFailed(true)}
+            onHttpError={() => setFailed(true)}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          />
+        </View>
+      )}
+    </View>
+  );
+}
+
+// A small picture of the certificate in its design's colours: the title, the student's name and the course.
+function SimplePreview({ c }) {
   const styles = useStyles();
   const d = DESIGNS[c.design] ?? DESIGNS.violet;
   return (

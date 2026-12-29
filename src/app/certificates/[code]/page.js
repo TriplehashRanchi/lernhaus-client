@@ -24,9 +24,29 @@ export async function generateMetadata({ params }) {
 // Public page: anyone with the ID can see the certificate and whether it is still valid.
 async function Certificate({ params, searchParams }) {
   const { code } = await params;
-  const { download } = await searchParams;
+  const { download, embed } = await searchParams;
   const cert = await load(code);
   if (!cert) notFound();
+  // "?embed=1" is the picture of the certificate in the mobile app: just the sheet, with nothing around it.
+  if (embed === "1") {
+    return (
+      <div className="overflow-hidden">
+        <CertificateView
+          design={cert.design}
+          title={cert.title}
+          body={cert.body}
+          logoUrl={cert.logoUrl}
+          signatures={cert.signatures}
+          studentName={cert.studentName}
+          courseTitle={cert.courseTitle}
+          creatorName={cert.creatorName}
+          date={formatDate(cert.issuedAt)}
+          code={cert.code}
+          showId={cert.showId}
+        />
+      </div>
+    );
+  }
   const valid = !cert.revokedAt;
   // "?download=1" (the Download button in the congratulations popup) opens the print dialog straight away.
   const autoPrint = valid && download === "1";

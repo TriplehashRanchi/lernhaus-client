@@ -14,6 +14,7 @@ export function MarketingFooter() {
           <Link href="/terms" className="hover:text-foreground">Terms of Service</Link>
           <Link href="/privacy" className="hover:text-foreground">Privacy Policy</Link>
           <Link href="/refund" className="hover:text-foreground">Refund Policy</Link>
+          {site.legal && <Link href="/contact" className="hover:text-foreground">Contact</Link>}
         </nav>
       </div>
       <div className="border-t border-border py-4 text-center text-xs text-muted-foreground">

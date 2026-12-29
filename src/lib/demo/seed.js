@@ -8,6 +8,8 @@ import { seedLeads } from "./seed-leads.js";
 import { seedLearning } from "./seed-learning.js";
 import { seedGamification } from "./seed-points.js";
 import { seedSales, seedStudents } from "./seed-sales.js";
+import { seedWhatsapp } from "./seed-whatsapp.js";
+import { seedWorkshops } from "./seed-workshops.js";
 import { checkContent } from "./seed-check.js";
 import { peopleFinder, seededRandom } from "./seed-tools.js";
 
@@ -46,6 +48,8 @@ export async function seedDemoSchool({ creatorId, studentUserId, now = new Date(
   await seedGamification({ creatorId, content, catalog, finished, activity, enrollments, person, now });
 
   await seedLeads({ creatorId, creatorUserId: creator.userId, content, now });
+  await seedWorkshops({ creatorId, content, catalog, now });
+  await seedWhatsapp({ creatorId, content, now });
 
   // Automatic emails that are switched on (they never send anything: demo addresses are skipped).
   for (const kind of content.automations?.enabled ?? []) {

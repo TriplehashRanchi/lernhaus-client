@@ -2,7 +2,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { TextLogo } from "@/components/logo";
 import { LogoMark } from "@/components/logo-mark";
-import { cn } from "@/lib/utils";
 import { SplitHeading, CountRoll } from "./motion";
 
 const NAV = [
@@ -18,7 +17,7 @@ export function HomeHeader() {
     <header className="absolute inset-x-0 top-0 z-30">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 md:h-20 lg:px-10">
         <Link href="/" aria-label="Home" className="home-rise" style={{ "--delay": "0.1s" }}>
-          <TextLogo tone="light" className="h-9" />
+          <TextLogo tone="light" className="h-8 sm:h-9" />
         </Link>
         <nav aria-label="Main" className="hidden items-center gap-8 text-sm md:flex">
           {NAV.map((l, i) => (
@@ -33,12 +32,12 @@ export function HomeHeader() {
           ))}
         </nav>
         <div className="home-rise flex items-center gap-1.5 sm:gap-3" style={{ "--delay": "0.35s" }}>
-          <Link href="/login" className="rounded-full px-3 py-2 text-sm font-medium text-white/85 transition hover:text-white">
+          <Link href="/login" className="whitespace-nowrap rounded-full px-2.5 py-2 text-sm font-medium text-white/85 transition hover:text-white sm:px-3">
             Log in
           </Link>
           <Link
             href="/signup"
-            className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-slate-900 transition hover:bg-brand-50 sm:px-5"
+            className="whitespace-nowrap rounded-full bg-white px-4 py-2 text-sm font-semibold text-slate-900 transition hover:bg-brand-50 sm:px-5"
           >
             Sign up
           </Link>
@@ -48,55 +47,23 @@ export function HomeHeader() {
   );
 }
 
-// The team, one per column. The photos are cut-outs with transparent backgrounds (public/home/team).
-const PORTRAITS = ["aman", "vishal", "kunal-s", "dheeraj", "sagar", "kunal", "gautam"].map(
-  (name) => `/home/team/${name}.webp`
-);
-
-// One dark studio backdrop for everyone, with a warm light behind the head. Neighbouring columns
-// alternate slightly so they stay distinct.
-const BACKDROPS = [
-  "radial-gradient(75% 34% at 50% 27%, #f08a35 0%, rgb(190 80 20 / 0.45) 50%, transparent 100%), linear-gradient(180deg, #2b1b12 0%, #5a2a10 75%)",
-  "radial-gradient(75% 34% at 50% 27%, #b8662c 0%, rgb(130 60 22 / 0.4) 50%, transparent 100%), linear-gradient(180deg, #1c1512 0%, #34201a 75%)",
+// The coaches, one per column. These are ordinary photos with their own backgrounds (public/start), so each one
+// fills its column and fades out at the top and bottom, instead of standing as a cut-out.
+// The last two are stock photos of coaches. Phones show the first four, tablets six, wider screens all eight.
+export const PORTRAITS = [
+  ...["prammit", "yogendra2", "hans2", "harmeet11", "deepak", "dhvani"].map((name) => `/start/coach-${name}.webp`),
+  "/start/face-business.webp",
+  "/start/face-creator.webp",
 ];
 
-// A row of tall portraits that rise into place one after another, then stay still. Each photo is sized
-// by the column's height, so the faces sit in the middle of the photo band at any screen size. Each fades
-// into its backdrop at the bottom, and the whole row fades out towards the headline. Phones show four
-// columns, tablets six, wider screens all seven.
+// One picture of all the coaches, already lined up and faded to dark at the bottom. Tablets and wider show it
+// whole. Phones show the same picture bigger, cropped to the middle four or five faces, below the header.
 function HeroColumns() {
   return (
-    <div
-      aria-hidden
-      className="fade-y-hero absolute inset-x-0 top-0 flex h-[56%] gap-1 overflow-hidden sm:h-[66%] md:gap-1.5"
-    >
-      {PORTRAITS.map((src, c) => (
-        <div
-          key={src}
-          className={cn(
-            "home-column-up relative h-full flex-1 overflow-hidden",
-            c >= 4 && "max-md:hidden",
-            c >= 6 && "max-lg:hidden"
-          )}
-          style={{
-            "--delay": `${c * 0.06}s`,
-            background: BACKDROPS[c % BACKDROPS.length],
-          }}
-        >
-          <Image
-            src={src}
-            alt=""
-            width={640}
-            height={800}
-            priority={c < 4}
-            sizes="(min-width: 1024px) 17vw, (min-width: 744px) 25vw, 38vw"
-            className="absolute left-1/2 top-[19%] h-[58%] w-auto sm:top-[15%] sm:h-[72%] max-w-none -translate-x-1/2 [mask-image:linear-gradient(180deg,#000_55%,transparent_92%)]"
-          />
-        </div>
-      ))}
-      {/* Darkens the top for the header, and the whole row a little so the headline stays the focus. */}
+    <div aria-hidden className="absolute inset-x-0 top-0 h-[74vw] md:h-[41.7vw]">
+      <Image src="/home/hero-coaches2.webp" alt="" width={1942} height={809} priority unoptimized className="size-full object-cover object-[29%_50%] md:object-top" />
+      <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-b from-transparent to-[var(--ink)]" />
       <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/60 to-black/0" />
-      <div className="absolute inset-0 bg-black/10" />
     </div>
   );
 }
@@ -109,7 +76,7 @@ const HERO_FACTS = [
 
 export function Hero() {
   return (
-    <section aria-labelledby="hero-heading" className="relative z-10 flex h-[100svh] min-h-[640px] max-h-[1000px] flex-col">
+    <section aria-labelledby="hero-heading" className="relative z-10 flex min-h-[max(640px,min(100svh,1000px))] flex-col">
       <div aria-hidden className="hero-shape pointer-events-none absolute inset-0 overflow-hidden rounded-b-[32px] bg-[var(--ink)] md:rounded-b-[40px]">
         <HeroColumns />
         <div className="hero-edge-glow" />
@@ -117,14 +84,14 @@ export function Hero() {
         <div className="hero-edge-noise" />
       </div>
 
-      <div className="relative mx-auto mt-auto flex max-w-5xl flex-col items-center px-4 pb-24 text-center text-white sm:px-6 md:pb-28">
+      <div className="relative mx-auto mt-auto flex max-w-5xl flex-col items-center px-4 pb-20 pt-[calc(74vw-3rem)] text-center text-white sm:px-6 md:pb-28 md:pt-[calc(41.7vw-20rem)]">
         <SplitHeading
           as="h1"
           id="hero-heading"
           auto
           delay={0.3}
           parts={["Turn what you know into", { text: "an online school", className: "text-gradient-amber" }]}
-          className="max-w-[22ch] justify-center text-[clamp(36px,calc(28.571px+1.9048vw),60px)] font-bold leading-[1.05] tracking-[-0.02em]"
+          className="max-w-[22ch] justify-center text-[clamp(36px,calc(28.571px+1.9048vw),60px)] font-bold leading-[1.05] tracking-[-0.02em] max-sm:[text-shadow:0_2px_16px_rgb(0_0_0/0.55)]"
         />
         <p
           className="home-rise mt-6 max-w-2xl text-base text-white/70 sm:text-lg"
@@ -147,10 +114,10 @@ export function Hero() {
             Try the demo school
           </Link>
         </div>
-        <dl className="home-rise mt-10 flex flex-wrap items-start justify-center gap-x-10 gap-y-5 sm:gap-x-20" style={{ "--delay": "1.05s" }}>
+        <dl className="home-rise mt-10 flex w-full items-start justify-center gap-x-4 sm:w-auto sm:gap-x-20" style={{ "--delay": "1.05s" }}>
           {HERO_FACTS.map((fact) => (
-            <div key={fact.label} className="flex flex-col items-center">
-              <dt className="order-2 mt-1.5 text-xs font-semibold uppercase tracking-wide text-white/55">{fact.label}</dt>
+            <div key={fact.label} className="flex min-w-0 flex-1 flex-col items-center text-center sm:flex-none">
+              <dt className="order-2 mt-1.5 text-balance text-[10px] font-semibold uppercase leading-tight tracking-wide text-white/55 sm:text-xs">{fact.label}</dt>
               <dd className="text-2xl font-bold leading-none sm:text-[32px]">{fact.value}</dd>
             </div>
           ))}
