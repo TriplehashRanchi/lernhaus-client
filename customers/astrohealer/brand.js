@@ -38,7 +38,8 @@ const brand = {
   policies: { terms, privacy, refund },
   // plunk-email: sends email through our Plunk (see src/lib/email.js).
   // whatsapp: WhatsApp through Engazo, with this customer's own partner key (see src/lib/whatsapp.js).
-  features: ["plunk-email", "whatsapp"],
+  // hashcal: the school connects its HashCal account to manage booking pages and bookings (see src/lib/hashcal.js).
+  features: ["plunk-email", "whatsapp", "hashcal"],
 };
 
 export default brand;
