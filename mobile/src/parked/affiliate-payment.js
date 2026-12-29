@@ -1,3 +1,6 @@
+// AFFILIATE OFF: parked here, outside src/app, so it is not a page and is not in the Android or iOS build.
+// To bring it back: see mobile/PARKED-FEATURES.md.
+
 import { useCallback, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";

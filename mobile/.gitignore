@@ -39,3 +39,7 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Play Console service account key (never commit)
+*service-account*.json
+play-store/*.json

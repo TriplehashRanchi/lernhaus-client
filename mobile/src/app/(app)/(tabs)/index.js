@@ -8,11 +8,13 @@ import { useTabBarSpace } from "@/components/TabBar";
 import { Button } from "@/components/Button";
 import { FeedSkeleton, InboxSkeleton } from "@/components/Skeleton";
 import { Text, TextInput } from "@/components/Text";
+import { BlockedNote } from "@/components/community/BlockedNote";
 import { PostCard } from "@/components/community/PostCard";
 import { Sidebar } from "@/components/community/Sidebar";
 import { api } from "@/lib/api";
 import { myTopic, useLiveSignal } from "@/lib/live";
 import { onPostChange, toggleLike } from "@/lib/community-events";
+import { useHiddenAuthors } from "@/lib/hidden-authors";
 import { Avatar } from "@/components/community/Avatar";
 import { HeaderActions } from "@/components/HeaderActions";
 import { ChatRoom } from "@/components/community/ChatRoom";
@@ -31,6 +33,7 @@ function Posts({ load, header, empty }) {
   const [refreshing, setRefreshing] = useState(false);
   const loadingMore = useRef(false);
   const seen = useRef(new Set());
+  const hidden = useHiddenAuthors();
 
   const first = useCallback(async () => {
     const res = await load(0);
@@ -92,20 +95,32 @@ function Posts({ load, header, empty }) {
       </View>
     );
 
+  // Posts by people blocked from a post's ⋯ menu are left out, with a line to unblock them.
+  const shown = posts.filter((p) => !hidden.includes(p.author.name));
+
   return (
     <FlatList
-      data={posts}
+      data={shown}
       keyExtractor={(p) => p.id}
       contentContainerStyle={{ padding: 12, paddingBottom: space + 12, gap: 12, flexGrow: 1 }}
       refreshControl={<Refresh refreshing={refreshing} onRefresh={refresh} />}
-      ListHeaderComponent={header}
+      ListHeaderComponent={
+        hidden.length ? (
+          <View style={{ gap: 12 }}>
+            {header}
+            <BlockedNote names={hidden} />
+          </View>
+        ) : (
+          header
+        )
+      }
       onEndReached={more}
       onEndReachedThreshold={0.6}
       onViewableItemsChanged={onViewable}
       viewabilityConfig={{ itemVisiblePercentThreshold: 50 }}
       renderItem={({ item }) => <PostCard post={item} onOpen={() => router.push(`/post/${item.id}`)} onLike={() => toggleLike(item, patch)} />}
       ListEmptyComponent={
-        <View style={styles.center}>
+        hidden.length ? null : <View style={styles.center}>
           <Ionicons name="newspaper-outline" size={40} color={colors.faint} />
           <Text style={styles.emptyTitle}>No posts yet</Text>
           <Text style={styles.emptyText}>{empty}</Text>
@@ -285,7 +300,7 @@ function Inbox() {
         <View style={styles.center}>
           <Ionicons name="chatbubble-ellipses-outline" size={40} color={colors.faint} />
           <Text style={styles.emptyTitle}>{all.length ? "Nothing here" : "No messages yet"}</Text>
-          <Text style={styles.emptyText}>{all.length ? "No chats match." : "Once you buy a course, you can message your creator here."}</Text>
+          <Text style={styles.emptyText}>{all.length ? "No chats match." : "Once you join a course, you can message your teacher here."}</Text>
         </View>
       }
     />

@@ -4,7 +4,7 @@ import { HeaderActions } from "@/components/HeaderActions";
 import { Text } from "@/components/Text";
 import { createStyles } from "@/theme";
 
-// The bar at the top of the main tabs (Courses, Storefront, Menu): the page's name, then notifications and the account
+// The bar at the top of the main tabs (Courses, Menu): the page's name, then notifications and the account
 // menu, the same as on the Community tab.
 export function AppHeader({ title }) {
   const styles = useStyles();

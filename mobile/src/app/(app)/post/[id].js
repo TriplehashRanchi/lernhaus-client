@@ -3,7 +3,7 @@ import { Alert, Pressable, ScrollView, View } from "react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "@/components/Button";
 import { PostSkeleton } from "@/components/Skeleton";
@@ -13,6 +13,7 @@ import { LinkText } from "@/components/community/LinkText";
 import { PostCard } from "@/components/community/PostCard";
 import { useModeration } from "@/components/community/ReportSheet";
 import { api } from "@/lib/api";
+import { schoolBlock, useHiddenAuthors } from "@/lib/hidden-authors";
 import { useAuth } from "@/lib/auth";
 import { postChanged, toggleLike } from "@/lib/community-events";
 import { timeAgo } from "@/lib/time";
@@ -77,6 +78,8 @@ export default function PostScreen() {
   const styles = useStyles();
   const { id } = useLocalSearchParams();
   const { user } = useAuth();
+  const router = useRouter();
+  const hidden = useHiddenAuthors();
   const [post, setPost] = useState(null);
   const [error, setError] = useState("");
   const [comments, setComments] = useState(null);
@@ -137,7 +140,10 @@ export default function PostScreen() {
     }
   }
 
-  // The comment's ⋯ menu: delete your own; report someone else's, or block a fellow student.
+  // After blocking the post's author there is nothing left to show here.
+  const leave = () => (router.canGoBack() ? router.back() : router.replace("/"));
+
+  // The comment's ⋯ menu: delete your own; report someone else's, or block them.
   function options(comment) {
     const first = comment.authorName?.split(" ")[0] || "person";
     const options = [];
@@ -150,6 +156,9 @@ export default function PostScreen() {
         danger: true,
         onPress: () => mod.block({ id: comment.authorId, name: comment.authorName, avatarUrl: comment.avatarUrl }, () => setComments((list) => list.filter((c) => c.authorId !== comment.authorId))),
       });
+    }
+    if (!comment.mine && comment.byCreator) {
+      options.push({ label: `Block ${first}`, icon: "ban-outline", danger: true, onPress: () => mod.block(...schoolBlock({ name: comment.authorName, avatarUrl: comment.avatarUrl }, leave)) });
     }
     mod.menu({ title: comment.authorName, subtitle: comment.body.length > 60 ? `${comment.body.slice(0, 57)}…` : comment.body, avatar: { name: comment.authorName, url: comment.avatarUrl }, options });
   }
@@ -185,7 +194,7 @@ export default function PostScreen() {
       ) : (
         <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
           <ScrollView ref={scroller} contentContainerStyle={{ padding: 12 }} keyboardShouldPersistTaps="handled">
-            <PostCard post={post} full onLike={() => toggleLike(post, patch)} />
+            <PostCard post={post} full onLike={() => toggleLike(post, patch)} onBlocked={leave} />
             <Text style={styles.heading}>Comments{post.comments ? ` (${post.comments})` : ""}</Text>
             {post.commentsOff ? <Text style={[styles.muted, { marginBottom: 12 }]}>Comments are turned off for this post.</Text> : null}
             {comments === null ? (
@@ -194,7 +203,7 @@ export default function PostScreen() {
               post.commentsOff ? null : <Text style={styles.muted}>No comments yet. Be the first to comment.</Text>
             ) : (
               <View style={styles.list}>
-                {comments.map((c) => (
+                {comments.filter((c) => !(c.byCreator && hidden.includes(c.authorName))).map((c) => (
                   <Comment key={c.id} comment={c} onOptions={() => options(c)} />
                 ))}
               </View>

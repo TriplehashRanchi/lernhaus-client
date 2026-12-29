@@ -140,7 +140,7 @@ export default function MyCourses() {
                 <View style={styles.center}>
                   <Text style={styles.emptyTitle}>No courses yet</Text>
                   <Text style={styles.emptyText}>
-                    Courses you buy on the website show up here.
+                    Courses you are enrolled in show up here.
                   </Text>
                   <View style={{ width: 220, marginTop: 16 }}>
                     <Button title="Visit the website" onPress={openSite} />

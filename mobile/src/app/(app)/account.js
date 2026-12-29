@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Pressable, ScrollView, Share, View } from "react-native";
+import { Alert, Linking, Pressable, ScrollView, View } from "react-native"; // SHARE OFF: also import Share
+import * as Clipboard from "expo-clipboard";
 import Constants from "expo-constants";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
@@ -62,7 +63,7 @@ function Link({ icon, label, value, onPress, danger, inside, last }) {
 export default function Account() {
   const colors = useColors();
   const styles = useStyles();
-  const { user, features, signOut } = useAuth();
+  const { user, signOut } = useAuth(); // AFFILIATE OFF: const { user, features, signOut } = useAuth();
   const sheets = useModeration();
   const logout = () =>
     sheets.confirm({ title: "Log out?", message: "You will need a new code from your email to sign in again.", icon: "log-out-outline", action: "Log out", onConfirm: signOut });
@@ -70,7 +71,15 @@ export default function Account() {
   const { choice } = useTheme();
   const [look, setLook] = useState(false); // the Appearance sheet
   const version = Constants.expoConfig?.version ?? "";
-  const shareApp = () => Share.share({ message: `Learn with me on ${brand.name}: ${SITE_URL}` }).catch(() => {});
+  // Help & support: a new email to the school. Without a mail app on the phone, the address is shown to copy.
+  const support = () =>
+    Linking.openURL(`mailto:${brand.supportEmail}?subject=${encodeURIComponent(`${brand.name} app: help`)}`).catch(() =>
+      Alert.alert("Help & support", `Write to us at ${brand.supportEmail}`, [
+        { text: "Copy email", onPress: () => Clipboard.setStringAsync(brand.supportEmail).catch(() => {}) },
+        { text: "Close", style: "cancel" },
+      ]),
+    );
+  // SHARE OFF: const shareApp = () => Share.share({ message: `Learn with me on ${brand.name}: ${SITE_URL}` }).catch(() => {});
   const since = user?.memberSince ? new Date(user.memberSince).toLocaleDateString([], { day: "numeric", month: "long", year: "numeric" }) : "";
   const router = useRouter();
   const open = (path) => WebBrowser.openBrowserAsync(`${SITE_URL}${path}`).catch(() => {});
@@ -109,6 +118,7 @@ export default function Account() {
           </View>
         </View>
 
+        {/* PURCHASES OFF, AFFILIATE OFF:
         <View>
           <Text style={styles.heading}>Purchases</Text>
           <View style={styles.card}>
@@ -120,12 +130,13 @@ export default function Account() {
             </View>
           ) : null}
         </View>
+        */}
 
         <View>
           <Text style={styles.heading}>App</Text>
           <View style={styles.card}>
-            <Link icon="help-buoy-outline" label="Help & support" onPress={() => {}} inside />
-            <Link icon="share-social-outline" label="Share the app" onPress={shareApp} inside />
+            {brand.supportEmail ? <Link icon="help-buoy-outline" label="Help & support" onPress={support} inside /> : null}
+            {/* SHARE OFF: <Link icon="share-social-outline" label="Share the app" onPress={shareApp} inside /> */}
             <Link icon="contrast-outline" label="Appearance" value={appearanceLabel(choice)} onPress={() => setLook(true)} inside last />
           </View>
         </View>

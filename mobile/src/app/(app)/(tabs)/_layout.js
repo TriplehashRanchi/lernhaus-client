@@ -8,8 +8,8 @@ import { useAuth } from "@/lib/auth";
 import { useColors } from "@/theme";
 
 // The bar at the bottom of the main pages: Community (the first page), Courses, Workshops and Menu, which opens the
-// "More" sheet with the other pages (Storefront, Achievements, Certificates, Affiliate). Storefront (only for a student who
-// has a school's course, like on the website) shows that school's storefront; buying opens the website.
+// "More" sheet with the other pages (Achievements, Certificates). Storefront and Affiliate are switched off for the app
+// stores (see PARKED-FEATURES.md): buying happens on the website only.
 export default function TabsLayout() {
   const colors = useColors();
   const router = useRouter();
@@ -35,7 +35,7 @@ export default function TabsLayout() {
     ...(slug ? [{ label: "Storefront", icon: "storefront-outline", onPress: () => router.navigate("/storefront") }] : []),
     { label: "Achievements", icon: "trophy-outline", onPress: () => router.navigate("/achievements") },
     { label: "Certificates", icon: "ribbon-outline", onPress: () => router.push("/certificates") },
-    ...(features?.isAffiliate ? [{ label: "Affiliate", icon: "people-circle-outline", onPress: () => router.push("/affiliate") }] : []),
+    // AFFILIATE OFF: ...(features?.isAffiliate ? [{ label: "Affiliate", icon: "people-circle-outline", onPress: () => router.push("/affiliate") }] : []),
   ];
 
   return (

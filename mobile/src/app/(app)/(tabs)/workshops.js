@@ -120,7 +120,7 @@ export default function Workshops() {
               </View>
               <Text style={styles.emptyTitle}>{tab === "completed" ? "No completed workshops" : "No upcoming workshops"}</Text>
               <Text style={styles.emptyText}>
-                {tab === "completed" ? "Sessions you could have joined show up here once they are over." : "When a live session is scheduled for something you bought, it shows up here."}
+                {tab === "completed" ? "Sessions you could have joined show up here once they are over." : "When a live session is scheduled for one of your courses, it shows up here."}
               </Text>
             </View>
           }
