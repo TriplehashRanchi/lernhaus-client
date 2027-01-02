@@ -25,6 +25,7 @@ export const DURATIONS = [15, 30, 45, 60, 90, 120];
 export const LOCATIONS = [
   { value: "zoom", label: "Zoom" },
   { value: "google_meet", label: "Google Meet" },
+  { value: "auto", label: "Auto (assigned member's choice)" },
   { value: "phone", label: "Phone" },
   { value: "in-person", label: "In person" },
 ];

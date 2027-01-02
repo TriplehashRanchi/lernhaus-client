@@ -113,7 +113,7 @@ export function PageForm({ page, zones, hashcalUrl, linkPrefix }) {
             ))}
           </select>
         </Field>
-        <Field label="Where" error={errors.locationType}>
+        <Field label="Where" error={errors.locationType} hint={v.locationType === "auto" ? "Google Meet or Zoom, as chosen by whoever takes the meeting." : undefined}>
           <select className={input} value={v.locationType} onChange={set("locationType")} aria-invalid={Boolean(errors.locationType)}>
             {LOCATIONS.map((l) => (
               <option key={l.value} value={l.value}>

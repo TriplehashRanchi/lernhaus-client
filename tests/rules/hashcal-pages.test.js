@@ -71,6 +71,14 @@ describe("page actions", () => {
     expect(calls().some((c) => c.method === "POST")).toBe(false);
   });
 
+  it("saves a page set to Auto without asking about Zoom", async () => {
+    const auto = { ...VALUES, locationType: "auto" };
+    expect(await createPage(auto)).toEqual({ ok: true, id: "p1" });
+    expect(await updatePage("p1", auto, { locationType: "auto" })).toEqual({ ok: true });
+    expect(calls().map((c) => c.path)).not.toContain("/api/v1/integration/me");
+    expect(calls()[0].body.locationType).toBe("auto");
+  });
+
   it("puts a taken link on the link field", async () => {
     fetch.mockResolvedValue(answer(409, { error: "You already have a page with this slug" }));
     const res = await createPage(VALUES);
